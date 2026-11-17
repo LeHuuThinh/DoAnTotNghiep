@@ -5395,9 +5395,6 @@ public class IceGolemController : MonoBehaviour
             {
                 Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.95f); // Vạch vàng tại mốc 5m đạt max tốc độ
                 Gizmos.DrawLine(markCenter - runRight * 1.15f, markCenter + runRight * 1.15f);
-#if UNITY_EDITOR
-                UnityEditor.Handles.Label(markCenter + Vector3.up * 0.45f, $"★ Đạt Max Tốc ({runAttackSpeed:0.#}m/s)");
-#endif
             }
             else
             {
@@ -5423,13 +5420,6 @@ public class IceGolemController : MonoBehaviour
             Gizmos.color = new Color(1f, 0.25f, 0.25f, 0.95f);
             Gizmos.DrawWireSphere(runActualEndFloor + Vector3.up * 1.3f, 0.75f);
         }
-
-#if UNITY_EDITOR
-        string runLabel = blockedByWall
-            ? $"Chiêu 5 (RunAttack): {effectiveRunDist:0.##}m (chạm tường ở {drawDist:0.##}m - Max tốc sau {runAttackAccelerationDistance:0.##}m)"
-            : $"Chiêu 5 (RunAttack): {effectiveRunDist:0.##}m (tăng tốc 0-{runAttackAccelerationDistance:0.##}m -> max {runAttackSpeed:0.#}m/s)";
-        UnityEditor.Handles.Label(runEndFloor + Vector3.up * 2.2f, runLabel);
-#endif
     }
 
     private void EnsureBodyAuraLight()

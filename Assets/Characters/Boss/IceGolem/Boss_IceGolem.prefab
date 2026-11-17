@@ -300,7 +300,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   hitFlashDuration: 0.12
-  hitFlashColor: {r: 1, g: 0.7754717, b: 0.7754717, a: 1}
+  hitFlashColor: {r: 1, g: 0.25, b: 0.25, a: 1}
   playerTarget: {fileID: 0}
   autoFindPlayer: 1
   alwaysFacePlayer: 1

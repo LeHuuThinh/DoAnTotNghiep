@@ -620,8 +620,8 @@ ModelImporter:
       scale: {x: 1, y: 1, z: 1}
     - name: mixamorig:Neck
       parentName: mixamorig:Spine2
-      position: {x: 0.0000000133418325, y: 0.116187066, z: 0.000000005683205}
-      rotation: {x: -0.023321332, y: -0.017562835, z: -0.014604671, w: 0.9994671}
+      position: {x: 0.000000013271347, y: 0.116187066, z: 0.000000012689268}
+      rotation: {x: 0.07351825, y: -0.018893853, z: -0.012836347, w: 0.9970322}
       scale: {x: 0.9999998, y: 0.9999998, z: 0.99999994}
     - name: mixamorig:Head
       parentName: mixamorig:Neck
@@ -701,7 +701,7 @@ ModelImporter:
     - name: mixamorig:RightHand
       parentName: mixamorig:RightForeArm
       position: {x: -0.0000020656485, y: 0.1786114, z: 0.0000024840672}
-      rotation: {x: 0.000139367, y: -0.38924062, z: 0.018079193, w: 0.92095864}
+      rotation: {x: 0.00013936701, y: -0.38924065, z: 0.018079195, w: 0.9209587}
       scale: {x: 1.0000002, y: 0.99999964, z: 1.0000001}
     - name: mixamorig:RightHandIndex1
       parentName: mixamorig:RightHand
