@@ -138,6 +138,47 @@ public class PlayerCombat : MonoBehaviour
   [Tooltip("Sát thương Poise đòn Phản công Counter (Lập tức phá vỡ thế mọi quái)")]
   [SerializeField] private float counterAttackPoiseDamage = 120f;
 
+  [Header("=== PHÙ PHÉP THỨC TỈNH: CUỒNG TRẢM (CRIT FRENZY) ===")]
+  private float attackSpeedBoostTimer = 0f;
+  private float attackSpeedBoostMaxDuration = 3.5f;
+  private float attackSpeedBoostMultiplier = 1.0f;
+
+  [Header("=== THUỐC TĂNG LỰC / CUỒNG NỘ (BERSERKER BUFF) ===")]
+  private float temporaryAttackBonus = 0f;
+  private float temporaryAttackTimer = 0f;
+  private float temporaryAttackDuration = 25f;
+
+  public bool HasTemporaryAttackBoost => temporaryAttackTimer > 0f || attackSpeedBoostTimer > 0f;
+  public float TemporaryAttackTimer => Mathf.Max(temporaryAttackTimer, attackSpeedBoostTimer);
+  public float TemporaryAttackDuration => Mathf.Max(temporaryAttackDuration, attackSpeedBoostMaxDuration);
+  public float TemporaryAttackBonus => temporaryAttackBonus;
+
+  public void TriggerTemporaryAttackBoost(float bonusAttack, float duration, float attackSpeedPercent = 15f)
+  {
+    temporaryAttackBonus = Mathf.Max(temporaryAttackBonus, bonusAttack);
+    temporaryAttackTimer = Mathf.Max(temporaryAttackTimer, duration);
+    temporaryAttackDuration = Mathf.Max(temporaryAttackDuration, duration);
+    TriggerAttackSpeedBoost(attackSpeedPercent, duration);
+  }
+
+  public bool IsAttackSpeedBoosted => attackSpeedBoostTimer > 0f;
+  public float AttackSpeedBoostTimer => attackSpeedBoostTimer;
+  public float AttackSpeedBoostDuration => attackSpeedBoostMaxDuration > 0f ? attackSpeedBoostMaxDuration : 3.5f;
+  public float AttackSpeedBonusTimer => attackSpeedBoostTimer;
+  public float AttackSpeedBonusDuration => attackSpeedBoostMaxDuration > 0f ? attackSpeedBoostMaxDuration : 3.5f;
+  public float CurrentAttackSpeedMultiplier => attackSpeedBoostTimer > 0f ? attackSpeedBoostMultiplier : 1.0f;
+
+  public void TriggerAttackSpeedBoost(float percent, float duration)
+  {
+    attackSpeedBoostMultiplier = 1.0f + (percent / 100f);
+    attackSpeedBoostTimer = Mathf.Max(attackSpeedBoostTimer, duration);
+    attackSpeedBoostMaxDuration = Mathf.Max(attackSpeedBoostMaxDuration, duration);
+    if (animator != null && isAttacking)
+    {
+      animator.speed = attackSpeedBoostMultiplier;
+    }
+  }
+
   [Header("Parry & Counter Settings")]
   [Tooltip("Khung thời gian vàng (giây) tính từ khi bấm Chuột Phải mà đòn chém của quái bị gạt")]
   [SerializeField] private float parryWindowDuration = 0.28f;
@@ -409,6 +450,32 @@ public class PlayerCombat : MonoBehaviour
       parryTimer = 0f;
     }
 
+    // Đếm ngược buff Tốc Đánh (Crit Frenzy)
+    if (attackSpeedBoostTimer > 0f)
+    {
+      attackSpeedBoostTimer -= Time.deltaTime;
+      if (attackSpeedBoostTimer <= 0f)
+      {
+        attackSpeedBoostTimer = 0f;
+        attackSpeedBoostMultiplier = 1.0f;
+        if (!isHoldingMouse && currentActiveSkill == ActiveSkillType.None && !isAttacking && animator != null)
+        {
+          animator.speed = 1.0f;
+        }
+      }
+    }
+
+    // Đếm ngược buff Sát Thương Đòn Đánh (Berserker Buff)
+    if (temporaryAttackTimer > 0f)
+    {
+      temporaryAttackTimer -= Time.deltaTime;
+      if (temporaryAttackTimer <= 0f)
+      {
+        temporaryAttackTimer = 0f;
+        temporaryAttackBonus = 0f;
+      }
+    }
+
     // Quản lý Layer tay phải
     if (animator != null && swordLayerIndex < animator.layerCount)
     {
@@ -661,6 +728,10 @@ public class PlayerCombat : MonoBehaviour
 
     if (playerController != null) playerController.LockMovement();
 
+    if (animator != null)
+    {
+      animator.speed = (attackSpeedBoostTimer > 0f) ? attackSpeedBoostMultiplier : 1.0f;
+    }
     animator.SetInteger(ComboStepHash, comboStep);
     animator.SetTrigger(AttackTriggerHash);
   }
@@ -695,6 +766,10 @@ public class PlayerCombat : MonoBehaviour
 
     if (playerController != null) playerController.LockMovement();
 
+    if (animator != null)
+    {
+      animator.speed = (attackSpeedBoostTimer > 0f) ? attackSpeedBoostMultiplier : 1.0f;
+    }
     animator.SetTrigger(JumpAttackTriggerHash);
   }
 
@@ -1229,8 +1304,7 @@ public class PlayerCombat : MonoBehaviour
           if (InfiniteLabyrinth.Inventory.InventoryManager.HasInstance &&
               InfiniteLabyrinth.Inventory.InventoryManager.Instance.HasEnchantment(InfiniteLabyrinth.Inventory.EnchantmentType.CritFrenzy))
           {
-            var pc = root.GetComponent<PlayerController>();
-            if (pc != null) pc.TriggerTemporarySpeedBoost(15f, 3.5f);
+            TriggerAttackSpeedBoost(15f, 3.5f);
           }
         }
 
@@ -1304,7 +1378,7 @@ public class PlayerCombat : MonoBehaviour
 
   [Header("=== CRITICAL & COMBAT STATS ===")]
   [Tooltip("Tỷ lệ bạo kích cơ bản (%)")]
-  [SerializeField] private float baseCritRate = 5f;
+  [SerializeField] private float baseCritRate = 10f;
   [Tooltip("Sát thương bạo kích cơ bản (%): 150 = x1.5")]
   [SerializeField] private float baseCritDamage = 150f;
 
@@ -1328,7 +1402,7 @@ public class PlayerCombat : MonoBehaviour
   }
   public float TotalSpiritGainBonus => InfiniteLabyrinth.Inventory.InventoryManager.HasInstance ? InfiniteLabyrinth.Inventory.InventoryManager.Instance.GetTotalSpiritGainBonus() : 0f;
 
-  private float TotalAttackBonus => AttackBonus + ProgressionAttackBonus;
+  private float TotalAttackBonus => AttackBonus + ProgressionAttackBonus + (temporaryAttackTimer > 0f ? temporaryAttackBonus : 0f);
 
   // =========================================================================
   // CÁC ANIMATION EVENTS ĐƯỢC CHIA TỶ LỆ HITLAG & SLASH TRAIL VFX
@@ -1484,7 +1558,7 @@ public class PlayerCombat : MonoBehaviour
       };
       labelStyle.normal.textColor = Color.white;
 
-      string info = $"⚔️ Skill Ult Hitbox (R)\nBán kính: {ultHitboxRadius:F1}m | Đẩy trước: {ultHitboxForwardOffset:F1}m\nCao: {ultHitboxHeightOffset:F2}m | Góc: {ultHitboxAngle}°";
+      string info = $"Skill Ult Hitbox (R)\nBán kính: {ultHitboxRadius:F1}m | Đẩy trước: {ultHitboxForwardOffset:F1}m\nCao: {ultHitboxHeightOffset:F2}m | Góc: {ultHitboxAngle}°";
       UnityEditor.Handles.Label(hitboxCenter + Vector3.up * (ultHitboxRadius + 0.35f), info, labelStyle);
     }
   }

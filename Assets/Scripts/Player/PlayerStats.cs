@@ -211,6 +211,7 @@ public class PlayerStats : MonoBehaviour
 
   /// <summary>
   /// Cập nhật Thể lực tối đa kết hợp từ Điểm tiềm năng (Progression) và Trang bị (Equipment).
+  /// Luôn giữ nguyên lượng thể lực hiện tại (chỉ clamp nếu vượt quá Max Stamina mới).
   /// </summary>
   public void SetBonusMaxStamina(float progressionBonus, float equipmentBonus = 0f)
   {
@@ -219,17 +220,8 @@ public class PlayerStats : MonoBehaviour
       baseMaxStamina = maxStamina;
     }
 
-    float oldMax = maxStamina;
     maxStamina = Mathf.Max(10f, baseMaxStamina + progressionBonus + equipmentBonus);
-
-    if (maxStamina > oldMax)
-    {
-      currentStamina += (maxStamina - oldMax);
-    }
-    else
-    {
-      currentStamina = Mathf.Min(currentStamina, maxStamina);
-    }
+    currentStamina = Mathf.Min(currentStamina, maxStamina);
 
     onStaminaChanged?.Invoke(currentStamina, maxStamina);
   }
@@ -240,22 +232,49 @@ public class PlayerStats : MonoBehaviour
     onSpiritChanged?.Invoke(currentSpirit, maxSpirit);
   }
 
+  [Header("Temporary Stamina Buffs")]
+  private float temporaryStaminaRegenMultiplier = 1.0f;
+  private float temporaryStaminaRegenTimer = 0f;
+  private float temporaryStaminaRegenDuration = 15f;
+
+  public bool HasTemporaryStaminaBoost => temporaryStaminaRegenTimer > 0f;
+  public float TemporaryStaminaRegenTimer => temporaryStaminaRegenTimer;
+  public float TemporaryStaminaRegenDuration => temporaryStaminaRegenDuration;
+
+  public void TriggerTemporaryStaminaRegenBoost(float multiplier, float duration)
+  {
+    temporaryStaminaRegenMultiplier = Mathf.Max(temporaryStaminaRegenMultiplier, multiplier);
+    temporaryStaminaRegenTimer = Mathf.Max(temporaryStaminaRegenTimer, duration);
+    temporaryStaminaRegenDuration = Mathf.Max(temporaryStaminaRegenDuration, duration);
+  }
+
   private void Update()
   {
+    if (temporaryStaminaRegenTimer > 0f)
+    {
+      temporaryStaminaRegenTimer -= Time.deltaTime;
+      if (temporaryStaminaRegenTimer <= 0f)
+      {
+        temporaryStaminaRegenTimer = 0f;
+        temporaryStaminaRegenMultiplier = 1.0f;
+      }
+    }
     RegenerateStamina();
   }
 
   private void RegenerateStamina()
   {
+    float regenMultiplier = (temporaryStaminaRegenTimer > 0f) ? temporaryStaminaRegenMultiplier : 1.0f;
+
     if (staminaRegenTimer > 0f)
     {
-      staminaRegenTimer -= Time.deltaTime;
+      staminaRegenTimer -= Time.deltaTime * regenMultiplier;
       return;
     }
 
     if (currentStamina < maxStamina)
     {
-      currentStamina = Mathf.Min(maxStamina, currentStamina + staminaRegenRate * Time.deltaTime);
+      currentStamina = Mathf.Min(maxStamina, currentStamina + staminaRegenRate * regenMultiplier * Time.deltaTime);
       onStaminaChanged?.Invoke(currentStamina, maxStamina);
     }
   }

@@ -83,7 +83,7 @@ namespace InfiniteLabyrinth.Inventory
     TitanCharge,            // Kình Lực Titan: Tăng +25% Sát thương đòn Gồng (Charge)
     ParryStaminaRestore,    // Bất Động Như Sơn: Phản đòn Parry thành công hồi ngay 25 Thể Lực
     SprintWind,             // Phong Hành Bộ: Sau khi Lướt/Lăn né tăng 20% Tốc chạy trong 2.5s
-    CritFrenzy,             // Cuồng Trảm: Đòn bạo kích tăng 15% Tốc chạy trong 3.5s
+    CritFrenzy,             // Cuồng Trảm: Đòn bạo kích tăng 15% Tốc đánh trong 3.5s
     SoulSiphon              // Thu Hồn Quyết: Tiêu diệt kẻ địch hồi 15 Spirit & 15 HP
   }
 
@@ -128,16 +128,33 @@ namespace InfiniteLabyrinth.Inventory
     public float rolledAttack = 0f;
     public float rolledDefense = 0f;
     public float rolledHealth = 0f;
+    public SubStatType mainStatType = SubStatType.MaxStamina;
+    public float rolledMainStat = 0f;
 
     public List<SubStatEntry> subStats = new List<SubStatEntry>();
     public List<EnchantmentEntry> enchantments = new List<EnchantmentEntry>();
 
-    public float GetSubStatValue(SubStatType type)
+    public float GetMainStatValue(int upgradeLevel = 0)
+    {
+      if (rolledMainStat <= 0f) return 0f;
+      if (upgradeLevel <= 0) return rolledMainStat;
+      return InfiniteLabyrinth.Blacksmith.BlacksmithUpgradeConfig.CalculateUpgradedSubStat(rolledMainStat, upgradeLevel);
+    }
+
+    public float GetSubStatValue(SubStatType type, int upgradeLevel = 0)
     {
       float total = 0f;
       for (int i = 0; i < subStats.Count; i++)
       {
-        if (subStats[i].type == type) total += subStats[i].value;
+        if (subStats[i].type == type)
+        {
+          float val = subStats[i].value;
+          if (upgradeLevel > 0)
+          {
+            val = InfiniteLabyrinth.Blacksmith.BlacksmithUpgradeConfig.CalculateUpgradedSubStat(val, upgradeLevel);
+          }
+          total += val;
+        }
       }
       return total;
     }
@@ -172,6 +189,8 @@ namespace InfiniteLabyrinth.Inventory
         rolledAttack = this.rolledAttack,
         rolledDefense = this.rolledDefense,
         rolledHealth = this.rolledHealth,
+        mainStatType = this.mainStatType,
+        rolledMainStat = this.rolledMainStat,
         subStats = new List<SubStatEntry>(this.subStats)
       };
 
