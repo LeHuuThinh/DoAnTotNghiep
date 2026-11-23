@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
@@ -38,12 +39,12 @@ public class RedIgnisAgent : Agent
     [SerializeField] private Vector3 arenaCenter = Vector3.zero;
     [Tooltip("Bán kính đấu trường (mét)")]
     [SerializeField] private float arenaRadius = 25f;
-    [Tooltip("Cự ly tối ưu tối thiểu (mét)")]
-    [SerializeField] private float optimalDistanceMin = 1.0f;
-    [Tooltip("Cự ly tối ưu tối đa (mét)")]
-    [SerializeField] private float optimalDistanceMax = 2.0f;
-    [Tooltip("Cự ly tối đa cho phép Boss đi lùi (mét). Từ ngưỡng này trở lên sẽ khóa nút lùi, ưu tiên đứng thế hoặc đi vòng ngang")]
-    [SerializeField] private float backwardLockDistance = 1.5f;
+    [Tooltip("Cự ly tối ưu tối thiểu (mét) - Dưới cự ly này Boss sẽ khóa tiến, tránh húc vào mặt Player")]
+    [SerializeField] private float optimalDistanceMin = 3.5f;
+    [Tooltip("Cự ly tối ưu tối đa (mét) - Trong khoảng Min - Max là vùng vờn dạt ngang (Circling)")]
+    [SerializeField] private float optimalDistanceMax = 6.5f;
+    [Tooltip("Cự ly tối đa cho phép Boss đi lùi (mét). Mặc định bằng optimalDistanceMax để cấm lùi khi ở xa")]
+    [SerializeField] private float backwardLockDistance = 6.5f;
     [Tooltip("LayerMask của tường/chướng ngại vật")]
     [SerializeField] private LayerMask obstacleMask = 1; // Default layer
 
@@ -67,15 +68,15 @@ public class RedIgnisAgent : Agent
 
     [Header("=== CÀI ĐẶT HỒI SINH (RESPAWN) ===")]
     [Tooltip("Nếu false, khi Boss chết sẽ nằm gục luôn trên sàn, KHÔNG hồi sinh để tiếp tục train")]
-    [SerializeField] private bool respawnBossOnDeath = false;
+    [SerializeField] private bool respawnBossOnDeath = true;
 
     [Header("=== LOCOMOTION SMOOTHING (CHỐNG GIẬT KHỰNG) ===")]
     [Tooltip("Thời gian tối thiểu duy trì một hướng di chuyển (giây)")]
-    [SerializeField] private float movePersistenceTime = 0.60f;
+    [SerializeField] private float movePersistenceTime = 0.50f;
     [Tooltip("Khoảng cách tối thiểu Boss phải đi ngang trước khi được phép đảo chiều (mét)")]
-    [SerializeField] private float minStrafeDistance = 2.2f;
+    [SerializeField] private float minStrafeDistance = 2.5f;
     [Tooltip("Thời gian tối thiểu duy trì hướng đi ngang trước khi đổi hướng (giây)")]
-    [SerializeField] private float minStrafeDuration = 1.0f;
+    [SerializeField] private float minStrafeDuration = 1.2f;
 
     private int currentCommittedMoveAction = 0;
     private float moveCommitTimer = 0f;
@@ -119,14 +120,37 @@ public class RedIgnisAgent : Agent
         initialBossPosition = transform.position;
         initialBossRotation = transform.rotation;
 
-        if (FindFirstObjectByType<RedIgnisBattleArena>() != null)
+        // Tự động chuẩn hóa cự ly nếu Inspector đang lưu giá trị cũ quá nhỏ (< 3.0m gây húc sát mặt Player)
+        if (optimalDistanceMax < 3.5f)
+        {
+            optimalDistanceMin = 3.5f;
+            optimalDistanceMax = 6.5f;
+            backwardLockDistance = 6.5f;
+        }
+
+        // Tự động kiểm tra hoặc khởi tạo RedIgnisBattleArena nếu đang trong môi trường huấn luyện (không có DungeonManager)
+        var arena = FindFirstObjectByType<RedIgnisBattleArena>();
+        if (arena == null && FindFirstObjectByType<DungeonManager>() == null)
+        {
+            GameObject arenaGo = new GameObject("RedIgnis_BattleArena (Auto-Generated)");
+            arena = arenaGo.AddComponent<RedIgnisBattleArena>();
+            Debug.Log("<color=green>[RedIgnisAgent]</color> 🟢 Đã tự động tạo RedIgnisBattleArena để điều phối vòng đấu tập luyện.");
+        }
+
+        if (arena != null)
         {
             isManagedByArena = true;
         }
 
+        // Chế độ chơi thực tế (DungeonManager) thì Boss chết là xong, không hồi sinh.
+        // Còn chế độ luyện tập / huấn luyện (không có DungeonManager) thì LUÔN tự động hồi sinh liên tục!
         if (FindFirstObjectByType<DungeonManager>() != null)
         {
             respawnBossOnDeath = false;
+        }
+        else
+        {
+            respawnBossOnDeath = true;
         }
 
         if (arenaCenter == Vector3.zero)
@@ -144,6 +168,15 @@ public class RedIgnisAgent : Agent
             bossHealth.onTakeDamage.AddListener(OnBossTakeDamage);
             bossHealth.onDeath.AddListener(OnBossDeath);
         }
+    }
+
+    private void OnValidate()
+    {
+        if (optimalDistanceMin < 2.5f) optimalDistanceMin = 3.5f;
+        if (optimalDistanceMax < 4.0f) optimalDistanceMax = 6.5f;
+        if (backwardLockDistance < optimalDistanceMax) backwardLockDistance = optimalDistanceMax;
+        if (minStrafeDistance < 1.5f) minStrafeDistance = 2.5f;
+        if (minStrafeDuration < 0.5f) minStrafeDuration = 1.2f;
     }
 
     private void AutoDetectPlayerReferences()
@@ -197,18 +230,25 @@ public class RedIgnisAgent : Agent
         {
             if (bossHealth != null)
             {
-                bossHealth.Revive();
+                float maxHp = (controller != null) ? controller.BossMaxHealth : bossHealth.MaxHealth;
+                bossHealth.Revive(maxHp);
             }
             if (controller != null)
             {
                 controller.Revive();
+                controller.ResetAllCooldowns();
             }
+
+            CharacterController bossCC = GetComponent<CharacterController>();
+            if (bossCC != null) bossCC.enabled = false;
 
             if (initialBossPosition != Vector3.zero)
             {
                 transform.position = initialBossPosition;
                 transform.rotation = initialBossRotation;
             }
+
+            if (bossCC != null) bossCC.enabled = true;
         }
 
         // 2. Hồi sinh Player
@@ -300,6 +340,10 @@ public class RedIgnisAgent : Agent
             }
             lastPlayerPosition = playerTransform.position;
         }
+
+        enabled = true;
+        var requester = GetComponent<DecisionRequester>();
+        if (requester != null) requester.enabled = true;
     }
 
     private void Update()
@@ -314,13 +358,9 @@ public class RedIgnisAgent : Agent
         if (!isDelayingAttack && controller != null && !controller.IsBusy() && !controller.IsDead)
         {
             float dist = (playerTransform != null) ? Vector3.Distance(transform.position, playerTransform.position) : 0f;
-            if (dist > optimalDistanceMax && (currentAiMoveVector.x != 0f || currentAiMoveVector.y <= 0f))
+            if (dist > optimalDistanceMax && (currentAiMoveVector.x != 0f || currentAiMoveVector.y < 0f))
             {
                 currentAiMoveVector = new Vector2(0f, 1f);
-            }
-            else if (dist >= backwardLockDistance && currentAiMoveVector.y < 0f)
-            {
-                currentAiMoveVector.y = 0f;
             }
             else if (dist < optimalDistanceMin && currentAiMoveVector.y > 0f)
             {
@@ -545,24 +585,20 @@ public class RedIgnisAgent : Agent
             }
         }
 
-        // Kiểm soát Spacing: Khi ở xa (> optimalDistanceMax) buộc tiến tới; khóa lùi sớm khi >= backwardLockDistance
+        // Kiểm soát Spacing giống Ice Golem:
+        // Khi ở xa (> optimalDistanceMax): Buộc chuyển hướng tiến tới để tiếp cận đối thủ
         float distToPlayer = (playerTransform != null) ? Vector3.Distance(transform.position, playerTransform.position) : 0f;
         if (distToPlayer > optimalDistanceMax && attackAction == 0)
         {
-            if (selectedMoveAction == 0 || selectedMoveAction == 2 || selectedMoveAction == 3 || selectedMoveAction == 4)
+            if (selectedMoveAction == 2 || selectedMoveAction == 3 || selectedMoveAction == 4)
             {
                 selectedMoveAction = 1;
                 currentCommittedMoveAction = 1;
             }
         }
-        else if (distToPlayer >= backwardLockDistance && selectedMoveAction == 2)
-        {
-            selectedMoveAction = 0;
-            currentCommittedMoveAction = 0;
-            moveCommitTimer = 0f;
-        }
         else if (distToPlayer < optimalDistanceMin && selectedMoveAction == 1)
         {
+            // Bị áp sát quá gần: Khóa tiến tới, chuyển sang đứng yên, dạt ngang hoặc lùi bước ngắn
             selectedMoveAction = 0;
             currentCommittedMoveAction = 0;
             moveCommitTimer = 0f;
@@ -586,23 +622,32 @@ public class RedIgnisAgent : Agent
             controller.Move(horiz, vert);
         }
 
-        // Thưởng / Phạt Spacing:
+        // Thưởng / Phạt Spacing giống Ice Golem:
+        // A. Trong cự ly vàng lý tưởng (optimalDistanceMin - optimalDistanceMax, 3.5m - 6.5m):
+        // Thưởng giữ khoảng cách + Thưởng đi vòng quanh vờn đối thủ (Circling/Strafing)
         if (distToPlayer >= optimalDistanceMin && distToPlayer <= optimalDistanceMax)
         {
             AddReward(0.004f);
             if (moveAction == 3 || moveAction == 4)
             {
-                AddReward(0.006f); // Thưởng đi vòng ngang vờn quanh đối thủ phong cách Duelist
+                AddReward(0.006f); // Thưởng đi vòng ngang vờn quanh đối thủ chuẩn phong cách Souls-like
             }
         }
-        else if (distToPlayer < optimalDistanceMin && attackAction == 0)
+        // B. Bị Player áp sát quá gần (< 2.5m) mà không tấn công:
+        else if (distToPlayer < 2.5f && attackAction == 0)
         {
-            AddReward(-0.004f); // Nhắc nhẹ khi đứng dính sát hơn cự ly tối thiểu
+            AddReward(-0.006f);
+            if (moveAction == 2)
+            {
+                AddReward(0.008f); // Thưởng bước lùi nhẹ để khôi phục cự ly vờn
+            }
         }
+        // C. Ở xa ngoài cự ly giữ khoảng cách (> optimalDistanceMax):
         else if (distToPlayer > optimalDistanceMax)
         {
             if (moveAction == 1) AddReward(0.006f); // Thưởng tiến tới thu hẹp khoảng cách
             else if (moveAction == 2 || moveAction == 3 || moveAction == 4) AddReward(-0.005f);
+            else if (moveAction == 0) AddReward(-0.006f);
         }
 
         // 2. Xử lý tấn công
@@ -630,8 +675,9 @@ public class RedIgnisAgent : Agent
                 }
                 else if (skillIndex == 2) // Jump Attack (Nhảy dậm đất áp sát từ xa)
                 {
-                    if (distToPlayer >= 3.5f && distToPlayer <= skillMaxRange) AddReward(0.4f);
-                    else if (distToPlayer < 3.0f) AddReward(-0.5f);
+                    float minJumpDist = (controller != null) ? controller.JumpAttackMinDistance : 7.0f;
+                    if (distToPlayer >= minJumpDist && distToPlayer <= skillMaxRange) AddReward(0.45f);
+                    else if (distToPlayer < minJumpDist) AddReward(-0.8f); // Phạt nặng nếu dùng Chiêu 3 khi ở gần
                 }
 
                 // Xử lý Timing: Đánh ngay hay giữ nhịp khựng lấy đà (Timing Mixup Type 2 trong Animation)
@@ -720,10 +766,25 @@ public class RedIgnisAgent : Agent
         }
     }
 
+    /// <summary>
+    /// Chế độ điều khiển thủ công (Heuristic Mode): Dùng khi chưa gán Model ONNX để test phím.
+    /// Giống hệt Boss Ice Golem: Nếu người dùng KHÔNG bấm phím mũi tên hoặc phím 1..4,
+    /// Boss sẽ đứng yên tại chỗ ở thế Idle, KHÔNG tự ý di chuyển hay tự ý đánh!
+    /// Khi người dùng kéo file .onnx vào Model thì mạng nơ-ron AI mới tự động điều khiển di chuyển và tấn công!
+    /// </summary>
     public override void Heuristic(in ActionBuffers actionsOut)
     {
         var discreteActions = actionsOut.DiscreteActions;
 
+        if (controller != null && controller.IsDead)
+        {
+            discreteActions[0] = 0;
+            discreteActions[1] = 0;
+            discreteActions[2] = 0;
+            return;
+        }
+
+        // 1. Phím mũi tên di chuyển (Up, Down, Left, Right)
         int move = 0;
         if (UnityEngine.InputSystem.Keyboard.current != null)
         {
@@ -742,6 +803,7 @@ public class RedIgnisAgent : Agent
         }
         discreteActions[0] = move;
 
+        // 2. Phím số 1..4 tung chiêu
         int attack = 0;
         if (UnityEngine.InputSystem.Keyboard.current != null)
         {
@@ -760,6 +822,7 @@ public class RedIgnisAgent : Agent
         }
         discreteActions[1] = attack;
 
+        // 3. Phím giữ nhịp (Right Shift)
         int timing = 0;
         if (UnityEngine.InputSystem.Keyboard.current != null)
         {
@@ -778,25 +841,21 @@ public class RedIgnisAgent : Agent
 
         float dist = Vector3.Distance(transform.position, playerTransform.position);
 
-        // Branch 0: Cự ly di chuyển
+        // Branch 0: Cự ly di chuyển theo Spacing & Approach chuẩn Ice Golem
         if (dist > optimalDistanceMax)
         {
-            actionMask.SetActionEnabled(0, 2, false); // Khóa lùi
-            actionMask.SetActionEnabled(0, 3, false); // Khóa dạt trái
-            actionMask.SetActionEnabled(0, 4, false); // Khóa dạt phải
+            actionMask.SetActionEnabled(0, 2, false); // Khóa lùi khi ở xa
+            actionMask.SetActionEnabled(0, 3, false); // Khóa dạt trái khi ở xa
+            actionMask.SetActionEnabled(0, 4, false); // Khóa dạt phải khi ở xa
             activeStrafeDirection = 0;
+        }
+        else if (dist < optimalDistanceMin)
+        {
+            actionMask.SetActionEnabled(0, 1, false); // Khóa tiến tới, chống húc vào mặt Player!
         }
         else
         {
-            if (dist < optimalDistanceMin)
-            {
-                actionMask.SetActionEnabled(0, 1, false); // Khóa tiến
-            }
-            if (dist >= backwardLockDistance)
-            {
-                actionMask.SetActionEnabled(0, 2, false); // Khóa lùi sớm, ưu tiên đứng thế hoặc đi vòng ngang
-            }
-
+            // Trong cự ly vàng lý tưởng: Cho phép dạt ngang vờn quanh, khóa hướng ngược lại nếu chưa đi đủ quãng
             if (activeStrafeDirection == 3) actionMask.SetActionEnabled(0, 4, false);
             else if (activeStrafeDirection == 4) actionMask.SetActionEnabled(0, 3, false);
         }
@@ -805,6 +864,16 @@ public class RedIgnisAgent : Agent
         {
             for (int m = 1; m <= 4; m++) actionMask.SetActionEnabled(0, m, false);
             for (int i = 1; i <= 4; i++) actionMask.SetActionEnabled(1, i, false);
+            return;
+        }
+
+        // Khóa toàn bộ 4 kỹ năng nếu đang trong nhịp nghỉ Combat Pacing (ép Boss đi bộ vờn cự ly giống Ice Golem)
+        if (Time.time < controller.NextAttackAllowedTime)
+        {
+            for (int i = 1; i <= 4; i++)
+            {
+                actionMask.SetActionEnabled(1, i, false);
+            }
             return;
         }
 
@@ -828,8 +897,9 @@ public class RedIgnisAgent : Agent
                 case 3: // ComboAttack (Combo cận chiến: tối đa 3.8m)
                     if (dist > skillMaxRange) isRangeValid = false;
                     break;
-                case 2: // JumpAttack (Nhảy dậm đất: 3.5m - jumpLeapDistance + jumpStopOffset)
-                    if (dist < 3.5f || dist > skillMaxRange) isRangeValid = false;
+                case 2: // JumpAttack (Chỉ cho phép dùng khi ở xa Player: >= jumpAttackMinDistance)
+                    float minJumpDist = (controller != null) ? controller.JumpAttackMinDistance : 7.0f;
+                    if (dist < minJumpDist || dist > skillMaxRange) isRangeValid = false;
                     break;
             }
 
@@ -845,11 +915,11 @@ public class RedIgnisAgent : Agent
         switch (skillIdx)
         {
             case 0:
-                return (controller != null) ? Mathf.Max(0.5f, controller.AttackSlashMaxDistance) : 18.0f;
+                return (controller != null) ? Mathf.Max(0.5f, controller.AttackSlashMaxDistance) : 35.0f;
             case 1:
-                return (controller != null) ? Mathf.Max(0.5f, controller.HorizontalSlashMaxDistance) : 16.0f;
+                return (controller != null) ? Mathf.Max(0.5f, controller.HorizontalSlashMaxDistance) : 32.0f;
             case 2:
-                return (controller != null) ? Mathf.Max(3.5f, controller.JumpLeapDistance + controller.JumpStopOffset) : 26.3f;
+                return (controller != null) ? Mathf.Max(controller.JumpAttackMinDistance, controller.JumpLeapDistance + controller.JumpStopOffset) : 26.3f;
             default:
                 return 3.8f;
         }
@@ -874,15 +944,19 @@ public class RedIgnisAgent : Agent
     {
         Vector3 groundCenter = transform.position + Vector3.up * 0.05f;
 
-        // 1. Vòng tròn vùng giữ cự ly chiến đấu AI (1m - 1.5m - 2m)
-        Gizmos.color = new Color(1f, 0.25f, 0.25f, 0.9f);
+        // 1. Vòng tròn vùng giữ cự ly chiến đấu AI (Vùng vờn quanh: optimalDistanceMin -> optimalDistanceMax)
+        Gizmos.color = new Color(1f, 0.25f, 0.25f, 0.9f); // Vòng đỏ: Cận dưới (Dừng tiến)
         RedIgnisController.DrawGroundCircle(groundCenter, optimalDistanceMin);
 
-        Gizmos.color = new Color(1f, 0.9f, 0.1f, 0.9f);
-        RedIgnisController.DrawGroundCircle(groundCenter, backwardLockDistance);
-
-        Gizmos.color = new Color(0.2f, 1f, 0.35f, 0.95f);
+        Gizmos.color = new Color(0.2f, 1f, 0.35f, 0.95f); // Vòng xanh: Cận trên (Bắt đầu dạt ngang vờn)
         RedIgnisController.DrawGroundCircle(groundCenter, optimalDistanceMax);
+
+        // Vòng tròn cự ly tối thiểu Chiêu 3 JumpAttack (Màu Vàng Cam): Chỉ được dùng khi ở ngoài vòng này
+        if (controller != null)
+        {
+            Gizmos.color = new Color(1f, 0.75f, 0.1f, 0.8f);
+            RedIgnisController.DrawGroundCircle(groundCenter, controller.JumpAttackMinDistance);
+        }
 
         // 2. Vòng tròn ranh giới đấu trường (Arena Radius)
         Vector3 center = (arenaCenter != Vector3.zero) ? arenaCenter : transform.position;

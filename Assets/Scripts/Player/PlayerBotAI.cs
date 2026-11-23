@@ -51,6 +51,7 @@ public class PlayerBotAI : MonoBehaviour
     [SerializeField] private Transform bossTransform;
     [SerializeField] private IceGolemController bossController;
     [SerializeField] private RedIgnisController ignisController;
+    [SerializeField] private DarknessIgnisController darknessIgnisController;
     [SerializeField] private Health bossHealth;
     [SerializeField] private Health playerHealth;
     [SerializeField] private PlayerController playerController;
@@ -167,13 +168,13 @@ public class PlayerBotAI : MonoBehaviour
     {
         if (bossTransform == null || !bossTransform.gameObject.activeInHierarchy)
         {
-            // 1. Tìm Ice Golem
-            var golem = FindFirstObjectByType<IceGolemController>();
-            if (golem != null)
+            // 1. Tìm Darkness Ignis
+            var darkIgnis = FindFirstObjectByType<DarknessIgnisController>();
+            if (darkIgnis != null)
             {
-                bossController = golem;
-                bossTransform = golem.transform;
-                bossHealth = golem.GetComponent<Health>();
+                darknessIgnisController = darkIgnis;
+                bossTransform = darkIgnis.transform;
+                bossHealth = darkIgnis.GetComponent<Health>();
                 return;
             }
 
@@ -187,7 +188,17 @@ public class PlayerBotAI : MonoBehaviour
                 return;
             }
 
-            // 3. Fallback tìm theo Tag Enemy (Quái và Boss đều dùng chung Tag "Enemy")
+            // 3. Tìm Ice Golem
+            var golem = FindFirstObjectByType<IceGolemController>();
+            if (golem != null)
+            {
+                bossController = golem;
+                bossTransform = golem.transform;
+                bossHealth = golem.GetComponent<Health>();
+                return;
+            }
+
+            // 4. Fallback tìm theo Tag Enemy (Quái và Boss đều dùng chung Tag "Enemy")
             GameObject enemyObj = null;
             GameObject[] allEnemies = GameObject.FindGameObjectsWithTag("Enemy");
             float minDistance = float.MaxValue;
@@ -205,7 +216,8 @@ public class PlayerBotAI : MonoBehaviour
                 }
             }
 
-            // 4. Fallback tìm theo Tên GameObject nếu chưa kịp gán Tag Enemy
+            // 5. Fallback tìm theo Tên GameObject nếu chưa kịp gán Tag Enemy
+            if (enemyObj == null) enemyObj = GameObject.Find("Boss_DarknessIgnis");
             if (enemyObj == null) enemyObj = GameObject.Find("Boss_DarkNight");
             if (enemyObj == null) enemyObj = GameObject.Find("Boss_RedIgnis");
             if (enemyObj == null) enemyObj = GameObject.Find("Boss_IceGolem");
@@ -213,6 +225,7 @@ public class PlayerBotAI : MonoBehaviour
             if (enemyObj != null)
             {
                 bossTransform = enemyObj.transform;
+                darknessIgnisController = enemyObj.GetComponent<DarknessIgnisController>();
                 bossController = enemyObj.GetComponent<IceGolemController>();
                 ignisController = enemyObj.GetComponent<RedIgnisController>();
                 bossHealth = enemyObj.GetComponent<Health>();
@@ -222,6 +235,7 @@ public class PlayerBotAI : MonoBehaviour
 
     private bool IsBossBusy()
     {
+        if (darknessIgnisController != null) return darknessIgnisController.IsBusy();
         if (bossController != null) return bossController.IsBusy();
         if (ignisController != null) return ignisController.IsBusy();
         return false;
@@ -229,6 +243,7 @@ public class PlayerBotAI : MonoBehaviour
 
     private bool IsBossDead()
     {
+        if (darknessIgnisController != null && darknessIgnisController.IsDead) return true;
         if (bossController != null && bossController.IsDead) return true;
         if (ignisController != null && ignisController.IsDead) return true;
         if (bossHealth != null && bossHealth.IsDead) return true;
@@ -468,8 +483,8 @@ public class PlayerBotAI : MonoBehaviour
         bool bossJustAttacked = !wasBossBusy && bossIsBusy;
         wasBossBusy = bossIsBusy;
 
-        // Nếu Boss vừa bắt đầu tung chiêu và Player đang ở cự ly nguy hiểm (< 12m)
-        if (bossJustAttacked && distToBoss < 12f && rollCooldown <= 0f)
+        // Nếu Boss vừa bắt đầu tung chiêu và Player đang ở cự ly nguy hiểm (< 22m bao gồm đòn nhảy xa/teleport)
+        if (bossJustAttacked && distToBoss < 22f && rollCooldown <= 0f)
         {
             if (playerStats != null && playerStats.HasStamina(20f))
             {

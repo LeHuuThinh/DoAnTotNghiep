@@ -39,6 +39,18 @@ namespace InfiniteLabyrinth.EditorTools
             AttachPlayerBotAI(true);
         }
 
+        [InitializeOnLoadMethod]
+        private static void AutoFixDeathAnimationLoop()
+        {
+            FixDeathAnimationLoop(false);
+        }
+
+        [MenuItem("Infinite Labyrinth/Boss/Red Ignis/4. Sửa Lỗi Lặp Animation Chết (Tắt Loop Time DeadRI)", false, 14)]
+        public static void FixDeathAnimationLoopMenu()
+        {
+            FixDeathAnimationLoop(true);
+        }
+
         /// <summary>
         /// Cấu hình ML-Agents trên Prefab Boss_RedIgnis và Scene Instance nếu có
         /// </summary>
@@ -65,6 +77,9 @@ namespace InfiniteLabyrinth.EditorTools
             {
                 ConfigureBossMLAgentsComponents(sceneBoss);
             }
+
+            // 3. Tự động sửa lỗi Loop Time cho animation chết
+            FixDeathAnimationLoop(false);
 
             Debug.Log("<color=green>[Red Ignis ML Setup] Đã cấu hình thành công ML-Agents cho Boss Red Ignis!</color>");
 
@@ -216,6 +231,57 @@ namespace InfiniteLabyrinth.EditorTools
                     "- Phím [B]: Bật / Tắt chế độ Bot tự động chiến đấu.\n" +
                     "- Phím [T]: Chuyển đổi tốc độ game (1x -> 2x -> 5x) để train nhanh gấp bội.\n" +
                     "- Tự động né chiêu kiếm bay, vờn cự ly và kích hoạt cửa sổ uống máu cho Boss học.",
+                    "OK"
+                );
+            }
+        }
+
+        /// <summary>
+        /// Khắc phục triệt để lỗi lặp hoạt ảnh chết: Tắt Loop Time trên các clip DeadRI và DeadDI
+        /// </summary>
+        public static void FixDeathAnimationLoop(bool showDialog)
+        {
+            string[] animPaths = new string[]
+            {
+                "Assets/Characters/Boss/IgnisDo/animation/Animation/DeadRI.anim",
+                "Assets/Characters/Boss/IgnisTim/Animation/Animation/DeadDI.anim"
+            };
+
+            int fixedCount = 0;
+            foreach (var path in animPaths)
+            {
+                if (File.Exists(path))
+                {
+                    AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+                    if (clip != null)
+                    {
+                        AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+                        if (settings.loopTime)
+                        {
+                            settings.loopTime = false;
+                            AnimationUtility.SetAnimationClipSettings(clip, settings);
+                            EditorUtility.SetDirty(clip);
+                            fixedCount++;
+                            Debug.Log($"<color=green>[Red Ignis Fix]</color> Đã tắt Loop Time thành công cho clip: {path}");
+                        }
+                    }
+                }
+            }
+
+            if (fixedCount > 0)
+            {
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+            }
+
+            if (showDialog)
+            {
+                EditorUtility.DisplayDialog(
+                    "Sửa Lỗi Animation Chết",
+                    $"Đã tắt thành công Loop Time cho {fixedCount} clip hoạt ảnh chết!\n\n" +
+                    "- DeadRI.anim (Red Ignis): loopTime = false\n" +
+                    "- DeadDI.anim (Darkness Ignis): loopTime = false\n\n" +
+                    "Bây giờ khi Boss chết, hoạt ảnh sẽ dừng cố định trên mặt đất và không bị lặp lại.",
                     "OK"
                 );
             }

@@ -1,0 +1,29 @@
+{
+    "DarknessIgnisSoulsAI": {
+        "checkpoints": [
+            {
+                "steps": 38272,
+                "file_path": "results\\DarknessIgnis_Run01\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-38272.onnx",
+                "reward": null,
+                "creation_time": 1795454309.4943492,
+                "auxillary_file_paths": [
+                    "results\\DarknessIgnis_Run01\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-38272.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 38272,
+            "file_path": "results\\DarknessIgnis_Run01\\DarknessIgnisSoulsAI.onnx",
+            "reward": null,
+            "creation_time": 1795454309.4943492,
+            "auxillary_file_paths": [
+                "results\\DarknessIgnis_Run01\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-38272.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cpu"
+    }
+}
