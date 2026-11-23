@@ -172,9 +172,10 @@ public class TargetLockSystem : MonoBehaviour
   {
     if (playerHealth != null && playerHealth.IsDead) return;
 
-    // Bấm Chuột giữa để Bật/Tắt khóa mục tiêu
+    // Bấm Chuột giữa hoặc Nút LockOn Mobile để Bật/Tắt khóa mục tiêu
     bool togglePressed = false;
     if (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame) togglePressed = true;
+    if (InfiniteLabyrinth.UI.MobileActionButton.WasPressedThisFrame(InfiniteLabyrinth.UI.MobileActionType.LockOn)) togglePressed = true;
 
     if (togglePressed)
     {

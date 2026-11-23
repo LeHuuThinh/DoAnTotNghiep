@@ -1336,6 +1336,141 @@ namespace InfiniteLabyrinth.Inventory
       return true;
     }
 
+    public void SetGold(int amount)
+    {
+      currentGold = Mathf.Max(0, amount);
+      OnGoldChanged?.Invoke(currentGold);
+    }
+
+    /// <summary>
+    /// Khôi phục toàn bộ trạng thái túi đồ và trang bị từ dữ liệu SaveData
+    /// </summary>
+    public void RestoreInventoryFromSave(InfiniteLabyrinth.Save.SaveData data, Func<string, ItemData> itemResolver)
+    {
+      if (data == null) return;
+
+      currentGold = Mathf.Max(0, data.currentGold);
+      OnGoldChanged?.Invoke(currentGold);
+
+      // 1. Khôi phục các ô trang bị
+      equippedWeapon = (data.equippedWeapon != null && !string.IsNullOrEmpty(data.equippedWeapon.itemId)) 
+        ? itemResolver(data.equippedWeapon.itemId) : null;
+      equippedWeaponUpgradeLevel = (data.equippedWeapon != null) ? data.equippedWeapon.upgradeLevel : 0;
+      equippedWeaponAffix = (data.equippedWeapon != null) ? data.equippedWeapon.affixData : null;
+
+      equippedArmor = (data.equippedArmor != null && !string.IsNullOrEmpty(data.equippedArmor.itemId)) 
+        ? itemResolver(data.equippedArmor.itemId) : null;
+      equippedArmorUpgradeLevel = (data.equippedArmor != null) ? data.equippedArmor.upgradeLevel : 0;
+      equippedArmorAffix = (data.equippedArmor != null) ? data.equippedArmor.affixData : null;
+
+      equippedAccessory1 = (data.equippedAccessory1 != null && !string.IsNullOrEmpty(data.equippedAccessory1.itemId)) 
+        ? itemResolver(data.equippedAccessory1.itemId) : null;
+      equippedAccessory1UpgradeLevel = (data.equippedAccessory1 != null) ? data.equippedAccessory1.upgradeLevel : 0;
+      equippedAccessory1Affix = (data.equippedAccessory1 != null) ? data.equippedAccessory1.affixData : null;
+
+      equippedAccessory2 = (data.equippedAccessory2 != null && !string.IsNullOrEmpty(data.equippedAccessory2.itemId)) 
+        ? itemResolver(data.equippedAccessory2.itemId) : null;
+      equippedAccessory2UpgradeLevel = (data.equippedAccessory2 != null) ? data.equippedAccessory2.upgradeLevel : 0;
+      equippedAccessory2Affix = (data.equippedAccessory2 != null) ? data.equippedAccessory2.affixData : null;
+
+      equippedUsable = (data.equippedUsable != null && !string.IsNullOrEmpty(data.equippedUsable.itemId)) 
+        ? itemResolver(data.equippedUsable.itemId) : null;
+      equippedUsableCount = Mathf.Max(0, data.equippedUsableCount);
+
+      // 2. Khôi phục danh sách ô chứa đồ (Slots)
+      if (slots == null || slots.Count < maxCapacity)
+      {
+        slots = new List<InventorySlot>(maxCapacity);
+        for (int i = 0; i < maxCapacity; i++) slots.Add(new InventorySlot());
+      }
+      else
+      {
+        for (int i = 0; i < slots.Count; i++) slots[i].Clear();
+      }
+
+      if (data.inventorySlots != null)
+      {
+        foreach (var savedSlot in data.inventorySlots)
+        {
+          if (savedSlot.slotIndex >= 0 && savedSlot.slotIndex < slots.Count && !string.IsNullOrEmpty(savedSlot.itemId))
+          {
+            ItemData it = itemResolver(savedSlot.itemId);
+            if (it != null && savedSlot.quantity > 0)
+            {
+              slots[savedSlot.slotIndex].SetItem(it, savedSlot.quantity, savedSlot.upgradeLevel, savedSlot.affixData);
+            }
+          }
+        }
+      }
+
+      // 3. Thông báo cho UI và các hệ thống liên quan
+      OnEquipmentChanged?.Invoke(ItemType.Weapon, equippedWeapon);
+      OnEquipmentUpgradeChanged?.Invoke(ItemType.Weapon, equippedWeaponUpgradeLevel);
+      OnEquipmentChanged?.Invoke(ItemType.Armor, equippedArmor);
+      OnEquipmentUpgradeChanged?.Invoke(ItemType.Armor, equippedArmorUpgradeLevel);
+      OnEquipmentChanged?.Invoke(ItemType.Accessory, equippedAccessory1);
+      OnEquipmentChanged?.Invoke(ItemType.Accessory, equippedAccessory2);
+      OnUsableChanged?.Invoke(equippedUsable, equippedUsableCount);
+      OnEquipmentChanged?.Invoke(ItemType.Consumable, equippedUsable);
+
+      OnInventoryChanged?.Invoke();
+
+      // Cập nhật máu / thể lực tối đa từ trang bị mới nạp
+      if (InfiniteLabyrinth.Progression.PlayerProgression.HasInstance)
+      {
+        InfiniteLabyrinth.Progression.PlayerProgression.Instance.ApplyStatsToPlayer();
+      }
+    }
+
+    /// <summary>
+    /// Đặt lại toàn bộ túi đồ về trạng thái ban đầu của Tân Binh khi bắt đầu New Game
+    /// </summary>
+    public void ResetToDefault()
+    {
+      currentGold = initialGold;
+      OnGoldChanged?.Invoke(currentGold);
+
+      equippedWeapon = null;
+      equippedWeaponUpgradeLevel = 0;
+      equippedWeaponAffix = null;
+
+      equippedArmor = null;
+      equippedArmorUpgradeLevel = 0;
+      equippedArmorAffix = null;
+
+      equippedAccessory1 = null;
+      equippedAccessory1UpgradeLevel = 0;
+      equippedAccessory1Affix = null;
+
+      equippedAccessory2 = null;
+      equippedAccessory2UpgradeLevel = 0;
+      equippedAccessory2Affix = null;
+
+      equippedUsable = null;
+      equippedUsableCount = 0;
+
+      if (slots == null) slots = new List<InventorySlot>(maxCapacity);
+      for (int i = 0; i < slots.Count; i++) slots[i].Clear();
+
+      InitializeInventory();
+
+      OnEquipmentChanged?.Invoke(ItemType.Weapon, equippedWeapon);
+      OnEquipmentUpgradeChanged?.Invoke(ItemType.Weapon, equippedWeaponUpgradeLevel);
+      OnEquipmentChanged?.Invoke(ItemType.Armor, equippedArmor);
+      OnEquipmentUpgradeChanged?.Invoke(ItemType.Armor, equippedArmorUpgradeLevel);
+      OnEquipmentChanged?.Invoke(ItemType.Accessory, equippedAccessory1);
+      OnEquipmentChanged?.Invoke(ItemType.Accessory, equippedAccessory2);
+      OnUsableChanged?.Invoke(equippedUsable, equippedUsableCount);
+      OnEquipmentChanged?.Invoke(ItemType.Consumable, equippedUsable);
+
+      OnInventoryChanged?.Invoke();
+
+      if (InfiniteLabyrinth.Progression.PlayerProgression.HasInstance)
+      {
+        InfiniteLabyrinth.Progression.PlayerProgression.Instance.ApplyStatsToPlayer();
+      }
+    }
+
     // =========================================================================
     // 6. TÍNH TOÁN CHỈ SỐ TỔNG (TOTAL BONUS STATS)
     // =========================================================================

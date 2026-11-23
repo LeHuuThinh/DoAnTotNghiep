@@ -567,6 +567,11 @@ namespace InfiniteLabyrinth.UI
       if (!IsOpen) return;
       AudioManager.Instance?.PlayUIInteract3();
 
+      if (UnityEngine.EventSystems.EventSystem.current != null)
+      {
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+      }
+
       // Tự động hoàn trả trang bị nếu còn nằm trên đe rèn
       if (heldUpgradeItem != null)
       {

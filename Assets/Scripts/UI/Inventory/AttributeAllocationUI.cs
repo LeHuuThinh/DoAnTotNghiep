@@ -447,6 +447,11 @@ namespace InfiniteLabyrinth.UI
       tempHp = 0;
       tempStamina = 0;
 
+      if (UnityEngine.EventSystems.EventSystem.current != null)
+      {
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+      }
+
       if (modalCanvasGroup != null)
       {
         modalCanvasGroup.interactable = false;

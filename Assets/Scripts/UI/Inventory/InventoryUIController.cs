@@ -602,6 +602,11 @@ namespace InfiniteLabyrinth.UI
       IsOpen = false;
       AudioManager.Instance?.PlayUIInteract3();
 
+      if (UnityEngine.EventSystems.EventSystem.current != null)
+      {
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+      }
+
       // 1. Khóa tương tác UI ngay lập tức
       if (rootCanvasGroup != null)
       {

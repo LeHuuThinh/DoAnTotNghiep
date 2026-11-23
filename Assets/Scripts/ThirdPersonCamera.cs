@@ -594,19 +594,34 @@ public class ThirdPersonCamera : MonoBehaviour
   private void HandleFreeCameraInput()
   {
     if (InfiniteLabyrinth.UI.VictoryPortalUI.IsOpen) return;
-    if (Mouse.current == null || Cursor.lockState != CursorLockMode.Locked) return;
 
-    Vector2 mouseDelta = Mouse.current.delta.ReadValue();
+    Vector2 lookDelta = Vector2.zero;
+    if (Mouse.current != null && Cursor.lockState == CursorLockMode.Locked)
+    {
+      lookDelta = Mouse.current.delta.ReadValue();
+    }
+
+    // Nhận thêm Touch Look Delta từ vùng cảm ứng xoay camera trên Mobile
+    if (InfiniteLabyrinth.UI.MobileCameraTouchZone.HasLookDelta)
+    {
+      lookDelta += InfiniteLabyrinth.UI.MobileCameraTouchZone.ConsumeLookDelta();
+    }
+
+    if (lookDelta.sqrMagnitude <= 0.0001f) return;
+
     float sensitivityMultiplier = InfiniteLabyrinth.UI.SettingsManager.HasInstance ? InfiniteLabyrinth.UI.SettingsManager.Instance.MouseSensitivity : 1f;
     bool invertY = InfiniteLabyrinth.UI.SettingsManager.HasInstance && InfiniteLabyrinth.UI.SettingsManager.Instance.MouseInvertY;
     float effectiveSensitivity = mouseSensitivity * sensitivityMultiplier;
 
-    cameraYaw += mouseDelta.x * effectiveSensitivity;
-    float pitchDelta = (invertY ? mouseDelta.y : -mouseDelta.y) * effectiveSensitivity;
+    cameraYaw += lookDelta.x * effectiveSensitivity;
+    float pitchDelta = (invertY ? lookDelta.y : -lookDelta.y) * effectiveSensitivity;
     cameraPitch = Mathf.Clamp(cameraPitch + pitchDelta, minPitch, maxPitch);
 
-    float scrollDelta = Mouse.current.scroll.ReadValue().y;
-    cameraDistance = Mathf.Clamp(cameraDistance - scrollDelta * zoomSpeed * 0.01f, minZoomDistance, maxZoomDistance);
+    if (Mouse.current != null)
+    {
+      float scrollDelta = Mouse.current.scroll.ReadValue().y;
+      cameraDistance = Mathf.Clamp(cameraDistance - scrollDelta * zoomSpeed * 0.01f, minZoomDistance, maxZoomDistance);
+    }
   }
 
   private void HandleCursorLock()

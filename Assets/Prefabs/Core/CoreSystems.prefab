@@ -291,6 +291,7 @@ MonoBehaviour:
   volChestAura: 0.35
   volCoinPickup: 0.45
   volPortal: 0.15
+  volPortalAppear: 1
   volTorch: 0.15
   volAmbientStinger: 0.45
   volUIAnvil: 0.65
@@ -317,8 +318,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 14294474028b3e34693cc36cce9ced1d, type: 3}
   - {fileID: 8300000, guid: fb378f2cfc78e234ab34b374131f8208, type: 3}
   - {fileID: 8300000, guid: d0f1c23969b025c47b7c45f064da0cbd, type: 3}
-  silenceGapMin: 5
-  silenceGapMax: 10
+  silenceGapMin: 7
+  silenceGapMax: 20
   combatGracePeriod: 2
   defaultFadeDuration: 1.5
   slashClips:
@@ -421,6 +422,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 69fda575966dd5a4086a6baf2aab0c3a, type: 3}
   - {fileID: 8300000, guid: 86f16059cd2a62b418fe2539e102a7ad, type: 3}
   portalClip: {fileID: 8300000, guid: f6967d696898c6d4589921388ba1e39c, type: 3}
+  portalAppearClip: {fileID: 8300000, guid: ec2507ffca18ad543a762f52228eeb3d, type: 3}
   torchClip: {fileID: 8300000, guid: 6635779f40de08b4f86496a22adf0ed5, type: 3}
   anvilClip: {fileID: 8300000, guid: eb0a87e2d7dcca54584700ae6fd6ceaa, type: 3}
   equipClip: {fileID: 8300000, guid: 267da1a8b8d392c48ba418f7ed2426d3, type: 3}
@@ -4121,6 +4123,7 @@ MonoBehaviour:
   hasSavedHealth: 0
   villageBellObjectName: bell
   respawnBellOffset: 2.5
+  playTimeSeconds: 0
 --- !u!1 &3573286498613687599
 GameObject:
   m_ObjectHideFlags: 0

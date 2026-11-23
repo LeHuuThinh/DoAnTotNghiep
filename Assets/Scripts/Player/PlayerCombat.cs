@@ -525,7 +525,9 @@ public class PlayerCombat : MonoBehaviour
     // Khóa toàn bộ tấn công, kỹ năng và đỡ đòn nếu không cầm vũ khí
     if (!hasWeapon) return;
 
-    if (Mouse.current == null || Cursor.lockState != CursorLockMode.Locked) return;
+    bool isMouseCombat = Mouse.current != null && Cursor.lockState == CursorLockMode.Locked;
+    bool isMobileCombat = InfiniteLabyrinth.UI.MobileActionButton.HasAnyCombatInput;
+    if (!isMouseCombat && !isMobileCombat) return;
 
     // Chặn input nếu đang lăn, đang bị quái đánh choáng (stagger), hoặc đã chết
     if (playerController != null && playerController.IsRolling) return;
@@ -537,9 +539,11 @@ public class PlayerCombat : MonoBehaviour
     if (playerController != null && !playerController.canMove && !isAttacking && !isParryActive) return;
 
     // =====================================================================
-    // 1. BẤM CHUỘT PHẢI (RMB) -> KÍCH HOẠT PARRY / BLOCK
+    // 1. BẤM CHUỘT PHẢI (RMB) HOẶC NÚT PARRY MOBILE -> KÍCH HOẠT PARRY / BLOCK
     // =====================================================================
-    if (Mouse.current.rightButton.wasPressedThisFrame)
+    bool parryTriggered = (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) ||
+                          InfiniteLabyrinth.UI.MobileActionButton.WasPressedThisFrame(InfiniteLabyrinth.UI.MobileActionType.Parry);
+    if (parryTriggered)
     {
       if (!isAttacking && !isParryActive)
       {
@@ -549,9 +553,11 @@ public class PlayerCombat : MonoBehaviour
     }
 
     // =====================================================================
-    // 2. BẤM CHUỘT TRÁI (LMB)
+    // 2. BẤM CHUỘT TRÁI (LMB) HOẶC NÚT ATTACK MOBILE
     // =====================================================================
-    if (Mouse.current.leftButton.wasPressedThisFrame)
+    bool attackDown = (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) ||
+                      InfiniteLabyrinth.UI.MobileActionButton.WasPressedThisFrame(InfiniteLabyrinth.UI.MobileActionType.Attack);
+    if (attackDown)
     {
       // ƯU TIÊN SỐ 1: NẾU ĐANG TRONG CỬA SỔ PARRY THÀNH CÔNG -> TUNG COUNTER ATTACK!
       if (canCounterAttack)
@@ -577,8 +583,10 @@ public class PlayerCombat : MonoBehaviour
       }
     }
 
-    // Giữ chuột đếm Charge Attack
-    if (isHoldingMouse && Mouse.current.leftButton.isPressed)
+    // Giữ chuột / Giữ nút Attack đếm Charge Attack
+    bool attackHeld = (Mouse.current != null && Mouse.current.leftButton.isPressed) ||
+                      InfiniteLabyrinth.UI.MobileActionButton.IsPressed(InfiniteLabyrinth.UI.MobileActionType.Attack);
+    if (isHoldingMouse && attackHeld)
     {
       holdTimer += Time.deltaTime;
       if (holdTimer >= chargeThreshold)
@@ -588,8 +596,10 @@ public class PlayerCombat : MonoBehaviour
       }
     }
 
-    // Nhả chuột nhanh (< 0.35s) -> Tung đòn chém thường 1
-    if (isHoldingMouse && Mouse.current.leftButton.wasReleasedThisFrame)
+    // Nhả chuột / Nhả nút Attack nhanh (< 0.35s) -> Tung đòn chém thường 1
+    bool attackUp = (Mouse.current != null && Mouse.current.leftButton.wasReleasedThisFrame) ||
+                    InfiniteLabyrinth.UI.MobileActionButton.WasReleasedThisFrame(InfiniteLabyrinth.UI.MobileActionType.Attack);
+    if (isHoldingMouse && attackUp)
     {
       isHoldingMouse = false;
       comboStep = 1;

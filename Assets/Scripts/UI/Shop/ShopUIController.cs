@@ -515,6 +515,11 @@ namespace InfiniteLabyrinth.UI
       AudioManager.Instance?.PlayUIInteract3();
       LastClosedFrame = Time.frameCount;
 
+      if (UnityEngine.EventSystems.EventSystem.current != null)
+      {
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+      }
+
       if (itemDetailPopup != null)
       {
         itemDetailPopup.HideImmediate();

@@ -189,6 +189,8 @@ public class AudioManager : MonoBehaviour
     [Range(0f, 2f)] [SerializeField] private float volCoinPickup = 0.8f;
     [Tooltip("Cổng dịch chuyển ma thuật")]
     [Range(0f, 2f)] [SerializeField] private float volPortal = 0.9f;
+    [Tooltip("Cổng dịch chuyển & rương báu giáng thế trên bục đá (PortalAppearSFX)")]
+    [Range(0f, 2f)] [SerializeField] private float volPortalAppear = 1.0f;
     [Tooltip("Âm thanh ngọn đuốc cháy lách tách (Torch Loop)")]
     [Range(0f, 2f)] [SerializeField] private float volTorch = 0.85f;
     [Tooltip("Âm thanh rùng rợn hầm ngục")]
@@ -228,10 +230,10 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip[] bossBgmTracks;
 
     [Header("=== CẤU HÌNH NHỊP BGM (PACING & FADING) ===")]
-    [Tooltip("Khoảng lặng tối thiểu giữa hai bài BGM khám phá (giây)")]
-    [SerializeField] private float silenceGapMin = 5.0f;
-    [Tooltip("Khoảng lặng tối đa giữa hai bài BGM khám phá (giây)")]
-    [SerializeField] private float silenceGapMax = 10.0f;
+    [Tooltip("Khoảng lặng tối thiểu sau khi fade bài hoặc đổi thể loại BGM (giây, mặc định: 5s)")]
+    [Range(0f, 30f)] [SerializeField] private float silenceGapMin = 5.0f;
+    [Tooltip("Khoảng lặng tối đa sau khi fade bài hoặc đổi thể loại BGM (giây, mặc định: 10s)")]
+    [Range(0f, 30f)] [SerializeField] private float silenceGapMax = 10.0f;
     [Tooltip("Thời gian chờ sau khi con quái cuối cùng mất aggro trước khi fade out nhạc Combat (giây)")]
     [SerializeField] private float combatGracePeriod = 2.0f;
     [Tooltip("Thời lượng Fade in / Fade out BGM mặc định (giây)")]
@@ -331,6 +333,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip[] coinPickupClips;
     [Tooltip("Cổng dịch chuyển ma thuật Portal")]
     [SerializeField] private AudioClip portalClip;
+    [Tooltip("Âm thanh cổng dịch chuyển & rương báu giáng thế xuất hiện trên bục đá (PortalAppearSFX)")]
+    [SerializeField] private AudioClip portalAppearClip;
     [Tooltip("Tiếng đuốc cháy lách tách (Loop)")]
     [SerializeField] private AudioClip torchClip;
 
@@ -376,6 +380,7 @@ public class AudioManager : MonoBehaviour
     private Coroutine exploreFadeRoutine;
     private Coroutine combatFadeRoutine;
     private Coroutine bossFadeRoutine;
+    private Coroutine returnToDungeonRoutine;
     private Coroutine dungeonAmbientRoutine;
 
     // Bộ đệm chống spam âm thanh
@@ -393,6 +398,7 @@ public class AudioManager : MonoBehaviour
     public BgmMode CurrentBgmMode => currentBgmMode;
     public AudioClip TorchClip => torchClip;
     public AudioClip PortalClip => portalClip;
+    public AudioClip PortalAppearClip => portalAppearClip;
 
     // Public Getters cho Ma Trận Cân Bằng Âm Lượng
     public float VolPlayerSlash => volPlayerSlash;
@@ -442,8 +448,23 @@ public class AudioManager : MonoBehaviour
     public float VolChestAura => volChestAura;
     public float VolCoinPickup => volCoinPickup;
     public float VolPortal => volPortal;
+    public float VolPortalAppear => volPortalAppear;
     public float VolTorch => volTorch;
     public float VolAmbientStinger => volAmbientStinger;
+    public float SilenceGapMin => silenceGapMin;
+    public float SilenceGapMax => silenceGapMax;
+    public float CombatGracePeriod => combatGracePeriod;
+    public float TargetBgmVolume => currentRuntimeBgm * currentRuntimeMaster;
+
+    /// <summary>
+    /// Lấy thời lượng khoảng lặng ngẫu nhiên giữa silenceGapMin và silenceGapMax (mặc định 5-10s)
+    /// </summary>
+    public float GetRandomSilenceGap()
+    {
+        float min = Mathf.Min(silenceGapMin, silenceGapMax);
+        float max = Mathf.Max(silenceGapMin, silenceGapMax);
+        return Random.Range(min, max);
+    }
 
     public float VolUIAnvil => volUIAnvil;
     public float VolUIEquip => volUIEquip;
@@ -507,8 +528,12 @@ public class AudioManager : MonoBehaviour
         volChestAura = 1.0f;
         volCoinPickup = 0.8f;
         volPortal = 0.9f;
+        volPortalAppear = 1.0f;
         volTorch = 0.85f;
         volAmbientStinger = 0.75f;
+        silenceGapMin = 5.0f;
+        silenceGapMax = 10.0f;
+        combatGracePeriod = 2.0f;
 
         volUIAnvil = 1.0f;
         volUIEquip = 0.85f;
@@ -580,8 +605,12 @@ public class AudioManager : MonoBehaviour
         volChestAura = other.volChestAura;
         volCoinPickup = other.volCoinPickup;
         volPortal = other.volPortal;
+        volPortalAppear = other.volPortalAppear;
         volTorch = other.volTorch;
         volAmbientStinger = other.volAmbientStinger;
+        silenceGapMin = other.silenceGapMin;
+        silenceGapMax = other.silenceGapMax;
+        combatGracePeriod = other.combatGracePeriod;
 
         volUIAnvil = other.volUIAnvil;
         volUIEquip = other.volUIEquip;
@@ -635,7 +664,8 @@ public class AudioManager : MonoBehaviour
         // Dự phòng tối hậu nếu không tìm thấy Prefab CoreSystems
         GameObject go = new GameObject("[AudioManager]");
         instance = go.AddComponent<AudioManager>();
-        DontDestroyOnLoad(go);
+        if (Application.isPlaying) DontDestroyOnLoad(go);
+        instance.InitializeAudioSources();
     }
 
     private void Awake()
@@ -661,6 +691,7 @@ public class AudioManager : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
         BossArenaTrigger.OnPlayerEnteredArena += OnBossArenaEntered;
         BossVictoryDirector.OnVictorySequenceStarted += OnBossVictorySequence;
+        BossVictoryDirector.OnVictorySequenceComplete += OnBossVictoryComplete;
         IceGolemController.OnBossDefeated += OnBossDefeated;
         RedIgnisController.OnBossDefeated += OnBossDefeated;
     }
@@ -670,6 +701,7 @@ public class AudioManager : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
         BossArenaTrigger.OnPlayerEnteredArena -= OnBossArenaEntered;
         BossVictoryDirector.OnVictorySequenceStarted -= OnBossVictorySequence;
+        BossVictoryDirector.OnVictorySequenceComplete -= OnBossVictoryComplete;
         IceGolemController.OnBossDefeated -= OnBossDefeated;
         RedIgnisController.OnBossDefeated -= OnBossDefeated;
     }
@@ -681,12 +713,29 @@ public class AudioManager : MonoBehaviour
 
     private void OnBossVictorySequence()
     {
-        StopBossMusic(fadeDuration: 2.5f);
+        StopBossMusic(fadeDuration: 2.0f);
     }
 
     private void OnBossDefeated()
     {
-        StopBossMusic(fadeDuration: 2.5f);
+        StopBossMusic(fadeDuration: 2.0f);
+    }
+
+    private void OnBossVictoryComplete()
+    {
+        // Khi toàn bộ chuỗi cutscene chiến thắng và bục đá hoàn tất, chuyển về nhạc Dungeon
+        if (returnToDungeonRoutine != null)
+        {
+            StopCoroutine(returnToDungeonRoutine);
+            returnToDungeonRoutine = null;
+        }
+        ReturnToDungeonBgm();
+    }
+
+    private void ReturnToDungeonBgm()
+    {
+        if (currentBgmMode == BgmMode.Combat || currentBgmMode == BgmMode.Boss) return;
+        PlayDungeonBGM();
     }
 
     private void OnApplicationQuit()
@@ -773,37 +822,62 @@ public class AudioManager : MonoBehaviour
 
     private void InitializeAudioSources()
     {
+        if (exploreSource != null && combatSource != null && bossSource != null && sfx2DPool.Count > 0 && sfx3DPool.Count > 0)
+        {
+            return;
+        }
+
         // 1. Tạo 3 AudioSource cho BGM
-        exploreSource = CreateAudioSourceChild("BGM_Explore", is2D: true);
-        combatSource = CreateAudioSourceChild("BGM_Combat", is2D: true);
-        bossSource = CreateAudioSourceChild("BGM_Boss", is2D: true);
+        if (exploreSource == null) exploreSource = CreateAudioSourceChild("BGM_Explore", is2D: true);
+        if (combatSource == null) combatSource = CreateAudioSourceChild("BGM_Combat", is2D: true);
+        if (bossSource == null) bossSource = CreateAudioSourceChild("BGM_Boss", is2D: true);
 
         // 2. Tạo Pool AudioSource 2D
-        Transform pool2D = new GameObject("Pool_SFX_2D").transform;
-        pool2D.SetParent(transform);
-        for (int i = 0; i < POOL_SIZE_2D; i++)
+        if (sfx2DPool.Count == 0)
         {
-            AudioSource src = pool2D.gameObject.AddComponent<AudioSource>();
-            src.playOnAwake = false;
-            src.spatialBlend = 0f; // 2D Sound
-            sfx2DPool.Add(src);
+            Transform pool2D = transform.Find("Pool_SFX_2D");
+            if (pool2D == null)
+            {
+                pool2D = new GameObject("Pool_SFX_2D").transform;
+                pool2D.SetParent(transform);
+            }
+            sfx2DPool.Clear();
+            var existing2D = pool2D.GetComponents<AudioSource>();
+            sfx2DPool.AddRange(existing2D);
+            for (int i = sfx2DPool.Count; i < POOL_SIZE_2D; i++)
+            {
+                AudioSource src = pool2D.gameObject.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                src.spatialBlend = 0f; // 2D Sound
+                sfx2DPool.Add(src);
+            }
         }
 
         // 3. Tạo Pool AudioSource 3D
-        Transform pool3D = new GameObject("Pool_SFX_3D").transform;
-        pool3D.SetParent(transform);
-        for (int i = 0; i < POOL_SIZE_3D; i++)
+        if (sfx3DPool.Count == 0)
         {
-            GameObject srcObj = new GameObject($"SFX_3D_Node_{i}");
-            srcObj.transform.SetParent(pool3D);
-            AudioSource src = srcObj.AddComponent<AudioSource>();
-            src.playOnAwake = false;
-            src.spatialBlend = 1f; // 100% 3D Sound
-            src.rolloffMode = AudioRolloffMode.Linear;
-            src.minDistance = 2.0f;
-            src.maxDistance = 25.0f;
-            src.dopplerLevel = 0f;
-            sfx3DPool.Add(src);
+            Transform pool3D = transform.Find("Pool_SFX_3D");
+            if (pool3D == null)
+            {
+                pool3D = new GameObject("Pool_SFX_3D").transform;
+                pool3D.SetParent(transform);
+            }
+            sfx3DPool.Clear();
+            var existing3D = pool3D.GetComponentsInChildren<AudioSource>();
+            sfx3DPool.AddRange(existing3D);
+            for (int i = sfx3DPool.Count; i < POOL_SIZE_3D; i++)
+            {
+                GameObject srcObj = new GameObject($"SFX_3D_Node_{i}");
+                srcObj.transform.SetParent(pool3D);
+                AudioSource src = srcObj.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                src.spatialBlend = 1f; // 100% 3D Sound
+                src.rolloffMode = AudioRolloffMode.Linear;
+                src.minDistance = 2.0f;
+                src.maxDistance = 25.0f;
+                src.dopplerLevel = 0f;
+                sfx3DPool.Add(src);
+            }
         }
     }
 
@@ -1062,8 +1136,8 @@ public class AudioManager : MonoBehaviour
 
             if (clip != null)
             {
-                exploreSource.clip = clip;
-                FadeIn(exploreSource, currentRuntimeBgm * currentRuntimeMaster, defaultFadeDuration, ref exploreFadeRoutine);
+                if (exploreSource != null) exploreSource.clip = clip;
+                FadeIn(exploreSource, TargetBgmVolume, defaultFadeDuration, ref exploreFadeRoutine);
 
                 // Task 5: Cuối bài hát (2-3s cuối), thực hiện FadeOut êm ái trước khi bước vào khoảng lặng
                 float elapsed = 0f;
@@ -1097,8 +1171,8 @@ public class AudioManager : MonoBehaviour
                 }
             }
 
-            // 2. Khoảng lặng ngẫu nhiên 5 - 10s trước khi sang bài tiếp theo
-            float silenceGap = Random.Range(silenceGapMin, silenceGapMax);
+            // 2. Khoảng lặng ngẫu nhiên (mặc định 5 - 10s) trước khi sang bài tiếp theo để chống mỏi tai
+            float silenceGap = GetRandomSilenceGap();
             float gapTimer = 0f;
             while (gapTimer < silenceGap)
             {
@@ -1194,6 +1268,11 @@ public class AudioManager : MonoBehaviour
             StopCoroutine(returnToExploreRoutine);
             returnToExploreRoutine = null;
         }
+        if (exploreRoutine != null)
+        {
+            StopCoroutine(exploreRoutine);
+            exploreRoutine = null;
+        }
 
         if (currentBgmMode == BgmMode.Combat && combatSource != null && combatSource.isPlaying) return;
 
@@ -1204,15 +1283,18 @@ public class AudioManager : MonoBehaviour
         {
             int nextIdx = GetRandomTrackIndex(combatBgmTracks, lastCombatTrackIndex);
             lastCombatTrackIndex = nextIdx;
-            combatSource.clip = combatBgmTracks[nextIdx];
-            combatSource.loop = true;
+            if (combatSource != null)
+            {
+                combatSource.clip = combatBgmTracks[nextIdx];
+                combatSource.loop = true;
+            }
         }
 
         // 1. Fade out nhạc Explore nhanh chóng và dứt khoát (0.8s)
         FadeOut(exploreSource, 0.8f, ref exploreFadeRoutine);
 
         // 2. Fade In nhạc Combat mượt mà từ 0 (1.0s)
-        FadeIn(combatSource, bgmVolume * masterVolume, 1.0f, ref combatFadeRoutine);
+        FadeIn(combatSource, TargetBgmVolume, 1.0f, ref combatFadeRoutine);
     }
 
     /// <summary>
@@ -1279,10 +1361,10 @@ public class AudioManager : MonoBehaviour
             yield return null;
         }
 
-        // 2. Khoảng lặng nghỉ ngơi sau chiến đấu (Silence Gap ngẫu nhiên 3 - 5 giây)
-        float breather = Random.Range(3.0f, 5.0f);
+        // 2. Khoảng lặng nghỉ ngơi chống mỏi tai khi đổi loại sau khi fade (ngẫu nhiên giữa 2 số, mặc định 5 - 10s)
+        float silenceGap = GetRandomSilenceGap();
         float gapTimer = 0f;
-        while (gapTimer < breather)
+        while (gapTimer < silenceGap)
         {
             if (activeAggroEnemies.Count > 0)
             {
@@ -1317,8 +1399,10 @@ public class AudioManager : MonoBehaviour
     {
         currentBgmMode = BgmMode.Boss;
 
-        if (exploreRoutine != null) StopCoroutine(exploreRoutine);
-        if (combatGraceRoutine != null) StopCoroutine(combatGraceRoutine);
+        if (exploreRoutine != null) { StopCoroutine(exploreRoutine); exploreRoutine = null; }
+        if (combatGraceRoutine != null) { StopCoroutine(combatGraceRoutine); combatGraceRoutine = null; }
+        if (returnToExploreRoutine != null) { StopCoroutine(returnToExploreRoutine); returnToExploreRoutine = null; }
+        if (returnToDungeonRoutine != null) { StopCoroutine(returnToDungeonRoutine); returnToDungeonRoutine = null; }
 
         FadeOut(exploreSource, 0.8f, ref exploreFadeRoutine);
         FadeOut(combatSource, 0.8f, ref combatFadeRoutine);
@@ -1327,34 +1411,39 @@ public class AudioManager : MonoBehaviour
         {
             int nextIdx = GetRandomTrackIndex(bossBgmTracks, lastBossTrackIndex);
             lastBossTrackIndex = nextIdx;
-            bossSource.clip = bossBgmTracks[nextIdx];
-            bossSource.loop = true;
-            bossSource.Play();
+            if (bossSource != null)
+            {
+                bossSource.clip = bossBgmTracks[nextIdx];
+                bossSource.loop = true;
+            }
         }
 
-        FadeIn(bossSource, bgmVolume * masterVolume, 1.2f, ref bossFadeRoutine);
+        FadeIn(bossSource, TargetBgmVolume, 1.2f, ref bossFadeRoutine);
     }
 
     /// <summary>
-    /// Fade out nhạc Boss khi Boss bị tiêu diệt
+    /// Fade out nhạc Boss khi Boss bị tiêu diệt và chuẩn bị trở về nhạc hầm ngục
     /// </summary>
-    public void StopBossMusic(float fadeDuration = 2.5f)
+    public void StopBossMusic(float fadeDuration = 2.0f)
     {
         if (currentBgmMode != BgmMode.Boss) return;
 
+        // Đổi trạng thái sang None để không chặn các hàm chuyển nhạc (như PlayDungeonBGM)
+        currentBgmMode = BgmMode.None;
+
         FadeOut(bossSource, fadeDuration, ref bossFadeRoutine);
 
-        // Chờ fade xong trả về nhạc hầm ngục
-        StartCoroutine(ReturnToDungeonAfterBossDefeat(fadeDuration));
+        // Fallback timer: Nếu BossVictoryDirector không kích hoạt OnVictorySequenceComplete,
+        // tự động khôi phục lại nhạc Dungeon sau khi fade out xong (+ khoảng đệm thư giãn)
+        if (returnToDungeonRoutine != null) StopCoroutine(returnToDungeonRoutine);
+        returnToDungeonRoutine = StartCoroutine(ReturnToDungeonAfterBossDefeat(fadeDuration + 2.0f));
     }
 
     private IEnumerator ReturnToDungeonAfterBossDefeat(float delay)
     {
         yield return new WaitForSecondsRealtime(delay);
-        if (currentBgmMode == BgmMode.Boss)
-        {
-            PlayDungeonBGM();
-        }
+        returnToDungeonRoutine = null;
+        ReturnToDungeonBgm();
     }
 
     private int GetRandomTrackIndex(AudioClip[] tracks, int lastIndex)
@@ -1815,6 +1904,11 @@ public class AudioManager : MonoBehaviour
     }
 
     public void PlayPortalSound(Vector3 pos) => Play3D(portalClip, pos, volume: volPortal);
+    public void PlayPortalAppear(Vector3 pos)
+    {
+        AudioClip clip = portalAppearClip != null ? portalAppearClip : portalClip;
+        if (clip != null) Play3D(clip, pos, volume: volPortalAppear, pitchMin: 0.98f, pitchMax: 1.02f, minDistance: 4.0f, maxDistance: 40.0f);
+    }
 
     public void PlayDungeonAmbientStinger(Vector3 pos)
     {

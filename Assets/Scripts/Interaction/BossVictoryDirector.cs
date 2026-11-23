@@ -136,6 +136,11 @@ namespace InfiniteLabyrinth.Interaction
 
       EnsureUIReferences();
       EnsurePedestalPrefabs();
+
+      if (pedestalSpawnSound == null && AudioManager.HasInstance && AudioManager.Instance.PortalAppearClip != null)
+      {
+        pedestalSpawnSound = AudioManager.Instance.PortalAppearClip;
+      }
     }
 
     public void EnsurePedestalPrefabs()
@@ -152,6 +157,10 @@ namespace InfiniteLabyrinth.Interaction
       if (bossLootSpawnVfxPrefab == null)
       {
         bossLootSpawnVfxPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/RPG/BossLootSpawnVFX.prefab");
+      }
+      if (pedestalSpawnSound == null)
+      {
+        pedestalSpawnSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Enviromemt/PortalAppearSFX.mp3");
       }
 #endif
       if (bossChestPrefab == null) bossChestPrefab = Resources.Load<GameObject>("Interactive_Chest_Boss");
@@ -494,10 +503,14 @@ namespace InfiniteLabyrinth.Interaction
             spawnedLootVfxInstance = spawnedLootVfx;
           }
 
-          // Âm thanh thần thánh giáng thế
-          if (pedestalSpawnSound != null)
+          // Âm thanh thần thánh khi Rương & Cổng giáng thế (PortalAppearSFX)
+          if (AudioManager.HasInstance)
           {
-            AudioSource.PlayClipAtPoint(pedestalSpawnSound, mainCam != null ? mainCam.transform.position : chestPos);
+            AudioManager.Instance.PlayPortalAppear(platformCenter);
+          }
+          else if (pedestalSpawnSound != null)
+          {
+            AudioSource.PlayClipAtPoint(pedestalSpawnSound, mainCam != null ? mainCam.transform.position : platformCenter);
           }
 
           // Bừng sáng Point Light phụ trợ

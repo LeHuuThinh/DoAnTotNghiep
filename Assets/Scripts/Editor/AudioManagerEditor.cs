@@ -82,6 +82,12 @@ public class AudioManagerEditor : Editor
             EditorGUILayout.PropertyField(sfxVolumeProp, new GUIContent("SFX Volume", "Âm lượng hiệu ứng âm thanh chung"));
             EditorGUILayout.PropertyField(uiVolumeProp, new GUIContent("UI Volume", "Âm lượng giao diện, tương tác UI, đe rèn, nhặt đồ"));
             EditorGUILayout.PropertyField(loadSavedSettingsProp, new GUIContent("Load Saved Settings", "Tự động tải lại âm lượng đã lưu từ PlayerPrefs"));
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("Nhịp BGM & Khoảng Lặng (Pacing & Fading)", EditorStyles.miniBoldLabel);
+            DrawIntervalSlider("silenceGapMin", "Khoảng Lặng Tối Thiểu (Min Silence Gap - s)", 0f, 30f);
+            DrawIntervalSlider("silenceGapMax", "Khoảng Lặng Tối Đa (Max Silence Gap - s)", 0f, 30f);
+            DrawIntervalSlider("combatGracePeriod", "Thời Gian Chờ Mất Aggro (giây)", 0.5f, 5.0f);
+            DrawIntervalSlider("defaultFadeDuration", "Thời Lượng Fade BGM Mặc Định (giây)", 0.5f, 5.0f);
             EditorGUI.indentLevel--;
             EditorGUILayout.Space(4);
         }
@@ -195,6 +201,7 @@ public class AudioManagerEditor : Editor
             DrawVolumeSlider("volChestAura", "Hào Quang Rương Chói Lóa (Aura)");
             DrawVolumeSlider("volCoinPickup", "Nhặt Đồng Tiền Vàng");
             DrawVolumeSlider("volPortal", "Cổng Dịch Chuyển Ma Thuật (Portal Loop)");
+            DrawVolumeSlider("volPortalAppear", "Cổng & Rương Giáng Thế Bục Đá (PortalAppear)");
             DrawVolumeSlider("volTorch", "Lửa Đuốc Cháy Lách Tách (Torch Loop)");
             DrawVolumeSlider("volAmbientStinger", "Âm Hưởng Rùng Rợn Hầm Ngục");
             EditorGUI.indentLevel--;
@@ -307,6 +314,10 @@ public class AudioManagerEditor : Editor
                 prop.name == "sfxVolume" || 
                 prop.name == "uiVolume" || 
                 prop.name == "loadSavedSettingsOnStart" || 
+                prop.name == "silenceGapMin" ||
+                prop.name == "silenceGapMax" ||
+                prop.name == "combatGracePeriod" ||
+                prop.name == "defaultFadeDuration" ||
                 prop.name.StartsWith("vol") ||
                 prop.name.StartsWith("player") ||
                 prop.name.StartsWith("monster"))

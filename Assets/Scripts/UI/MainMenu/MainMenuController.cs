@@ -35,6 +35,7 @@ namespace InfiniteLabyrinth.UI
     [SerializeField] private TextMeshProUGUI floorCountText;
     [SerializeField] private TextMeshProUGUI levelCountText;
     [SerializeField] private TextMeshProUGUI goldCountText;
+    [SerializeField] private TextMeshProUGUI playTimeText;
 
     [Header("=== NEW GAME UI CONTROLS ===")]
     [SerializeField] private Button btnNewGameConfirm;
@@ -67,7 +68,28 @@ namespace InfiniteLabyrinth.UI
         settingUI.Close();
       }
 
-      RefreshSavePreview();
+      RefreshUIState();
+    }
+
+    private void OnEnable()
+    {
+      RefreshUIState();
+    }
+
+    public void RefreshUIState()
+    {
+      bool hasSave = InfiniteLabyrinth.Save.SaveManager.HasSaveFile();
+
+      // Mở game lần đầu (chưa có save) -> Continue ẩn đi
+      if (btnContinue != null)
+      {
+        btnContinue.gameObject.SetActive(hasSave);
+      }
+
+      if (hasSave)
+      {
+        RefreshSavePreview();
+      }
     }
 
     private void Update()
@@ -117,7 +139,20 @@ namespace InfiniteLabyrinth.UI
           if (dayCountText == null) dayCountText = saveInfo.Find("DayCount")?.GetComponent<TextMeshProUGUI>();
           if (floorCountText == null) floorCountText = saveInfo.Find("FloorCount")?.GetComponent<TextMeshProUGUI>();
           if (levelCountText == null) levelCountText = saveInfo.Find("LevelCount")?.GetComponent<TextMeshProUGUI>();
-          if (goldCountText == null) goldCountText = saveInfo.Find("GoidCount/Value")?.GetComponent<TextMeshProUGUI>();
+          if (goldCountText == null)
+          {
+            goldCountText = saveInfo.Find("GoldCount/Value")?.GetComponent<TextMeshProUGUI>()
+                         ?? saveInfo.Find("GoldCount")?.GetComponent<TextMeshProUGUI>()
+                         ?? saveInfo.Find("GoidCount/Value")?.GetComponent<TextMeshProUGUI>()
+                         ?? saveInfo.Find("GoidCount")?.GetComponent<TextMeshProUGUI>();
+          }
+          if (playTimeText == null)
+          {
+            playTimeText = saveInfo.Find("PlayTime")?.GetComponent<TextMeshProUGUI>()
+                        ?? saveInfo.Find("PlayTime/Value")?.GetComponent<TextMeshProUGUI>()
+                        ?? saveInfo.Find("PlayTimeCount")?.GetComponent<TextMeshProUGUI>()
+                        ?? saveInfo.Find("PlayTimeText")?.GetComponent<TextMeshProUGUI>();
+          }
         }
       }
 
@@ -195,25 +230,59 @@ namespace InfiniteLabyrinth.UI
 
     private void OnContinueConfirmClick()
     {
-      // Nạp tiến trình và vào LandScene
+      // Nạp tiến trình từ savegame.json và vào LandScene
+      InfiniteLabyrinth.Save.SaveManager.LoadAndApplySave();
       LoadGameplayScene();
     }
 
     private void OnNewGameClick()
     {
-      // Mở popup xác nhận New Game (cảnh báo xóa save cũ)
-      ShowOnlyPanel(newgameUI);
+      bool hasSave = InfiniteLabyrinth.Save.SaveManager.HasSaveFile();
+      if (hasSave)
+      {
+        // Có file save cũ -> Hiển thị cảnh báo mất save
+        ShowOnlyPanel(newgameUI);
+      }
+      else
+      {
+        // Lần đầu mở game (chưa có save) -> Bỏ qua cảnh báo, vào thẳng chọn mode
+        ShowOnlyPanel(newgameModeSelectedUI);
+      }
     }
 
     private void OnNewGameConfirmClick()
     {
-      // Người chơi đồng ý -> Chuyển sang chọn chế độ (Single / Coop)
+      // Người chơi đồng ý ghi đè -> Chuyển sang chọn chế độ (Single / Coop)
       ShowOnlyPanel(newgameModeSelectedUI);
     }
 
     private void OnSingleplayerClick()
     {
-      // Bắt đầu chuyến phiêu lưu mới
+      // 1. Xóa file save cũ nếu có
+      InfiniteLabyrinth.Save.SaveManager.DeleteSave();
+
+      // 2. Đặt lại toàn bộ dữ liệu quản lý về mặc định Tân Binh (Day 1, Floor 1, Level 1)
+      if (GameManager.HasInstance)
+      {
+        GameManager.Instance.ResetGameState();
+      }
+      if (InfiniteLabyrinth.Progression.PlayerProgression.HasInstance)
+      {
+        InfiniteLabyrinth.Progression.PlayerProgression.Instance.ResetToDefault();
+      }
+      if (InfiniteLabyrinth.Inventory.InventoryManager.HasInstance)
+      {
+        InfiniteLabyrinth.Inventory.InventoryManager.Instance.ResetToDefault();
+      }
+
+      // Xóa static cache máu & thần lực của session cũ
+      Health.ResetPersistentPlayerHealth();
+      PlayerStats.ResetPersistentSpirit();
+
+      // 3. Khởi tạo file save mới cho chuyến đi
+      InfiniteLabyrinth.Save.SaveManager.SaveGame();
+
+      // 4. Bắt đầu chuyến phiêu lưu tại Làng Haven
       LoadGameplayScene();
     }
 
@@ -258,7 +327,14 @@ namespace InfiniteLabyrinth.UI
 
       if (newgameModeSelectedUI != null && newgameModeSelectedUI.activeSelf)
       {
-        ShowOnlyPanel(newgameUI);
+        if (InfiniteLabyrinth.Save.SaveManager.HasSaveFile())
+        {
+          ShowOnlyPanel(newgameUI);
+        }
+        else
+        {
+          ReturnToMainMenu();
+        }
         return;
       }
 
@@ -272,6 +348,7 @@ namespace InfiniteLabyrinth.UI
     {
       ShowOnlyPanel(mainMenuUI);
       if (settingUI != null) settingUI.Close();
+      RefreshUIState();
     }
 
     private void ShowOnlyPanel(GameObject target)
@@ -289,23 +366,36 @@ namespace InfiniteLabyrinth.UI
 
     /// <summary>
     /// Hiển thị tóm tắt thông tin save game lên khung ContinueUI.
-    /// (Sẽ kết nối đầy đủ với SaveManager ở bước sau).
     /// </summary>
     private void RefreshSavePreview()
     {
-      if (dayCountText != null) dayCountText.text = "Day 1";
-      if (floorCountText != null) floorCountText.text = "Floor 1";
-      if (levelCountText != null) levelCountText.text = "Level 1";
-      if (goldCountText != null) goldCountText.text = "0000";
+      var preview = InfiniteLabyrinth.Save.SaveManager.GetSavePreview();
+      if (preview.hasSave)
+      {
+        if (dayCountText != null) dayCountText.text = $"Day {preview.currentDay}";
+        if (floorCountText != null) floorCountText.text = $"Floor {preview.currentFloor}";
+        if (levelCountText != null) levelCountText.text = $"Level {preview.currentLevel}";
+        if (goldCountText != null) goldCountText.text = preview.currentGold.ToString("D4");
+        if (playTimeText != null) playTimeText.text = preview.PlayTimeFormatted;
+      }
+      else
+      {
+        if (dayCountText != null) dayCountText.text = "Day 1";
+        if (floorCountText != null) floorCountText.text = "Floor 1";
+        if (levelCountText != null) levelCountText.text = "Level 1";
+        if (goldCountText != null) goldCountText.text = "0000";
+        if (playTimeText != null) playTimeText.text = "00:00:00";
+      }
     }
 
     private void LoadGameplayScene()
     {
       string scene = !string.IsNullOrEmpty(targetGameplayScene) ? targetGameplayScene : "LandScene";
+      int floor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
 
       if (LoadingScreenManager.HasInstance)
       {
-        LoadingScreenManager.Instance.LoadScene(scene, 1);
+        LoadingScreenManager.Instance.LoadScene(scene, floor);
       }
       else
       {

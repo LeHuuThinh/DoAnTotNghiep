@@ -195,6 +195,7 @@ public static class AudioSetupEditor
         });
 
         SetAudioClip(so, "portalClip", "Assets/Audio/Enviromemt/PortalSFX.wav");
+        SetAudioClip(so, "portalAppearClip", "Assets/Audio/Enviromemt/PortalAppearSFX.mp3");
         SetAudioClip(so, "torchClip", "Assets/Audio/Enviromemt/Torch.wav");
 
         // 7. Liên kết UI SFX

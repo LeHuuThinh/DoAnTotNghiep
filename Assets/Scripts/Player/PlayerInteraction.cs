@@ -28,6 +28,10 @@ namespace InfiniteLabyrinth.Player
     public static event Action<IReadOnlyList<InteractionTarget>, int> OnTargetsUpdated;
     public static event Action<int, float> OnTargetHoldProgressChanged;
 
+    public static PlayerInteraction Instance { get; private set; }
+
+    private bool isMobileHolding = false;
+
     // Legacy Events để tương thích ngược 100% với các hệ thống cũ nếu có
     public static event Action<IInteractable> OnInteractFocusChanged;
     public static event Action<IInteractable, float> OnInteractProgressChanged;
@@ -49,6 +53,21 @@ namespace InfiniteLabyrinth.Player
     public float CurrentHoldProgress => CurrentSelectedTarget != null && CurrentSelectedTarget.RequiresHold && CurrentSelectedTarget.HoldDuration > 0f
       ? Mathf.Clamp01(holdTimer / CurrentSelectedTarget.HoldDuration)
       : 0f;
+
+    private void Awake()
+    {
+      if (Instance != null && Instance != this)
+      {
+        Destroy(this);
+        return;
+      }
+      Instance = this;
+    }
+
+    private void OnDestroy()
+    {
+      if (Instance == this) Instance = null;
+    }
 
     private void Start()
     {
@@ -317,27 +336,69 @@ namespace InfiniteLabyrinth.Player
       NotifyTargetsChanged();
     }
 
+    public void InteractWithTargetIndex(int index)
+    {
+      if (index < 0 || index >= currentCandidates.Count) return;
+      selectedIndex = index;
+      var target = currentCandidates[index];
+      if (!target.RequiresHold)
+      {
+        ExecuteSelectedTarget();
+      }
+      else
+      {
+        NotifyTargetsChanged();
+      }
+    }
+
+    public void OnMobileHoldStart(int index)
+    {
+      if (index < 0 || index >= currentCandidates.Count) return;
+      selectedIndex = index;
+      var target = currentCandidates[index];
+      if (target.RequiresHold)
+      {
+        isMobileHolding = true;
+        holdTimer = 0f;
+        NotifyTargetsChanged();
+      }
+      else
+      {
+        ExecuteSelectedTarget();
+      }
+    }
+
+    public void OnMobileHoldEnd(int index)
+    {
+      if (isMobileHolding)
+      {
+        isMobileHolding = false;
+        ResetHold();
+      }
+    }
+
     private void HandleInput()
     {
       if (currentCandidates.Count == 0 || selectedIndex < 0 || selectedIndex >= currentCandidates.Count) return;
 
       var keyboard = Keyboard.current;
-      if (keyboard == null) return;
+      if (keyboard == null && !isMobileHolding) return;
 
       var selected = currentCandidates[selectedIndex];
 
       if (!selected.RequiresHold)
       {
-        // TAP (Bấm 1 cái ăn ngay)
-        if (keyboard.fKey.wasPressedThisFrame)
+        // TAP (Bấm 1 cái ăn ngay trên bàn phím F)
+        if (keyboard != null && keyboard.fKey.wasPressedThisFrame)
         {
           ExecuteSelectedTarget();
         }
       }
       else
       {
-        // HOLD (Đè giữ phím F)
-        if (keyboard.fKey.isPressed)
+        // HOLD (Đè giữ phím F hoặc chạm giữ trên mobile)
+        bool isHolding = (keyboard != null && keyboard.fKey.isPressed) || isMobileHolding;
+        if (isHolding)
         {
           holdTimer += Time.deltaTime;
           float duration = Mathf.Max(0.01f, selected.HoldDuration);
@@ -350,6 +411,7 @@ namespace InfiniteLabyrinth.Player
 
           if (holdTimer >= duration)
           {
+            isMobileHolding = false;
             ResetHold();
             ExecuteSelectedTarget();
           }

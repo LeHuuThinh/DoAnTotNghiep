@@ -120,6 +120,23 @@ public class GameManager : MonoBehaviour
 
     public bool IsInTown => SceneManager.GetActiveScene().name == townSceneName;
     public bool IsInDungeon => SceneManager.GetActiveScene().name == dungeonSceneName;
+    public bool IsInGameplay => IsInTown || IsInDungeon;
+
+    [Header("=== THỜI GIAN CHƠI (PLAY TIME) ===")]
+    [Tooltip("Tổng thời gian chơi tích lũy (giây)")]
+    [SerializeField] private float playTimeSeconds = 0f;
+
+    public float PlayTimeSeconds => playTimeSeconds;
+
+    public void SetPlayTime(float seconds)
+    {
+        playTimeSeconds = Mathf.Max(0f, seconds);
+    }
+
+    public void ResetPlayTime()
+    {
+        playTimeSeconds = 0f;
+    }
 
     private bool pendingRespawnAtBell = false;
 
@@ -171,9 +188,32 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        // Tích lũy thời gian chơi khi đang trong gameplay
+        if (IsInGameplay)
+        {
+            playTimeSeconds += Time.unscaledDeltaTime;
+        }
+    }
+
     private void OnApplicationQuit()
     {
         isApplicationQuitting = true;
+        if (IsInGameplay)
+        {
+            InfiniteLabyrinth.Save.SaveManager.SaveGame();
+        }
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        // Hỗ trợ Android / Di động: Khi ứng dụng bị pause / chuyển background,
+        // hệ điều hành Android có thể kill tiến trình mà không gọi OnApplicationQuit.
+        if (pauseStatus && IsInGameplay && !isApplicationQuitting)
+        {
+            InfiniteLabyrinth.Save.SaveManager.SaveGame();
+        }
     }
 
     private void OnDestroy()
@@ -405,6 +445,9 @@ public class GameManager : MonoBehaviour
         }
 
         pendingRespawnAtBell = false;
+
+        // Auto-save sau khi hồi sinh an toàn tại làng
+        InfiniteLabyrinth.Save.SaveManager.SaveGame();
     }
 
     /// <summary>
@@ -421,6 +464,9 @@ public class GameManager : MonoBehaviour
         Debug.Log($"<color=yellow>[GameManager]</color> 🌅 Ngày mới bắt đầu: <b>Day {currentDay}</b> (Trở về Làng)");
         OnDayChanged?.Invoke(currentDay);
         OnGameStateChanged?.Invoke(SceneManager.GetActiveScene().name, currentDay, currentFloor);
+
+        // Auto-save khi qua ngày mới
+        InfiniteLabyrinth.Save.SaveManager.SaveGame();
     }
 
     /// <summary>
@@ -442,6 +488,9 @@ public class GameManager : MonoBehaviour
         Debug.Log($"<color=orange>[GameManager]</color> 🏰 Tiến xuống tầng sâu hơn: <b>Floor {currentFloor}</b>");
         OnFloorChanged?.Invoke(currentFloor);
         OnGameStateChanged?.Invoke(SceneManager.GetActiveScene().name, currentDay, currentFloor);
+
+        // Auto-save khi qua tầng mới
+        InfiniteLabyrinth.Save.SaveManager.SaveGame();
     }
 
     /// <summary>
@@ -450,6 +499,37 @@ public class GameManager : MonoBehaviour
     public void SetFloor(int floor)
     {
         currentFloor = Mathf.Max(1, floor);
+        OnFloorChanged?.Invoke(currentFloor);
+        OnGameStateChanged?.Invoke(SceneManager.GetActiveScene().name, currentDay, currentFloor);
+
+        // Auto-save khi chuyển tầng
+        InfiniteLabyrinth.Save.SaveManager.SaveGame();
+    }
+
+    /// <summary>
+    /// Khôi phục trạng thái Ngày và Tầng từ file Save Game
+    /// </summary>
+    public void LoadGameState(int day, int floor)
+    {
+        currentDay = Mathf.Max(1, day);
+        currentFloor = Mathf.Max(1, floor);
+        OnDayChanged?.Invoke(currentDay);
+        OnFloorChanged?.Invoke(currentFloor);
+        OnGameStateChanged?.Invoke(SceneManager.GetActiveScene().name, currentDay, currentFloor);
+    }
+
+    /// <summary>
+    /// Khởi tạo lại trạng thái ban đầu khi bắt đầu chuyến phiêu lưu mới
+    /// </summary>
+    public void ResetGameState()
+    {
+        currentDay = 1;
+        currentFloor = 1;
+        ClearSavedHealth();
+        ResetPlayerSpirit();
+        ResetPlayTime();
+        dayAdvancedForCurrentTrip = false;
+        OnDayChanged?.Invoke(currentDay);
         OnFloorChanged?.Invoke(currentFloor);
         OnGameStateChanged?.Invoke(SceneManager.GetActiveScene().name, currentDay, currentFloor);
     }

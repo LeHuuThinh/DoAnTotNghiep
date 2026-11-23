@@ -392,31 +392,50 @@ namespace InfiniteLabyrinth.UI
       AttachSliderPointerUpAudio(uiSlider);
       AttachSliderPointerUpAudio(brightnessSlider);
       AttachSliderPointerUpAudio(sensitivitySlider);
+
+      // Lắng nghe âm thanh cho tất cả các Dropdown (Click mở menu & Chọn tùy chọn)
+      RegisterDropdownAudio(qualityDropdown);
+      RegisterDropdownAudio(shadowDropdown);
+      RegisterDropdownAudio(aaDropdown);
+      RegisterDropdownAudio(fpsDropdown);
+      RegisterDropdownAudio(resolutionDropdown);
+      RegisterDropdownAudio(displayModeDropdown);
+      RegisterDropdownAudio(languageDropdown);
     }
 
     private void AttachSliderPointerUpAudio(Slider slider)
     {
       if (slider == null) return;
-      AddPointerUpListener(slider.gameObject);
+
+      // Dọn dẹp EventTrigger cũ (nếu có) trên Handle và Slider để không cản trở sự kiện kéo chuột (Drag) và cuộn trang (Scroll)
       if (slider.handleRect != null)
       {
-        AddPointerUpListener(slider.handleRect.gameObject);
+        var handleTrigger = slider.handleRect.GetComponent<EventTrigger>();
+        if (handleTrigger != null) Destroy(handleTrigger);
       }
+      var sliderTrigger = slider.GetComponent<EventTrigger>();
+      if (sliderTrigger != null) Destroy(sliderTrigger);
+
+      // Gắn component chuyên biệt chỉ lắng nghe IPointerUpHandler trên chính GameObject của Slider
+      // Tuyệt đối không implement IDragHandler, IPointerDownHandler hay IScrollHandler để giữ nguyên 100% khả năng kéo rê của Slider
+      var handler = slider.GetComponent<SliderPointerUpHandler>() ?? slider.gameObject.AddComponent<SliderPointerUpHandler>();
+      handler.onPointerUp = () => AudioManager.Instance?.PlayUIInteract2();
     }
 
-    private void AddPointerUpListener(GameObject targetObj)
+    private void RegisterDropdownAudio(TMP_Dropdown dropdown)
     {
-      if (targetObj == null) return;
-      var trigger = targetObj.GetComponent<EventTrigger>() ?? targetObj.AddComponent<EventTrigger>();
-      EventTrigger.Entry entry = trigger.triggers.Find(e => e.eventID == EventTriggerType.PointerUp);
-      if (entry == null)
-      {
-        entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
-        trigger.triggers.Add(entry);
-      }
-      entry.callback.RemoveAllListeners();
-      entry.callback.AddListener((data) => {
-        AudioManager.Instance?.PlayUIInteract2();
+      if (dropdown == null) return;
+
+      // 1. Âm thanh khi click mở menu Dropdown (UIInteract 1)
+      var clickHelper = dropdown.GetComponent<DropdownClickAudioHandler>() ?? dropdown.gameObject.AddComponent<DropdownClickAudioHandler>();
+      clickHelper.onClick = () => AudioManager.Instance?.PlayUIInteract1();
+
+      // 2. Âm thanh khi người chơi chọn một tùy chọn trong danh sách (UIInteract 2)
+      dropdown.onValueChanged.AddListener(_ => {
+        if (!isInitializing)
+        {
+          AudioManager.Instance?.PlayUIInteract2();
+        }
       });
     }
 
@@ -664,6 +683,34 @@ namespace InfiniteLabyrinth.UI
     private void OnValidate()
     {
       AutoFindReferences();
+    }
+  }
+
+  /// <summary>
+  /// Component chuyên biệt chỉ nhận sự kiện PointerUp khi người dùng nhả chuột khỏi Slider.
+  /// Tuyệt đối không kế thừa IDragHandler, IPointerDownHandler hay IScrollHandler để đảm bảo
+  /// Slider kéo rê mượt mà 100% và không chặn sự kiện cuộn trang (ScrollRect).
+  /// </summary>
+  public class SliderPointerUpHandler : MonoBehaviour, IPointerUpHandler
+  {
+    public Action onPointerUp;
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+      onPointerUp?.Invoke();
+    }
+  }
+
+  /// <summary>
+  /// Component chuyên biệt chỉ nhận sự kiện PointerClick khi bấm vào khung Dropdown để mở danh sách tùy chọn.
+  /// </summary>
+  public class DropdownClickAudioHandler : MonoBehaviour, IPointerClickHandler
+  {
+    public Action onClick;
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+      onClick?.Invoke();
     }
   }
 }

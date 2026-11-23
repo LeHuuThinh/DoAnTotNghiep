@@ -152,13 +152,20 @@ namespace InfiniteLabyrinth.UI
       {
         ClearActiveSlots();
         if (scrollHintRoot != null) scrollHintRoot.SetActive(false);
-        if (listCanvasGroup != null) listCanvasGroup.alpha = 0f;
+        if (listCanvasGroup != null)
+        {
+          listCanvasGroup.alpha = 0f;
+          listCanvasGroup.interactable = false;
+          listCanvasGroup.blocksRaycasts = false;
+        }
         return;
       }
 
       if (listCanvasGroup != null)
       {
         listCanvasGroup.alpha = 1f;
+        listCanvasGroup.interactable = true;
+        listCanvasGroup.blocksRaycasts = true;
       }
 
       // Xác định cửa sổ trượt hiển thị (Sliding Window)
@@ -194,6 +201,11 @@ namespace InfiniteLabyrinth.UI
             slot.transform.SetAsLastSibling();
             slot.Bind(target.Interactable, isSelected);
 
+            // Gắn bộ bắt sự kiện chạm trực tiếp cho Mobile
+            var clicker = slot.GetComponent<InteractionSlotClickHandler>();
+            if (clicker == null) clicker = slot.gameObject.AddComponent<InteractionSlotClickHandler>();
+            clicker.TargetIndex = i;
+
             activeSlotsByTargetIndex[i] = slot;
             currentlyActiveSlots.Add(slot);
           }
@@ -207,16 +219,21 @@ namespace InfiniteLabyrinth.UI
             slot.transform.SetAsLastSibling();
             slot.Bind(target.Pickup, isSelected);
 
+            // Gắn bộ bắt sự kiện chạm trực tiếp cho Mobile
+            var clicker = slot.GetComponent<InteractionSlotClickHandler>();
+            if (clicker == null) clicker = slot.gameObject.AddComponent<InteractionSlotClickHandler>();
+            clicker.TargetIndex = i;
+
             activeSlotsByTargetIndex[i] = slot;
             currentlyActiveSlots.Add(slot);
           }
         }
       }
 
-      // Cập nhật gợi ý cuộn chuột ở cuối danh sách khi có từ 2 mục trở lên
+      // Cập nhật gợi ý cuộn chuột ở cuối danh sách khi có từ 2 mục trở lên (Tự động ẩn trên mobile)
       if (scrollHintRoot != null)
       {
-        bool showHint = totalCount >= 2;
+        bool showHint = totalCount >= 2 && !Application.isMobilePlatform;
         scrollHintRoot.SetActive(showHint);
         if (showHint)
         {
@@ -296,6 +313,12 @@ namespace InfiniteLabyrinth.UI
     {
       DeactivateAllSlots();
       activeSlotsByTargetIndex.Clear();
+      if (listCanvasGroup != null)
+      {
+        listCanvasGroup.alpha = 0f;
+        listCanvasGroup.interactable = false;
+        listCanvasGroup.blocksRaycasts = false;
+      }
     }
 
     /// <summary>

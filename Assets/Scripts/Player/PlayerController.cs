@@ -295,7 +295,8 @@ public class PlayerController : MonoBehaviour
     private void HandleMovement()
     {
         if (characterController == null || !characterController.enabled) return;
-        if (Keyboard.current == null) return;
+        // Cho phép di chuyển nếu có bàn phím HOẶC có tín hiệu từ cần ảo di động
+        if (Keyboard.current == null && !InfiniteLabyrinth.UI.FloatingJoystick.HasInput) return;
 
         // Đếm ngược thời gian khựng tiếp đất (nếu có Hard Landing từ tầng 2 hoặc softLandLockDuration > 0)
         if (landingLockTimer > 0f)
@@ -348,13 +349,20 @@ public class PlayerController : MonoBehaviour
 
         Vector2 input = Vector2.zero;
 
-        // 1. NHẬN PHÍM WASD (Nhận cả khi đang Block để xác định hướng Lăn né chuẩn xác)
+        // 1. NHẬN PHÍM WASD HOẶC MOBILE JOYSTICK (Nhận cả khi đang Block để xác định hướng Lăn né chuẩn xác)
         if (canMove || isBlocking)
         {
-            if (Keyboard.current.wKey.isPressed) input.y += 1f;
-            if (Keyboard.current.sKey.isPressed) input.y -= 1f;
-            if (Keyboard.current.dKey.isPressed) input.x += 1f;
-            if (Keyboard.current.aKey.isPressed) input.x -= 1f;
+            if (InfiniteLabyrinth.UI.FloatingJoystick.HasInput)
+            {
+                input = InfiniteLabyrinth.UI.FloatingJoystick.InputDirection;
+            }
+            else if (Keyboard.current != null)
+            {
+                if (Keyboard.current.wKey.isPressed) input.y += 1f;
+                if (Keyboard.current.sKey.isPressed) input.y -= 1f;
+                if (Keyboard.current.dKey.isPressed) input.x += 1f;
+                if (Keyboard.current.aKey.isPressed) input.x -= 1f;
+            }
         }
         input = Vector2.ClampMagnitude(input, 1f);
 
@@ -372,11 +380,14 @@ public class PlayerController : MonoBehaviour
         HandleIdleActions(input, isMoving, isLocked, isBlocking);
 
         // =====================================================================
-        // 2. XỬ LÝ PHÍM SHIFT: CHO PHÉP NHẤN KHI CANMOVE HOẶC KHI ĐANG BLOCK
+        // 2. XỬ LÝ PHÍM SHIFT HOẶC NÚT DODGE MOBILE: CHO PHÉP NHẤN KHI CANMOVE HOẶC KHI ĐANG BLOCK
         // =====================================================================
-        bool shiftPressed = Keyboard.current.leftShiftKey.isPressed;
-        bool shiftDown = Keyboard.current.leftShiftKey.wasPressedThisFrame;
-        bool shiftUp = Keyboard.current.leftShiftKey.wasReleasedThisFrame;
+        bool shiftPressed = (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed) ||
+                            InfiniteLabyrinth.UI.MobileActionButton.IsPressed(InfiniteLabyrinth.UI.MobileActionType.Dodge);
+        bool shiftDown = (Keyboard.current != null && Keyboard.current.leftShiftKey.wasPressedThisFrame) ||
+                         InfiniteLabyrinth.UI.MobileActionButton.WasPressedThisFrame(InfiniteLabyrinth.UI.MobileActionType.Dodge);
+        bool shiftUp = (Keyboard.current != null && Keyboard.current.leftShiftKey.wasReleasedThisFrame) ||
+                       InfiniteLabyrinth.UI.MobileActionButton.WasReleasedThisFrame(InfiniteLabyrinth.UI.MobileActionType.Dodge);
 
         // SỬA LỖI TẠI ĐÂY: Cho phép nhận Shift nếu canMove = true HOẶC đang Block!
         if (shiftDown && (canMove || isBlocking) && !isRolling)
@@ -519,8 +530,10 @@ public class PlayerController : MonoBehaviour
                     lockedAirVelocity = moveDir * currentSpeed;
                 }
 
-                // LỆNH NHẢY (SPACE)
-                if (canMove && Keyboard.current.spaceKey.wasPressedThisFrame)
+                // LỆNH NHẢY (SPACE HOẶC NÚT JUMP MOBILE)
+                bool jumpTriggered = (canMove && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) ||
+                                     (canMove && InfiniteLabyrinth.UI.MobileActionButton.WasPressedThisFrame(InfiniteLabyrinth.UI.MobileActionType.Jump));
+                if (jumpTriggered)
                 {
                     LockMovement();
                     isPreparingJump = true;
@@ -745,12 +758,19 @@ public class PlayerController : MonoBehaviour
         if (isRolling || !isPhysGrounded || isPreparingJump) return;
 
         Vector2 input = Vector2.zero;
-        if (Keyboard.current != null && canMove)
+        if (canMove)
         {
-            if (Keyboard.current.wKey.isPressed) input.y += 1f;
-            if (Keyboard.current.sKey.isPressed) input.y -= 1f;
-            if (Keyboard.current.dKey.isPressed) input.x += 1f;
-            if (Keyboard.current.aKey.isPressed) input.x -= 1f;
+            if (InfiniteLabyrinth.UI.FloatingJoystick.HasInput)
+            {
+                input = InfiniteLabyrinth.UI.FloatingJoystick.InputDirection;
+            }
+            else if (Keyboard.current != null)
+            {
+                if (Keyboard.current.wKey.isPressed) input.y += 1f;
+                if (Keyboard.current.sKey.isPressed) input.y -= 1f;
+                if (Keyboard.current.dKey.isPressed) input.x += 1f;
+                if (Keyboard.current.aKey.isPressed) input.x -= 1f;
+            }
         }
 
         float inputMagnitude = Mathf.Clamp01(input.magnitude);

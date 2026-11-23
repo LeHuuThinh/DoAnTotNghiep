@@ -29,6 +29,10 @@ namespace InfiniteLabyrinth.UI
     [SerializeField] private Button btnSaveGame;
     [SerializeField] private Button btnBackToMenu;
 
+    [Header("=== SAVE MESSAGE FEEDBACK ===")]
+    [SerializeField] private GameObject saveMessageObject;
+    [SerializeField] private TextMeshProUGUI saveMessageText;
+
     [Header("=== MAIN MENU SCENE NAME ===")]
     [SerializeField] private string mainMenuSceneName = "MainMenuScene";
 
@@ -94,6 +98,16 @@ namespace InfiniteLabyrinth.UI
         if (btnSettings == null) btnSettings = btnContainer.Find("BtnSettings")?.GetComponent<Button>();
         if (btnSaveGame == null) btnSaveGame = btnContainer.Find("BtnSaveGame")?.GetComponent<Button>();
         if (btnBackToMenu == null) btnBackToMenu = btnContainer.Find("BtnBackToMenu")?.GetComponent<Button>();
+      }
+
+      if (saveMessageObject == null)
+      {
+        Transform sMsg = transform.Find("SaveMessage") ?? transform.Find("PauseMenuUI/SaveMessage");
+        if (sMsg != null)
+        {
+          saveMessageObject = sMsg.gameObject;
+          saveMessageText = sMsg.GetComponent<TextMeshProUGUI>();
+        }
       }
     }
 
@@ -173,6 +187,8 @@ namespace InfiniteLabyrinth.UI
       return false;
     }
 
+    private Coroutine saveRoutine = null;
+
     public void PauseGame()
     {
       IsPaused = true;
@@ -183,6 +199,16 @@ namespace InfiniteLabyrinth.UI
 
       if (pauseMenuUI != null) pauseMenuUI.SetActive(true);
       if (settingUI != null) settingUI.Close();
+      if (saveMessageObject != null) saveMessageObject.SetActive(false);
+
+      // Yêu cầu 1: Khi đang trong Dungeon, vô hiệu hóa (disable) nút Save.
+      // Người chơi chỉ được phép save khi ở Làng hoặc sau khi diệt Boss / về làng an toàn.
+      bool isInDungeon = (GameManager.HasInstance && GameManager.Instance.IsInDungeon) ||
+                         SceneManager.GetActiveScene().name == "DungeonScene";
+      if (btnSaveGame != null)
+      {
+        btnSaveGame.interactable = !isInDungeon;
+      }
     }
 
     private int lockCursorCountdown = 0;
@@ -191,6 +217,13 @@ namespace InfiniteLabyrinth.UI
     {
       IsPaused = false;
       Time.timeScale = 1f;
+
+      if (saveRoutine != null)
+      {
+        StopCoroutine(saveRoutine);
+        saveRoutine = null;
+      }
+      if (saveMessageObject != null) saveMessageObject.SetActive(false);
 
       if (UnityEngine.EventSystems.EventSystem.current != null)
       {
@@ -240,9 +273,70 @@ namespace InfiniteLabyrinth.UI
 
     private void OnSaveGameClick()
     {
-      // Phản hồi tạm thời trên nút (sẽ kết nối SaveManager ở bước kế tiếp)
-      Debug.Log("[PauseMenuController] Tiến trình game sẵn sàng lưu vào savegame.json.");
-      StartCoroutine(TemporaryButtonFeedback(btnSaveGame, "Ready to Save!"));
+      bool isInDungeon = (GameManager.HasInstance && GameManager.Instance.IsInDungeon) ||
+                         SceneManager.GetActiveScene().name == "DungeonScene";
+      if (isInDungeon)
+      {
+        AudioManager.Instance?.PlayUIDisabledClick();
+        return;
+      }
+
+      if (saveRoutine != null)
+      {
+        StopCoroutine(saveRoutine);
+      }
+      saveRoutine = StartCoroutine(SaveFeedbackRoutine());
+    }
+
+    private IEnumerator SaveFeedbackRoutine()
+    {
+      if (saveMessageObject == null)
+      {
+        Transform sMsg = transform.Find("SaveMessage") ?? (pauseMenuUI != null ? pauseMenuUI.transform.Find("SaveMessage") : null);
+        if (sMsg != null)
+        {
+          saveMessageObject = sMsg.gameObject;
+          saveMessageText = sMsg.GetComponent<TextMeshProUGUI>();
+        }
+      }
+
+      if (saveMessageObject == null || saveMessageText == null)
+      {
+        // Fallback ghi file an toàn nếu thiếu text message
+        InfiniteLabyrinth.Save.SaveManager.SaveGame();
+        yield break;
+      }
+
+      saveMessageObject.SetActive(true);
+
+      // 1. Chạy loop 3 chấm "Saving progress . . ."
+      // Lưu ý: Tuyệt đối không can thiệp font, size, gradient vàng người dùng đã chỉnh sẵn
+      string[] dotFrames = new string[] {
+        "Saving progress .",
+        "Saving progress . .",
+        "Saving progress . . ."
+      };
+
+      for (int cycle = 0; cycle < 2; cycle++)
+      {
+        for (int i = 0; i < dotFrames.Length; i++)
+        {
+          saveMessageText.text = dotFrames[i];
+          yield return new WaitForSecondsRealtime(0.22f);
+        }
+      }
+
+      // 2. Thực hiện ghi file savegame.json
+      InfiniteLabyrinth.Save.SaveManager.SaveGame();
+
+      // 3. Hiển thị thông báo hoàn thành (chỉ gán text thuần, không can thiệp màu sắc)
+      saveMessageText.text = "Game Saved!";
+      AudioManager.Instance?.PlayUIInteract2();
+
+      // 4. Giữ hiển thị 1.3s rồi ẩn đi
+      yield return new WaitForSecondsRealtime(1.3f);
+      saveMessageObject.SetActive(false);
+      saveRoutine = null;
     }
 
     private void OnBackToMenuClick()

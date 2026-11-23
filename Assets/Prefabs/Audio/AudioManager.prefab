@@ -46,7 +46,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
   masterVolume: 1
   bgmVolume: 0.1
+  voiceVolume: 0.5
   sfxVolume: 0.5
+  uiVolume: 0.5
   loadSavedSettingsOnStart: 0
   volPlayerSlash: 0.6
   volPlayerAttackVoice: 0.3
@@ -91,6 +93,7 @@ MonoBehaviour:
   volChestAura: 0.35
   volCoinPickup: 0.45
   volPortal: 0.15
+  volPortalAppear: 1
   volTorch: 0.15
   volAmbientStinger: 0.45
   volUIAnvil: 0.65
@@ -100,6 +103,8 @@ MonoBehaviour:
   volUIDisabled: 0.3
   volUIItemPickup: 0.2
   volUIInteract: 0.35
+  volUIInteract2: 0.85
+  volUIInteract3: 0.85
   landBgmTracks:
   - {fileID: 8300000, guid: 34019e332ada5f242a4fb44a1cf4507b, type: 3}
   - {fileID: 8300000, guid: 60cf0194b31a6df4bb7917dcc5fcc6c6, type: 3}
@@ -219,6 +224,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 69fda575966dd5a4086a6baf2aab0c3a, type: 3}
   - {fileID: 8300000, guid: 86f16059cd2a62b418fe2539e102a7ad, type: 3}
   portalClip: {fileID: 8300000, guid: f6967d696898c6d4589921388ba1e39c, type: 3}
+  portalAppearClip: {fileID: 8300000, guid: ec2507ffca18ad543a762f52228eeb3d, type: 3}
   torchClip: {fileID: 8300000, guid: 6635779f40de08b4f86496a22adf0ed5, type: 3}
   anvilClip: {fileID: 8300000, guid: eb0a87e2d7dcca54584700ae6fd6ceaa, type: 3}
   equipClip: {fileID: 8300000, guid: 267da1a8b8d392c48ba418f7ed2426d3, type: 3}
@@ -226,3 +232,5 @@ MonoBehaviour:
   shopClip: {fileID: 8300000, guid: b7fa547fa2fe3f142baa5156db926ac2, type: 3}
   itemPickupClip: {fileID: 8300000, guid: 316c1db24649e7c43a0fc300cd901b23, type: 3}
   uiInteractClip: {fileID: 8300000, guid: 30c507d7d69da3543a96b8502f97edd8, type: 3}
+  uiInteract2Clip: {fileID: 0}
+  uiInteract3Clip: {fileID: 0}

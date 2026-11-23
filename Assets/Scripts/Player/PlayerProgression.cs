@@ -347,6 +347,42 @@ namespace InfiniteLabyrinth.Progression
       }
     }
 
+    /// <summary>
+    /// Khôi phục toàn bộ tiến trình Cấp độ, Kinh nghiệm và Điểm tiềm năng từ dữ liệu Save Game.
+    /// </summary>
+    public void LoadProgressionState(int level, int exp, int unallocated, int atkPoints, int hpPoints, int staPoints)
+    {
+      currentLevel = Mathf.Clamp(level, 1, maxLevel);
+      currentExp = Mathf.Max(0, exp);
+      unallocatedPoints = Mathf.Max(0, unallocated);
+      allocatedAttackPoints = Mathf.Max(0, atkPoints);
+      allocatedHealthPoints = Mathf.Max(0, hpPoints);
+      allocatedStaminaPoints = Mathf.Max(0, staPoints);
+
+      ApplyStatsToPlayer();
+      OnExpChanged?.Invoke(currentExp, ExpToNextLevel);
+      OnPointsChanged?.Invoke(unallocatedPoints);
+      OnStatsAllocated?.Invoke();
+    }
+
+    /// <summary>
+    /// Đặt lại toàn bộ dữ liệu Cấp độ và Điểm về mặc định (Level 1) khi bắt đầu New Game.
+    /// </summary>
+    public void ResetToDefault()
+    {
+      currentLevel = 1;
+      currentExp = 0;
+      unallocatedPoints = 0;
+      allocatedAttackPoints = 0;
+      allocatedHealthPoints = 0;
+      allocatedStaminaPoints = 0;
+
+      ApplyStatsToPlayer();
+      OnExpChanged?.Invoke(currentExp, ExpToNextLevel);
+      OnPointsChanged?.Invoke(unallocatedPoints);
+      OnStatsAllocated?.Invoke();
+    }
+
     // =========================================================================
     // DEBUG CONTEXT MENU CHO DEVELOPER TRONG UNITY EDITOR
     // =========================================================================
