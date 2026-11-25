@@ -17324,6 +17324,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: MobileControlsCanvas
       objectReference: {fileID: 0}
+    - target: {fileID: 6456310304157078292, guid: a4d0f7570cad6404e899f41d46fa4b40, type: 3}
+      propertyPath: pcSkillIconUI
+      value: 
+      objectReference: {fileID: 1579564566579749044}
+    - target: {fileID: 6456310304157078292, guid: a4d0f7570cad6404e899f41d46fa4b40, type: 3}
+      propertyPath: pcUsableSlotUI
+      value: 
+      objectReference: {fileID: 1579564566579749043}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -28166,6 +28174,16 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f4081fba25be14e49ba3c11ba99020b7, type: 3}
+--- !u!1 &1579564566579749043 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6365318076964992840, guid: f4081fba25be14e49ba3c11ba99020b7, type: 3}
+  m_PrefabInstance: {fileID: 1579564566579749042}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1579564566579749044 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2444563841462130825, guid: f4081fba25be14e49ba3c11ba99020b7, type: 3}
+  m_PrefabInstance: {fileID: 1579564566579749042}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1769207722282645223
 PrefabInstance:
   m_ObjectHideFlags: 0

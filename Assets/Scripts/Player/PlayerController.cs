@@ -454,9 +454,20 @@ public class PlayerController : MonoBehaviour
                 }
             }
 
+            // TRÊN MOBILE: Nếu người chơi đã đè giữ nút Dodge đủ lâu (shiftHoldTimer >= sprintHoldThreshold)
+            // để vào trạng thái Chạy Nhanh (Sprint), khi buông ngón tay phải ra thì KHÔNG ngắt chạy ngay!
+            // Nhân vật sẽ tiếp tục chạy mượt mà miễn là ngón tay trái vẫn còn đẩy cần Joystick (isMoving == true).
+            // Chỉ dừng chạy khi buông Joystick (!isMoving), hết Stamina, hoặc nhấn né lại.
+            bool isMobileMode = Application.isMobilePlatform || (InfiniteLabyrinth.UI.MobileControlsManager.Instance != null && InfiniteLabyrinth.UI.MobileControlsManager.Instance.IsMobileActive);
+            bool keepSprintingOnMobile = isMobileMode && isSprinting && isMoving && canMove && !isLocked;
+
             isShiftHeld = false;
             shiftHoldTimer = 0f;
-            isSprinting = false;
+
+            if (!keepSprintingOnMobile)
+            {
+                isSprinting = false;
+            }
         }
 
         if (!isMoving || !canMove || isLocked)

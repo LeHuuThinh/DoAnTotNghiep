@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_13_LabyrinthBreaker
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_13_labyrinth_breaker
+  questName: Fall of the Crimson Knight
+  description: Enter the Boss Sanctum and defeat the blazing swordsman Red Ignis.
+  questGiverName: Scout Gareth
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 7
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 1
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 2
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 11400000, guid: cd5649f22b5922041a14317b02bb4974, type: 2}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 420
+  expReward: 210
+  itemRewards:
+  - item: {fileID: 11400000, guid: e816844065c55dc498fd01f7533f5181, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: e5f7f012263c6e34e9f1ca901693962e, type: 2}
+    quantity: 2
+  offerDialogueLines:
+  - "That crimson swordsman, Red Ignis, is ruthless\u2014he charges straight through
+    cautious dodges and ignites his blade at half health!"
+  - Take him down once and I'll hand over a Nether Demonic Blade from my secret stash.
+  inProgressDialogueLines:
+  - "Don't panic-roll away from Red Ignis\u2014he punishes healing and retreat. Strike
+    when his combo ends!"
+  completedDialogueLines:
+  - "You actually bested Red Ignis?! Here's your Nether Demonic Blade\u2014you earned
+    every ounce of it!"
+  turnedInDialogueLines:
+  - Word spreads fast in Haven. Even Shadow Wren has taken notice of you.

@@ -216,7 +216,7 @@ namespace InfiniteLabyrinth.UI
       }
     }
 
-    private void AutoFindReferences()
+    public void AutoFindReferences()
     {
       if (itemNameText == null) itemNameText = transform.Find("ItemNameText")?.GetComponent<TextMeshProUGUI>();
       if (upgradeLevelText == null) upgradeLevelText = transform.Find("UpgradeLevel")?.GetComponent<TextMeshProUGUI>();
@@ -440,6 +440,7 @@ namespace InfiniteLabyrinth.UI
 
           if (hitObj.GetComponentInParent<InventorySlotUI>() != null ||
               hitObj.GetComponentInParent<EquipmentSlotUI>() != null ||
+              hitObj.GetComponentInParent<QuestRewardSlotUI>() != null ||
               hitObj.name == "ForgeSlot" || hitObj.transform.parent?.name == "ForgeSlot")
           {
             return;
@@ -469,6 +470,9 @@ namespace InfiniteLabyrinth.UI
       currentBagSlot = slot;
       currentEquipSlot = null;
       currentItem = slot.CurrentItem;
+      previewAffix = null;
+      showUnrolledRandomHints = false;
+      currentPreviewSlotRect = null;
       isEquippedTarget = false;
       isPreviewMode = false;
 
@@ -497,6 +501,9 @@ namespace InfiniteLabyrinth.UI
       currentEquipSlot = eqSlot;
       currentBagSlot = null;
       currentItem = eqSlot.EquippedItem;
+      previewAffix = null;
+      showUnrolledRandomHints = false;
+      currentPreviewSlotRect = null;
       isEquippedTarget = true;
       isPreviewMode = false;
 
@@ -507,11 +514,14 @@ namespace InfiniteLabyrinth.UI
     }
 
     private EquipmentAffixData previewAffix = null;
+    private bool showUnrolledRandomHints = false;
+    private RectTransform currentPreviewSlotRect = null;
 
     /// <summary>
-    /// Hiển thị popup xem trước thông tin vật phẩm (chế độ chỉ đọc, ẩn toàn bộ nút tương tác phía dưới)
+    /// Hiển thị popup xem trước thông tin vật phẩm (chế độ chỉ đọc, ẩn toàn bộ nút tương tác phía dưới).
+    /// Khi showRandomEquipmentHints = true và affix == null, trang bị sẽ hiển thị dải chỉ số / substat / enchantment random giống Shop & Blacksmith.
     /// </summary>
-    public void ShowPreview(ItemData item, RectTransform slotRect, EquipmentAffixData affix = null)
+    public void ShowPreview(ItemData item, RectTransform slotRect, EquipmentAffixData affix = null, bool showRandomEquipmentHints = false)
     {
       EnsureInitialized();
 
@@ -521,7 +531,8 @@ namespace InfiniteLabyrinth.UI
         return;
       }
 
-      if (gameObject.activeSelf && popupCanvasGroup != null && popupCanvasGroup.alpha > 0.1f && isPreviewMode && currentItem == item)
+      if (gameObject.activeSelf && popupCanvasGroup != null && popupCanvasGroup.alpha > 0.1f &&
+          isPreviewMode && currentItem == item && (slotRect == null || currentPreviewSlotRect == slotRect))
       {
         Hide();
         return;
@@ -534,6 +545,8 @@ namespace InfiniteLabyrinth.UI
       currentEquipSlot = null;
       currentItem = item;
       previewAffix = affix;
+      showUnrolledRandomHints = showRandomEquipmentHints && affix == null;
+      currentPreviewSlotRect = slotRect;
       isEquippedTarget = false;
       isPreviewMode = true;
 
@@ -1090,9 +1103,15 @@ namespace InfiniteLabyrinth.UI
         return;
       }
 
-      // === TRANG BỊ (Weapon hoặc Armor) ===
+      // === TRANG BỊ (Weapon, Armor hoặc Accessory) ===
       if (itemStatsTextContainer != null) itemStatsTextContainer.gameObject.SetActive(true);
       if (mainStatsRoot != null) mainStatsRoot.SetActive(true);
+
+      if (affix == null && showUnrolledRandomHints)
+      {
+        PopulateUnrolledEquipmentHints(item);
+        return;
+      }
 
       // 1. CHỈ SỐ CHÍNH (MAIN STATS)
       if (item.ItemType == ItemType.Weapon)
@@ -1341,6 +1360,238 @@ namespace InfiniteLabyrinth.UI
           popupRectTransform.sizeDelta = new Vector2(370f, Mathf.Clamp(totalHeight, 460f, 820f));
         }
       }
+    }
+
+    private void PopulateUnrolledEquipmentHints(ItemData item)
+    {
+      var (varMin, varMax) = GetRarityVariance(item.Rarity);
+
+      // 1. DÒNG CHÍNH (MAIN STATS: khoảng min - max theo Rarity giống Shop & Blacksmith)
+      if (item.ItemType == ItemType.Weapon)
+      {
+        float baseAtk = item.BonusAttack > 0f ? item.BonusAttack : 10f;
+        float minAtk = Mathf.Max(1f, Mathf.Round(baseAtk * varMin * 10f) / 10f);
+        float maxAtk = Mathf.Max(1f, Mathf.Round(baseAtk * varMax * 10f) / 10f);
+
+        if (mainStatLabelText != null) mainStatLabelText.text = "Attack Damage";
+        if (mainStatValueText != null) mainStatValueText.text = $"{minAtk:0.#} - {maxAtk:0.#}";
+      }
+      else if (item.ItemType == ItemType.Armor)
+      {
+        bool hasDef = item.BonusDefense > 0f;
+        bool hasHp = item.BonusHealth > 0f;
+
+        if (hasDef && hasHp)
+        {
+          float minDef = Mathf.Max(1f, Mathf.Round(item.BonusDefense * varMin * 10f) / 10f);
+          float maxDef = Mathf.Max(1f, Mathf.Round(item.BonusDefense * varMax * 10f) / 10f);
+          float minHp = Mathf.Max(5f, Mathf.Round(item.BonusHealth * varMin * 10f) / 10f);
+          float maxHp = Mathf.Max(5f, Mathf.Round(item.BonusHealth * varMax * 10f) / 10f);
+
+          if (mainStatLabelText != null) mainStatLabelText.text = "DEF or HP";
+          if (mainStatValueText != null) mainStatValueText.text = $"{minDef:0.#}-{maxDef:0.#} | {minHp:0.#}-{maxHp:0.#}";
+        }
+        else if (hasDef)
+        {
+          float minDef = Mathf.Max(1f, Mathf.Round(item.BonusDefense * varMin * 10f) / 10f);
+          float maxDef = Mathf.Max(1f, Mathf.Round(item.BonusDefense * varMax * 10f) / 10f);
+
+          if (mainStatLabelText != null) mainStatLabelText.text = "Defense";
+          if (mainStatValueText != null) mainStatValueText.text = $"{minDef:0.#} - {maxDef:0.#}";
+        }
+        else
+        {
+          float baseHp = hasHp ? item.BonusHealth : 20f;
+          float minHp = Mathf.Max(5f, Mathf.Round(baseHp * varMin * 10f) / 10f);
+          float maxHp = Mathf.Max(5f, Mathf.Round(baseHp * varMax * 10f) / 10f);
+
+          if (mainStatLabelText != null) mainStatLabelText.text = "Max Health";
+          if (mainStatValueText != null) mainStatValueText.text = $"{minHp:0.#} - {maxHp:0.#}";
+        }
+      }
+      else if (item.ItemType == ItemType.Accessory)
+      {
+        if (mainStatLabelText != null) mainStatLabelText.text = "Main Stat";
+        if (mainStatValueText != null) mainStatValueText.text = "<color=#90A4AE>Random</color>";
+      }
+
+      // 2. DÒNG PHỤ (SUB-STATS: Substat 1..N = Random)
+      int maxSubCount = Mathf.Min(GetMaxSubStatCount(item.Rarity), 4);
+      if (maxSubCount > 0 && subStatRows != null && subStatRows.Count > 0)
+      {
+        if (subStatsDivider != null) subStatsDivider.SetActive(true);
+        if (subStatsLayoutRoot != null)
+        {
+          subStatsLayoutRoot.gameObject.SetActive(true);
+          subStatsLayoutRoot.pivot = new Vector2(0.5f, 1f);
+          subStatsLayoutRoot.anchorMin = new Vector2(0.5f, 1f);
+          subStatsLayoutRoot.anchorMax = new Vector2(0.5f, 1f);
+          subStatsLayoutRoot.anchoredPosition = new Vector2(0f, -46f);
+          subStatsLayoutRoot.sizeDelta = new Vector2(304.6f, maxSubCount * 25f);
+        }
+
+        for (int i = 0; i < subStatRows.Count; i++)
+        {
+          if (subStatRows[i] == null || subStatRows[i].root == null) continue;
+          if (i < maxSubCount)
+          {
+            subStatRows[i].root.SetActive(true);
+            if (subStatRows[i].labelText != null)
+            {
+              subStatRows[i].labelText.text = $"Substat {i + 1}";
+              subStatRows[i].labelText.enableWordWrapping = false;
+            }
+            if (subStatRows[i].valueText != null)
+            {
+              subStatRows[i].valueText.text = "<color=#90A4AE>Random</color>";
+              subStatRows[i].valueText.enableWordWrapping = false;
+            }
+          }
+          else
+          {
+            subStatRows[i].root.SetActive(false);
+          }
+        }
+      }
+      else
+      {
+        if (subStatsDivider != null) subStatsDivider.SetActive(false);
+        if (subStatsLayoutRoot != null) subStatsLayoutRoot.gameObject.SetActive(false);
+        for (int i = 0; i < subStatRows.Count; i++)
+        {
+          if (subStatRows[i]?.root != null) subStatRows[i].root.SetActive(false);
+        }
+      }
+
+      float statsHeight = maxSubCount > 0 ? (46f + (maxSubCount * 25f) + 8f) : 42f;
+      if (itemStatsTextContainer != null)
+      {
+        itemStatsTextContainer.pivot = new Vector2(0.5f, 1f);
+        itemStatsTextContainer.anchorMin = new Vector2(0.5f, 1f);
+        itemStatsTextContainer.anchorMax = new Vector2(0.5f, 1f);
+        itemStatsTextContainer.sizeDelta = new Vector2(304.6f, statsHeight);
+        itemStatsTextContainer.anchoredPosition = new Vector2(0f, -283.4f);
+      }
+      float statsBottomY = -283.4f - statsHeight;
+
+      // 3. MỐC PHÙ PHÉP THỨC TỈNH (ENCHANTMENTS: [+1/+3/+5] Random Enchantment)
+      var milestones = GetEnchantMilestones(item.Rarity);
+      int maxEnchCount = Mathf.Min(milestones.Count, 3);
+      if (maxEnchCount > 0 && enchantRows != null && enchantRows.Count > 0)
+      {
+        if (itemEnchantmentContainer != null) itemEnchantmentContainer.gameObject.SetActive(true);
+        if (enchantmentDivider != null) enchantmentDivider.SetActive(true);
+        if (enchantmentLayoutRoot != null)
+        {
+          enchantmentLayoutRoot.gameObject.SetActive(true);
+          enchantmentLayoutRoot.pivot = new Vector2(0.5f, 1f);
+          enchantmentLayoutRoot.anchorMin = new Vector2(0.5f, 1f);
+          enchantmentLayoutRoot.anchorMax = new Vector2(0.5f, 1f);
+          enchantmentLayoutRoot.anchoredPosition = new Vector2(0f, -14f);
+          enchantmentLayoutRoot.sizeDelta = new Vector2(304.6f, maxEnchCount * 45f);
+        }
+
+        for (int i = 0; i < enchantRows.Count; i++)
+        {
+          if (enchantRows[i] == null || enchantRows[i].root == null) continue;
+          if (i < maxEnchCount)
+          {
+            int msLevel = milestones[i];
+            activeEnchantmentsCache[i] = null;
+            enchantRows[i].root.SetActive(true);
+            if (enchantRows[i].iconActive != null) enchantRows[i].iconActive.gameObject.SetActive(false);
+            if (enchantRows[i].iconUnactive != null) enchantRows[i].iconUnactive.gameObject.SetActive(true);
+            if (enchantRows[i].text != null)
+            {
+              enchantRows[i].text.text = $"<color=#757575>[+{msLevel}] Random Enchantment</color>";
+            }
+          }
+          else
+          {
+            enchantRows[i].root.SetActive(false);
+            activeEnchantmentsCache[i] = null;
+          }
+        }
+
+        float enchHeight = 14f + (maxEnchCount * 45f) + 8f;
+        float enchTopY = statsBottomY - 6f;
+        if (itemEnchantmentContainer != null)
+        {
+          itemEnchantmentContainer.pivot = new Vector2(0.5f, 1f);
+          itemEnchantmentContainer.anchorMin = new Vector2(0.5f, 1f);
+          itemEnchantmentContainer.anchorMax = new Vector2(0.5f, 1f);
+          itemEnchantmentContainer.sizeDelta = new Vector2(304.6f, enchHeight);
+          itemEnchantmentContainer.anchoredPosition = new Vector2(0f, enchTopY);
+        }
+        float contentBottomY = enchTopY - enchHeight;
+        float totalHeight = Mathf.Abs(contentBottomY) + 195f;
+        if (popupRectTransform != null)
+        {
+          popupRectTransform.sizeDelta = new Vector2(370f, Mathf.Clamp(totalHeight, 460f, 820f));
+        }
+      }
+      else
+      {
+        if (itemEnchantmentContainer != null) itemEnchantmentContainer.gameObject.SetActive(false);
+        for (int i = 0; i < 3; i++) activeEnchantmentsCache[i] = null;
+        for (int i = 0; i < enchantRows.Count; i++)
+        {
+          if (enchantRows[i]?.root != null) enchantRows[i].root.SetActive(false);
+        }
+
+        float totalHeight = Mathf.Abs(statsBottomY) + 195f;
+        if (popupRectTransform != null)
+        {
+          popupRectTransform.sizeDelta = new Vector2(370f, Mathf.Clamp(totalHeight, 460f, 820f));
+        }
+      }
+    }
+
+    private static (float min, float max) GetRarityVariance(ItemRarity rarity)
+    {
+      switch (rarity)
+      {
+        case ItemRarity.Common: return (0.92f, 1.08f);
+        case ItemRarity.Uncommon: return (0.94f, 1.12f);
+        case ItemRarity.Rare: return (0.96f, 1.16f);
+        case ItemRarity.Epic: return (1.00f, 1.20f);
+        case ItemRarity.Legendary: return (1.05f, 1.25f);
+        default: return (0.92f, 1.08f);
+      }
+    }
+
+    private static int GetMaxSubStatCount(ItemRarity rarity)
+    {
+      switch (rarity)
+      {
+        case ItemRarity.Common: return 1;
+        case ItemRarity.Uncommon: return 2;
+        case ItemRarity.Rare: return 2;
+        case ItemRarity.Epic: return 3;
+        case ItemRarity.Legendary: return 4;
+        default: return 0;
+      }
+    }
+
+    private static List<int> GetEnchantMilestones(ItemRarity rarity)
+    {
+      var milestones = new List<int>();
+      if (rarity == ItemRarity.Common || rarity == ItemRarity.Uncommon)
+      {
+        milestones.Add(1);
+      }
+      else if (rarity == ItemRarity.Rare)
+      {
+        milestones.Add(1);
+        milestones.Add(3);
+      }
+      else
+      {
+        milestones.Add(1);
+        milestones.Add(3);
+        milestones.Add(5);
+      }
+      return milestones;
     }
 
     #region Enchant Hover & Hint Tooltip Logic
@@ -1960,6 +2211,9 @@ namespace InfiniteLabyrinth.UI
       }
 
       currentItem = null;
+      previewAffix = null;
+      showUnrolledRandomHints = false;
+      currentPreviewSlotRect = null;
       isPreviewMode = false;
 
       if (activeTransitionRoutine != null)
@@ -1998,6 +2252,9 @@ namespace InfiniteLabyrinth.UI
       }
 
       currentItem = null;
+      previewAffix = null;
+      showUnrolledRandomHints = false;
+      currentPreviewSlotRect = null;
       isPreviewMode = false;
 
       if (activeTransitionRoutine != null)

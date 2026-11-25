@@ -92,6 +92,7 @@ namespace InfiniteLabyrinth.UI
     private bool isPointerHoldingDungeon = false;
 
     // Trạng thái hệ thống
+    private Canvas uiCanvas;
     private bool isOpen = false;
     private bool isExecutingChoice = false;
     private Coroutine fadeRoutine = null;
@@ -136,6 +137,17 @@ namespace InfiniteLabyrinth.UI
     /// </summary>
     public void EnsureReferences()
     {
+      if (uiCanvas == null)
+      {
+        uiCanvas = GetComponent<Canvas>();
+        if (uiCanvas == null) uiCanvas = gameObject.AddComponent<Canvas>();
+        uiCanvas.overrideSorting = true;
+        uiCanvas.sortingOrder = 25; // Nổi lên trên MobileControlsCanvas (order 5)
+      }
+
+      var raycaster = GetComponent<GraphicRaycaster>();
+      if (raycaster == null) gameObject.AddComponent<GraphicRaycaster>();
+
       if (canvasGroup == null)
       {
         canvasGroup = GetComponent<CanvasGroup>();
@@ -375,47 +387,66 @@ namespace InfiniteLabyrinth.UI
       bool isKeyHoldingTown = CheckKeyHoldingTown();
       bool isKeyHoldingDungeon = CheckKeyHoldingDungeon();
 
-      // 3. Chuột đè giữ trực tiếp trên vùng RectTransform của Panel (Bảo đảm 100% không thể trượt)
-      bool isMouseInTown = false;
-      bool isMouseInDungeon = false;
+      // 3. Chuột hoặc Cảm ứng đè giữ trực tiếp trên vùng RectTransform của Panel
+      bool isPointerInTown = false;
+      bool isPointerInDungeon = false;
+      bool isPointerPressed = false;
+      Vector2 pointerPos = Vector2.zero;
 
 #if ENABLE_INPUT_SYSTEM
-      bool isMouseLeftPressed = Mouse.current != null && Mouse.current.leftButton.isPressed;
-      Vector2 mousePos = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
-#elif ENABLE_LEGACY_INPUT_MANAGER
-      bool isMouseLeftPressed = Input.GetMouseButton(0);
-      Vector2 mousePos = Input.mousePosition;
-#else
-      bool isMouseLeftPressed = false;
-      Vector2 mousePos = Vector2.zero;
+      if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+      {
+        isPointerPressed = true;
+        pointerPos = Touchscreen.current.primaryTouch.position.ReadValue();
+      }
+      else if (Mouse.current != null && Mouse.current.leftButton.isPressed)
+      {
+        isPointerPressed = true;
+        pointerPos = Mouse.current.position.ReadValue();
+      }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+      if (!isPointerPressed)
+      {
+        if (Input.touchCount > 0)
+        {
+          isPointerPressed = true;
+          pointerPos = Input.GetTouch(0).position;
+        }
+        else if (Input.GetMouseButton(0))
+        {
+          isPointerPressed = true;
+          pointerPos = Input.mousePosition;
+        }
+      }
 #endif
 
-      if (isMouseLeftPressed)
+      if (isPointerPressed)
       {
         Camera uiCam = null;
         Canvas c = GetComponentInParent<Canvas>();
         if (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay) uiCam = c.worldCamera;
 
-        if ((townPanel != null && RectTransformUtility.RectangleContainsScreenPoint(townPanel, mousePos, uiCam)) ||
-            (btnReturnToTown != null && RectTransformUtility.RectangleContainsScreenPoint(btnReturnToTown.GetComponent<RectTransform>(), mousePos, uiCam)))
+        if ((townPanel != null && RectTransformUtility.RectangleContainsScreenPoint(townPanel, pointerPos, uiCam)) ||
+            (btnReturnToTown != null && RectTransformUtility.RectangleContainsScreenPoint(btnReturnToTown.GetComponent<RectTransform>(), pointerPos, uiCam)))
         {
-          isMouseInTown = true;
+          isPointerInTown = true;
         }
-        else if ((nextFloorPanel != null && RectTransformUtility.RectangleContainsScreenPoint(nextFloorPanel, mousePos, uiCam)) ||
-                 (btnNextFloor != null && RectTransformUtility.RectangleContainsScreenPoint(btnNextFloor.GetComponent<RectTransform>(), mousePos, uiCam)))
+        else if ((nextFloorPanel != null && RectTransformUtility.RectangleContainsScreenPoint(nextFloorPanel, pointerPos, uiCam)) ||
+                 (btnNextFloor != null && RectTransformUtility.RectangleContainsScreenPoint(btnNextFloor.GetComponent<RectTransform>(), pointerPos, uiCam)))
         {
-          isMouseInDungeon = true;
+          isPointerInDungeon = true;
         }
       }
       else
       {
-        // Khi chuột nhả ra thì lập tức reset pointer hold
+        // Khi không có ngón tay hay chuột đè xuống
         isPointerHoldingTown = false;
         isPointerHoldingDungeon = false;
       }
 
       // 4. Xử lý tiến trình đè giữ Về Làng (Town)
-      bool holdingTown = (isMouseLeftPressed && isMouseInTown) || isPointerHoldingTown || isKeyHoldingTown;
+      bool holdingTown = (isPointerPressed && isPointerInTown) || isPointerHoldingTown || isKeyHoldingTown;
       if (holdingTown)
       {
         townHoldProgress += Time.unscaledDeltaTime / Mathf.Max(0.1f, holdDuration);
@@ -436,7 +467,7 @@ namespace InfiniteLabyrinth.UI
       }
 
       // 5. Xử lý tiến trình đè giữ Tầng Kế Tiếp (Dungeon)
-      bool holdingDungeon = (isMouseLeftPressed && isMouseInDungeon) || isPointerHoldingDungeon || isKeyHoldingDungeon;
+      bool holdingDungeon = (isPointerPressed && isPointerInDungeon) || isPointerHoldingDungeon || isKeyHoldingDungeon;
       if (holdingDungeon)
       {
         dungeonHoldProgress += Time.unscaledDeltaTime / Mathf.Max(0.1f, holdDuration);
@@ -585,6 +616,10 @@ namespace InfiniteLabyrinth.UI
         dungeonButtonText.text = $"GO TO FLOOR {nextFloorNumber}";
       }
 
+      // Đưa VictoryPortalUI lên trên cùng và kích hoạt Canvas riêng
+      transform.SetAsLastSibling();
+      if (uiCanvas != null) uiCanvas.enabled = true;
+
       // 1. Mở khóa con trỏ chuột
       Cursor.lockState = CursorLockMode.None;
       Cursor.visible = true;
@@ -615,6 +650,8 @@ namespace InfiniteLabyrinth.UI
 
       isOpen = false;
       ResetFills();
+
+      if (uiCanvas != null) uiCanvas.enabled = false;
 
       if (cancelSound != null && audioSource != null)
       {
@@ -766,18 +803,12 @@ namespace InfiniteLabyrinth.UI
 
     public void OnPointerDown(PointerEventData eventData)
     {
-      if (eventData.button == PointerEventData.InputButton.Left)
-      {
-        onPointerDown?.Invoke();
-      }
+      onPointerDown?.Invoke();
     }
 
     public void OnPointerUp(PointerEventData eventData)
     {
-      if (eventData.button == PointerEventData.InputButton.Left)
-      {
-        onPointerUp?.Invoke();
-      }
+      onPointerUp?.Invoke();
     }
   }
 }

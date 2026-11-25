@@ -49,7 +49,7 @@ namespace InfiniteLabyrinth.UI
       // 1. Tìm thông qua Component Type trên scene (bỏ qua các đối tượng là con của MobileControlsManager)
       if (pcSkillIconUI == null)
       {
-        var skillUIs = Object.FindObjectsByType<SkillIconUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var skillUIs = Object.FindObjectsByType<SkillIconUI>(FindObjectsInactive.Include);
         foreach (var s in skillUIs)
         {
           if (s != null && !s.transform.IsChildOf(transform))
@@ -62,7 +62,7 @@ namespace InfiniteLabyrinth.UI
 
       if (pcUsableSlotUI == null)
       {
-        var usableUIs = Object.FindObjectsByType<InfiniteLabyrinth.UI.UsableSlotUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var usableUIs = Object.FindObjectsByType<InfiniteLabyrinth.UI.UsableSlotUI>(FindObjectsInactive.Include);
         foreach (var u in usableUIs)
         {
           if (u != null && !u.transform.IsChildOf(transform))
@@ -76,7 +76,7 @@ namespace InfiniteLabyrinth.UI
       // 2. Dự phòng: Tìm theo tên trong các Canvas khác trong Scene nếu chưa thấy
       if (pcSkillIconUI == null || pcUsableSlotUI == null)
       {
-        var canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include);
         foreach (var canvas in canvases)
         {
           if (canvas == null || canvas.transform == transform || canvas.transform.IsChildOf(transform)) continue;
@@ -123,12 +123,24 @@ namespace InfiniteLabyrinth.UI
     {
       if (!IsMobileActive || mobileCanvasGroup == null) return;
 
-      // Kiểm tra xem có bảng toàn màn hình nào đang mở không (Inventory, Shop, Lò rèn, Pause)
+      // Kiểm tra xem có bảng toàn màn hình hoặc bản đồ nào đang mở không (Inventory, Shop, Lò rèn, Pause, Map, VictoryPortal, DeadScreen, Settings)
+      bool isMapOpen = (VillageMapManager.Instance != null && VillageMapManager.Instance.IsOpen) ||
+                       (DungeonMapManager.Instance != null && DungeonMapManager.Instance.IsOpen);
+      bool isVictoryOpen = VictoryPortalUI.IsOpen;
+      bool isDeadScreenOpen = DeadScreenUIController.Instance != null && DeadScreenUIController.Instance.IsOpen;
+      bool isSettingsOpen = SettingsUIController.Instance != null && SettingsUIController.Instance.IsOpen;
+
       bool isAnyModalOpen =
         (InventoryUIController.IsOpen) ||
         (ShopUIController.IsOpen) ||
         (BlacksmithUIController.IsOpen) ||
-        (PauseMenuController.HasInstance && PauseMenuController.IsPaused);
+        (DialogueUIController.IsOpen) ||
+        (PauseMenuController.HasInstance && PauseMenuController.IsPaused) ||
+        (AdminCheatManager.IsOpen) ||
+        isMapOpen ||
+        isVictoryOpen ||
+        isDeadScreenOpen ||
+        isSettingsOpen;
 
       if (isAnyModalOpen && !wasModalOpenLastFrame)
       {

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_03_ElitePurge
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_03_elite_purge
+  questName: Slay the Golden Champions
+  description: Starting from Floor 2, golden Elite skeletons prowl the halls. Slay
+    3 Elite Skeletons.
+  questGiverName: Captain Rowan
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 0
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 3
+  requireEliteKill: 1
+  requireNoDamageTaken: 0
+  minRequiredDay: 3
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 11400000, guid: ead74c6a797a3454cb68f963f696671b, type: 2}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 450
+  expReward: 220
+  itemRewards:
+  - item: {fileID: 11400000, guid: 29aa6209c27f86e4b81c5651ce3bffe7, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: 078ecae869069834aa0e5e7a79433edd, type: 2}
+    quantity: 3
+  offerDialogueLines:
+  - 'A grim report just arrived: gilded Elite monsters are spawning from Floor 2
+    onward.'
+  - They hit harder and refuse to stagger easily. Hunt down 3 Elite Skeletons for
+    the guard.
+  inProgressDialogueLines:
+  - 'Remember: Elite monsters glow in golden aura starting at Floor 2. Watch their
+    Poise before committing.'
+  completedDialogueLines:
+  - Three Elite champions felled! Take this Vanguard Broadsword and upgrade stones
+    to forge it further.
+  turnedInDialogueLines:
+  - Haven owes you a great debt, warrior.

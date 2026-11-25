@@ -68,6 +68,7 @@ public class PlayerFeedback : MonoBehaviour
   private Coroutine knockbackCoroutine;
   private Coroutine hitStopCoroutine;
   public static bool IsAnyHitlagActive { get; private set; }
+  public static event System.Action OnPlayerGetHit;
 
   private static readonly int GetHitHash = Animator.StringToHash("GetHit");
   private static readonly int DieHash = Animator.StringToHash("Die");
@@ -182,6 +183,7 @@ public class PlayerFeedback : MonoBehaviour
     {
       currentPoise = maxPoise;
       animator.SetTrigger(GetHitHash);
+      OnPlayerGetHit?.Invoke();
       if (AudioManager.HasInstance)
       {
         AudioManager.Instance.PlayPlayerPoiseBreak();
@@ -295,6 +297,12 @@ public class PlayerFeedback : MonoBehaviour
       if (enemyAI != null)
       {
         enemyAI.InterruptAttack();
+      }
+
+      IParryInterruptible parryInterruptible = parriedEnemy.GetComponentInChildren<IParryInterruptible>();
+      if (parryInterruptible != null)
+      {
+        parryInterruptible.OnParried();
       }
 
       Animator enemyAnim = parriedEnemy.GetComponentInChildren<Animator>();

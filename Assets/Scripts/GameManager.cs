@@ -108,6 +108,13 @@ public class GameManager : MonoBehaviour
     [Tooltip("Khoảng cách đứng trước chuông khi hồi sinh (m)")]
     [SerializeField] private float respawnBellOffset = 2.5f;
 
+    [Header("=== VỊ TRÍ TRỞ VỀ TỪ HẦM NGỤC (PORTAL RETURN SETTINGS) ===")]
+    [Tooltip("Tên GameObject của Cổng Dịch Chuyển trong LandScene")]
+    [SerializeField] private string villagePortalObjectName = "Portal";
+
+    [Tooltip("Khoảng cách đứng phía trước Cổng khi từ Dungeon trở về Làng (m)")]
+    [SerializeField] private float returnPortalOffset = 4.5f;
+
     // Sự kiện toàn cục cho các hệ thống UI & Gameplay đăng ký
     public event Action<int> OnDayChanged;
     public event Action<int> OnFloorChanged;
@@ -186,33 +193,67 @@ public class GameManager : MonoBehaviour
         {
             DontDestroyOnLoad(gameObject);
         }
+
+        if (string.IsNullOrEmpty(previousSceneName))
+        {
+            previousSceneName = SceneManager.GetActiveScene().name;
+        }
     }
 
     private void Update()
     {
-        // Tích lũy thời gian chơi khi đang trong gameplay
-        if (IsInGameplay)
+        // Tích lũy thời gian chơi khi đang trong gameplay (không tính lúc PauseMenu)
+        if (IsInGameplay && !InfiniteLabyrinth.UI.PauseMenuController.IsPaused)
         {
             playTimeSeconds += Time.unscaledDeltaTime;
         }
     }
 
+    private void HandleAppExitOrPauseSave()
+    {
+        if (!IsInGameplay) return;
+
+        // Nếu người chơi đang ở màn hình YOU DIED mà thoát app trước khi bấm RESPAWN,
+        // vẫn tính qua ngày mới và chuẩn bị hồi phục đầy khi mở lại game tại Làng.
+        GameObject player = GameObject.FindWithTag("Player");
+        if (player != null)
+        {
+            Health hp = player.GetComponent<Health>();
+            if (hp != null && hp.IsDead)
+            {
+                if (IsInDungeon && !dayAdvancedForCurrentTrip)
+                {
+                    dayAdvancedForCurrentTrip = true;
+                    currentDay++;
+                }
+
+                ClearSavedHealth();
+                Health.ResetPersistentPlayerHealth();
+
+                PlayerStats stats = player.GetComponent<PlayerStats>();
+                if (stats != null)
+                {
+                    SavePlayerSpirit(stats.MaxSpirit);
+                }
+            }
+        }
+
+        InfiniteLabyrinth.Save.SaveManager.SaveGame();
+    }
+
     private void OnApplicationQuit()
     {
         isApplicationQuitting = true;
-        if (IsInGameplay)
-        {
-            InfiniteLabyrinth.Save.SaveManager.SaveGame();
-        }
+        HandleAppExitOrPauseSave();
     }
 
     private void OnApplicationPause(bool pauseStatus)
     {
         // Hỗ trợ Android / Di động: Khi ứng dụng bị pause / chuyển background,
         // hệ điều hành Android có thể kill tiến trình mà không gọi OnApplicationQuit.
-        if (pauseStatus && IsInGameplay && !isApplicationQuitting)
+        if (pauseStatus && !isApplicationQuitting)
         {
-            InfiniteLabyrinth.Save.SaveManager.SaveGame();
+            HandleAppExitOrPauseSave();
         }
     }
 
@@ -256,7 +297,8 @@ public class GameManager : MonoBehaviour
         }
 
         // Tự động kiểm tra: Nếu trở về Làng từ Dungeon mà Ngày chưa được tăng, tự động tăng Ngày +1
-        if (scene.name == townSceneName && (previousSceneName == dungeonSceneName || pendingRespawnAtBell))
+        bool returnedFromDungeon = previousSceneName == dungeonSceneName;
+        if (scene.name == townSceneName && (returnedFromDungeon || pendingRespawnAtBell))
         {
             if (!dayAdvancedForCurrentTrip)
             {
@@ -286,6 +328,92 @@ public class GameManager : MonoBehaviour
         if (scene.name == townSceneName && pendingRespawnAtBell)
         {
             StartCoroutine(RespawnAtVillageRoutine());
+        }
+        else if (scene.name == townSceneName && returnedFromDungeon)
+        {
+            // Trở về Làng an toàn từ Dungeon -> Spawn phía trước Cổng Dịch Chuyển (Portal) rồi lưu game
+            StartCoroutine(ReturnAtPortalRoutine());
+        }
+    }
+
+    private GameObject FindPlayerInScene()
+    {
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null)
+        {
+            PlayerController pc = FindFirstObjectByType<PlayerController>();
+            if (pc != null) player = pc.gameObject;
+        }
+        return player;
+    }
+
+    private GameObject FindVillagePortalObject()
+    {
+        GameObject portalObj = !string.IsNullOrEmpty(villagePortalObjectName)
+            ? GameObject.Find(villagePortalObjectName)
+            : null;
+        if (portalObj == null) portalObj = GameObject.Find("Portal") ?? GameObject.Find("portal");
+        if (portalObj == null)
+        {
+            PortalController pc = FindFirstObjectByType<PortalController>();
+            if (pc != null) portalObj = pc.gameObject;
+        }
+        return portalObj;
+    }
+
+    private IEnumerator ReturnAtPortalRoutine()
+    {
+        // Chờ 1 frame để Player, Portal và ThirdPersonCamera hoàn tất Awake/Start khi màn hình Loading vẫn đang che
+        yield return null;
+
+        if (!IsInTown || pendingRespawnAtBell) yield break;
+
+        GameObject player = FindPlayerInScene();
+        GameObject portalObj = FindVillagePortalObject();
+
+        if (player != null && portalObj != null)
+        {
+            Vector3 forward = portalObj.transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+            forward.Normalize();
+
+            Vector3 spawnPos = portalObj.transform.position + forward * returnPortalOffset;
+            Quaternion spawnRot = Quaternion.LookRotation(forward);
+
+            if (UnityEngine.AI.NavMesh.SamplePosition(spawnPos, out UnityEngine.AI.NavMeshHit hit, 8f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                spawnPos = hit.position;
+            }
+
+            CharacterController cc = player.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+
+            player.transform.position = spawnPos + Vector3.up * 0.15f;
+            player.transform.rotation = spawnRot;
+
+            if (cc != null) cc.enabled = true;
+
+            if (ThirdPersonCamera.Instance != null)
+            {
+                ThirdPersonCamera.Instance.SnapToTargetOrientation(spawnRot.eulerAngles.y);
+            }
+
+            Debug.Log($"<color=cyan>[GameManager]</color> 🌀 Trở về Làng từ Dungeon -> Đặt Player trước Portal ({spawnPos.x:F1}, {spawnPos.y:F1}, {spawnPos.z:F1}).");
+        }
+
+        // Chờ LoadingScreenManager hoàn tất nếu có trước khi auto-save
+        if (InfiniteLabyrinth.UI.LoadingScreenManager.Instance != null)
+        {
+            while (InfiniteLabyrinth.UI.LoadingScreenManager.Instance.IsLoading)
+            {
+                yield return null;
+            }
+        }
+
+        if (IsInTown && !pendingRespawnAtBell)
+        {
+            InfiniteLabyrinth.Save.SaveManager.SaveGame();
         }
     }
 
@@ -422,6 +550,11 @@ public class GameManager : MonoBehaviour
                 anim.Update(0f);
             }
 
+            if (ThirdPersonCamera.Instance != null)
+            {
+                ThirdPersonCamera.Instance.SnapToTargetOrientation(spawnRot.eulerAngles.y);
+            }
+
             Debug.Log($"<color=green>[GameManager]</color> 🔔 Hồi sinh thành công tại Chuông Làng ({spawnPos.x:F1}, {spawnPos.y:F1}, {spawnPos.z:F1})! Máu & Thể lực đã hồi phục 100%.");
         }
 
@@ -528,6 +661,7 @@ public class GameManager : MonoBehaviour
         ClearSavedHealth();
         ResetPlayerSpirit();
         ResetPlayTime();
+        pendingRespawnAtBell = false;
         dayAdvancedForCurrentTrip = false;
         OnDayChanged?.Invoke(currentDay);
         OnFloorChanged?.Invoke(currentFloor);

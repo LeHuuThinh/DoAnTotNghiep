@@ -50,6 +50,28 @@ namespace InfiniteLabyrinth.Save
   }
 
   /// <summary>
+  /// Đại diện cho tiến độ 1 nhiệm vụ được lưu trữ trong file Save
+  /// </summary>
+  [Serializable]
+  public class SavedQuestEntry
+  {
+    public string questId = "";
+    public int status = 0;
+    public int currentAmount = 0;
+    public int customTargetAmount = 0;
+
+    public SavedQuestEntry() { }
+
+    public SavedQuestEntry(string id, int questStatus, int amount, int targetOverride = 0)
+    {
+      questId = id;
+      status = questStatus;
+      currentAmount = amount;
+      customTargetAmount = targetOverride;
+    }
+  }
+
+  /// <summary>
   /// Cấu trúc toàn bộ dữ liệu lưu trữ tiến trình trò chơi (savegame.json)
   /// </summary>
   [Serializable]
@@ -87,6 +109,11 @@ namespace InfiniteLabyrinth.Save
     public int equippedUsableCount = 0;
 
     public List<SavedSlotEntry> inventorySlots = new List<SavedSlotEntry>();
+
+    [Header("=== NHIỆM VỤ (QUESTS) ===")]
+    public bool hasCollectedStarterSword = false;
+    public string trackedQuestId = "";
+    public List<SavedQuestEntry> questStates = new List<SavedQuestEntry>();
   }
 
   /// <summary>

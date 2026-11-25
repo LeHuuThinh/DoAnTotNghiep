@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_14_SovereignDescent
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_14_sovereign_descent
+  questName: Conqueror of the Deep
+  description: '[HARD] Clear Floor 4 of the Labyrinth by defeating its Boss on Floor
+    4 or deeper.'
+  questGiverName: Shadow Wren
+  isMainQuest: 0
+  objectiveType: 2
+  targetEnemyType: 5
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 4
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 2
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 500
+  expReward: 250
+  itemRewards:
+  - item: {fileID: 11400000, guid: fda9dadf01218aa4486da5e0fa6c87fc, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8002, type: 2}
+    quantity: 2
+  offerDialogueLines:
+  - So you think you're ready for the deep floors? Floor 1 is merely the threshold.
+  - Conquer Floor 4 by slaying its Boss, and I will reward you with Legendary Crimson
+    Dragon Scale armor.
+  inProgressDialogueLines:
+  - Keep descending via the Victory Portal after each Boss until you clear Floor
+    4.
+  completedDialogueLines:
+  - "Impressive. Floor 4 lies broken beneath your boots. Take this Crimson Dragon
+    Scale\u2014you'll need it for my final test."
+  turnedInDialogueLines:
+  - Come back on Day 4 if you want to prove absolute perfection against Red Ignis.

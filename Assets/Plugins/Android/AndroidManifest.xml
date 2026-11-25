@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools"
+          package="com.tapcodedienloan.infinitelabyrinth">
+
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-feature android:glEsVersion="0x00030000" />
+  <uses-feature android:name="android.hardware.vulkan.version" android:required="false" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <uses-feature android:name="android.hardware.touchscreen.multitouch" android:required="false" />
+  <uses-feature android:name="android.hardware.touchscreen.multitouch.distinct" android:required="false" />
+
+  <application android:appCategory="game"
+               android:extractNativeLibs="true"
+               android:resizeableActivity="false"
+               tools:replace="android:resizeableActivity">
+
+    <meta-data android:name="android.max_aspect" android:value="1.7777778" />
+    <meta-data android:name="notch.config" android:value="none" tools:replace="android:value" />
+    <meta-data android:name="notch_support" android:value="false" tools:replace="android:value" />
+    <meta-data android:name="unity.render-outside-safearea" android:value="false" tools:replace="android:value" />
+
+    <activity android:name="com.unity3d.player.UnityPlayerGameActivity"
+              android:theme="@style/BaseUnityGameActivityTheme"
+              android:screenOrientation="userLandscape"
+              android:launchMode="singleTask"
+              android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+              android:resizeableActivity="false"
+              android:maxAspectRatio="1.7777778"
+              android:exported="true"
+              tools:replace="android:resizeableActivity">
+      <intent-filter>
+        <category android:name="android.intent.category.LAUNCHER" />
+        <action android:name="android.intent.action.MAIN" />
+      </intent-filter>
+      <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+      <meta-data android:name="android.app.lib_name" android:value="game" />
+      <meta-data android:name="android.max_aspect" android:value="1.7777778" />
+    </activity>
+  </application>
+</manifest>

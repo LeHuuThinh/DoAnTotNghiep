@@ -53,6 +53,14 @@ public class NpcPatrol : MonoBehaviour
   private static string sharedWaypointParentName;
   private static Transform cachedPlayerTarget;
 
+  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+  private static void ResetStatics()
+  {
+    sharedWaypoints = null;
+    sharedWaypointParentName = null;
+    cachedPlayerTarget = null;
+  }
+
   void Start()
   {
     agent = GetComponent<NavMeshAgent>();
@@ -87,16 +95,49 @@ public class NpcPatrol : MonoBehaviour
     {
       SetNextWaypoint();
     }
+
+    if (InfiniteLabyrinth.UI.SettingsManager.HasInstance)
+    {
+      ApplyQualitySettings(InfiniteLabyrinth.UI.SettingsManager.Instance.CurrentData.qualityLevel);
+    }
+  }
+
+  /// <summary>
+  /// Cấu hình tầm hoạt động của NPC theo mức đồ họa (OPT-L2).
+  /// Thu hẹp cự ly tuần tra của NPC ở mức Low giúp giảm thiểu tải CPU NavMesh và Animator tại Làng Haven.
+  /// </summary>
+  public void ApplyQualitySettings(int qualityLevel)
+  {
+    int q = Mathf.Clamp(qualityLevel, 0, 3);
+    switch (q)
+    {
+      case 0: // Low (Mobile / Máy yếu): chỉ kích hoạt NPC trong bán kính 20m xung quanh Player
+        activeDistance = 20f;
+        sleepDistance = 26f;
+        break;
+      case 1: // Medium
+        activeDistance = 30f;
+        sleepDistance = 38f;
+        break;
+      case 2: // High
+      case 3: // Ultra
+        activeDistance = 40f;
+        sleepDistance = 48f;
+        break;
+    }
   }
 
   private void FindWaypointsCached()
   {
-    // Tái sử dụng mảng tĩnh nếu đã được nạp trước đó từ cùng tên cha
-    if (sharedWaypoints != null && sharedWaypoints.Length > 0 && sharedWaypointParentName == waypointParentName)
+    // Chỉ tái sử dụng mảng tĩnh nếu thuộc đúng Scene hiện tại và các Transform vẫn còn hợp lệ
+    if (IsSharedWaypointsValid())
     {
       waypoints = sharedWaypoints;
       return;
     }
+
+    sharedWaypoints = null;
+    sharedWaypointParentName = null;
 
     GameObject parentObj = GameObject.Find(waypointParentName);
     if (parentObj == null)
@@ -117,9 +158,25 @@ public class NpcPatrol : MonoBehaviour
     sharedWaypointParentName = waypointParentName;
   }
 
-  private static Transform GetPlayerTarget()
+  private bool IsSharedWaypointsValid()
   {
-    if (cachedPlayerTarget != null) return cachedPlayerTarget;
+    if (sharedWaypoints == null || sharedWaypoints.Length == 0) return false;
+    if (sharedWaypointParentName != waypointParentName) return false;
+
+    Transform first = sharedWaypoints[0];
+    if (first == null || first.gameObject.scene != gameObject.scene) return false;
+
+    return true;
+  }
+
+  private Transform GetPlayerTarget()
+  {
+    if (cachedPlayerTarget != null && cachedPlayerTarget.gameObject.scene == gameObject.scene)
+    {
+      return cachedPlayerTarget;
+    }
+
+    cachedPlayerTarget = null;
 
     GameObject playerObj = GameObject.FindWithTag("Player");
     if (playerObj != null)

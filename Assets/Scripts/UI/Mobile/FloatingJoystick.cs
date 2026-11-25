@@ -30,8 +30,8 @@ namespace InfiniteLabyrinth.UI
     [Tooltip("Vùng chết (Deadzone): Input nhỏ hơn giá trị này sẽ tính là 0")]
     [SerializeField] private float deadZone = 0.05f;
 
-    [Tooltip("Dynamic Floating: Cho phép tâm Joystick trôi theo ngón tay khi kéo quá xa")]
-    [SerializeField] private bool dynamicFloating = true;
+    [Tooltip("Dynamic Floating: Cho phép tâm Joystick trôi theo ngón tay khi kéo quá xa (Mặc định: false để cố định tại vị trí chạm đầu tiên)")]
+    [SerializeField] private bool dynamicFloating = false;
 
     [Tooltip("Độ mờ khi ở trạng thái chờ (không chạm)")]
     [Range(0f, 1f)]
@@ -77,8 +77,15 @@ namespace InfiniteLabyrinth.UI
         if (canvasGroup == null) canvasGroup = joystickRoot.gameObject.AddComponent<CanvasGroup>();
       }
 
-      if (joystickRoot != null)
+      if (joystickRoot != null && touchZoneRect != null)
       {
+        // Đồng bộ anchor của joystickRoot về tâm (0.5, 0.5) khớp với pivot của touchZoneRect
+        // để tọa độ ScreenPointToLocalPointInRectangle không bị lệch làm trôi joystick ra ngoài màn hình
+        Vector3 currentLocalPos = joystickRoot.localPosition;
+        joystickRoot.anchorMin = new Vector2(0.5f, 0.5f);
+        joystickRoot.anchorMax = new Vector2(0.5f, 0.5f);
+        joystickRoot.pivot = new Vector2(0.5f, 0.5f);
+        joystickRoot.localPosition = currentLocalPos;
         defaultAnchoredPosition = joystickRoot.anchoredPosition;
       }
 

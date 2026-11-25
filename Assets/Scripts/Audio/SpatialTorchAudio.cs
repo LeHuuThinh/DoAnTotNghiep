@@ -18,6 +18,8 @@ namespace InfiniteLabyrinth.Audio
         [SerializeField] private float volume = 0.85f;
 
         private AudioSource audioSource;
+        private float volumeCheckTimer = 0f;
+        private const float VOLUME_CHECK_INTERVAL = 0.25f;
 
         private void Awake()
         {
@@ -45,10 +47,47 @@ namespace InfiniteLabyrinth.Audio
         {
             if (audioSource == null || !audioSource.isPlaying) return;
 
-            float targetVol = GetTargetVolume();
-            if (Mathf.Abs(audioSource.volume - targetVol) > 0.005f)
+            // Kiểm tra và cập nhật âm lượng định kỳ 0.25s thay vì mỗi frame để tiết kiệm CPU
+            volumeCheckTimer += Time.deltaTime;
+            if (volumeCheckTimer >= VOLUME_CHECK_INTERVAL)
             {
-                audioSource.volume = targetVol;
+                volumeCheckTimer = 0f;
+                float targetVol = GetTargetVolume();
+                if (Mathf.Abs(audioSource.volume - targetVol) > 0.005f)
+                {
+                    audioSource.volume = targetVol;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Được gọi bởi DungeonLightOptimizer để bật/tắt phát âm thanh khi ngọn đuốc bị culling theo cự ly (OPT-D3).
+        /// </summary>
+        public void SetTorchActive(bool isActive)
+        {
+            if (audioSource == null) return;
+
+            if (isActive)
+            {
+                if (!audioSource.isPlaying)
+                {
+                    if (audioSource.clip == null && AudioManager.HasInstance)
+                    {
+                        audioSource.clip = AudioManager.Instance.TorchClip;
+                    }
+                    if (audioSource.clip != null)
+                    {
+                        audioSource.volume = GetTargetVolume();
+                        audioSource.Play();
+                    }
+                }
+            }
+            else
+            {
+                if (audioSource.isPlaying)
+                {
+                    audioSource.Stop();
+                }
             }
         }
 
@@ -64,6 +103,14 @@ namespace InfiniteLabyrinth.Audio
             if (audioSource != null && audioSource.clip != null && !audioSource.isPlaying)
             {
                 audioSource.Play();
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (audioSource != null && audioSource.isPlaying)
+            {
+                audioSource.Stop();
             }
         }
     }

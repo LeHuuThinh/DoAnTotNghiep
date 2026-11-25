@@ -40,6 +40,18 @@ namespace InfiniteLabyrinth.Inventory
     [Tooltip("Tỉ lệ scale mô hình vũ khí khi rơi ra đất")]
     [SerializeField] private float weaponDropScale = 0.6f;
 
+    [Header("=== CHẾ ĐỘ ĐẶT TĨNH NẰM NGANG (VD: KIẾM KHỞI ĐẦU) ===")]
+    [Tooltip("Nếu bật, vật phẩm nằm yên trên mặt đất, không xoay tròn và không nhấp nhô")]
+    [SerializeField] private bool isStaticRestingOnGround = false;
+    [Tooltip("Nếu bật, tắt hoàn toàn đèn hào quang RarityGlow")]
+    [SerializeField] private bool disableRarityGlow = false;
+    [Tooltip("Góc xoay local để vũ khí nằm ngang trên mặt đất")]
+    [SerializeField] private Vector3 restingLocalRotation = new Vector3(90f, 35f, 0f);
+    [Tooltip("Vị trí local đặt sát mặt đất khi nằm ngang")]
+    [SerializeField] private Vector3 restingLocalPosition = new Vector3(0f, 0.04f, 0f);
+
+    public event Action<WorldItemPickup> OnCollected;
+
     [Header("=== TƯƠNG TÁC NHẶT ĐỒ ===")]
     [Tooltip("Bán kính người chơi có thể bấm F để nhặt")]
     [SerializeField] private float pickupRadius = 2.2f;
@@ -210,39 +222,51 @@ namespace InfiniteLabyrinth.Inventory
 
       Color rarityColor = itemData.Rarity.GetRarityColor();
 
-      // Cập nhật màu và kích thước đèn hào quang theo phẩm cấp
+      // Cập nhật màu và kích thước đèn hào quang theo phẩm cấp (tắt nếu ở chế độ đặt tĩnh không hào quang)
       if (rarityLight == null)
       {
         rarityLight = GetComponentInChildren<Light>(true);
       }
-      if (rarityLight == null)
-      {
-        GameObject glowObj = new GameObject("RarityGlow");
-        glowObj.transform.SetParent(transform, false);
-        glowObj.transform.localPosition = new Vector3(0f, 0.2f, 0f);
-        rarityLight = glowObj.AddComponent<Light>();
-        rarityLight.type = LightType.Point;
-        rarityLight.shadows = LightShadows.None;
-      }
 
-      if (rarityLight != null)
+      if (disableRarityGlow)
       {
-        rarityLight.color = rarityColor;
-        rarityLight.range = (itemData.Rarity >= ItemRarity.Epic) ? 1.8f : lightRange;
-        float intensity = lightIntensity;
-        switch (itemData.Rarity)
+        if (rarityLight != null)
         {
-          case ItemRarity.Common: intensity = 1.5f; break;
-          case ItemRarity.Uncommon: intensity = 1.8f; break;
-          case ItemRarity.Rare: intensity = 2.4f; break;
-          case ItemRarity.Epic: intensity = 3.0f; break;
-          case ItemRarity.Legendary: intensity = 3.8f; break;
+          rarityLight.enabled = false;
+          rarityLight.gameObject.SetActive(false);
         }
-        rarityLight.intensity = intensity;
-        rarityLight.enabled = true;
-        if (!rarityLight.gameObject.activeSelf)
+      }
+      else
+      {
+        if (rarityLight == null)
         {
-          rarityLight.gameObject.SetActive(true);
+          GameObject glowObj = new GameObject("RarityGlow");
+          glowObj.transform.SetParent(transform, false);
+          glowObj.transform.localPosition = new Vector3(0f, 0.2f, 0f);
+          rarityLight = glowObj.AddComponent<Light>();
+          rarityLight.type = LightType.Point;
+          rarityLight.shadows = LightShadows.None;
+        }
+
+        if (rarityLight != null)
+        {
+          rarityLight.color = rarityColor;
+          rarityLight.range = (itemData.Rarity >= ItemRarity.Epic) ? 1.8f : lightRange;
+          float intensity = lightIntensity;
+          switch (itemData.Rarity)
+          {
+            case ItemRarity.Common: intensity = 1.5f; break;
+            case ItemRarity.Uncommon: intensity = 1.8f; break;
+            case ItemRarity.Rare: intensity = 2.4f; break;
+            case ItemRarity.Epic: intensity = 3.0f; break;
+            case ItemRarity.Legendary: intensity = 3.8f; break;
+          }
+          rarityLight.intensity = intensity;
+          rarityLight.enabled = true;
+          if (!rarityLight.gameObject.activeSelf)
+          {
+            rarityLight.gameObject.SetActive(true);
+          }
         }
       }
 
@@ -278,9 +302,8 @@ namespace InfiniteLabyrinth.Inventory
         {
           GameObject weaponObj = Instantiate(itemData.WeaponVisualPrefab, visualTransform);
           weaponObj.name = "SpawnedWeaponVisual";
-          weaponObj.transform.localPosition = new Vector3(0f, 0.05f, 0f);
-          // Xoay kiếm cắm nghiêng 40 độ tạo tư thế kiếm cắm đất xoay tròn
-          weaponObj.transform.localRotation = Quaternion.Euler(0f, 0f, -40f);
+          weaponObj.transform.localPosition = isStaticRestingOnGround ? restingLocalPosition : new Vector3(0f, 0.05f, 0f);
+          weaponObj.transform.localRotation = isStaticRestingOnGround ? Quaternion.Euler(restingLocalRotation) : Quaternion.Euler(0f, 0f, -40f);
           weaponObj.transform.localScale = Vector3.one * weaponDropScale;
 
           // Vô hiệu hóa Collider và Script trên vũ khí để không gây cản trở
@@ -296,6 +319,8 @@ namespace InfiniteLabyrinth.Inventory
         else
         {
           existingWeapon.gameObject.SetActive(true);
+          existingWeapon.localPosition = isStaticRestingOnGround ? restingLocalPosition : new Vector3(0f, 0.05f, 0f);
+          existingWeapon.localRotation = isStaticRestingOnGround ? Quaternion.Euler(restingLocalRotation) : Quaternion.Euler(0f, 0f, -40f);
           existingWeapon.localScale = Vector3.one * weaponDropScale;
         }
       }
@@ -385,8 +410,8 @@ namespace InfiniteLabyrinth.Inventory
       // Không cho phép tương tác nhặt đồ khi chưa tiếp đất xong
       if (!isLanded) return;
 
-      // 1. Hiệu ứng xoay tròn và nhấp nhô lơ lửng khi đã tiếp đất
-      if (visualTransform != null && isLanded && !isBeingMagnetized)
+      // 1. Hiệu ứng xoay tròn và nhấp nhô lơ lửng khi đã tiếp đất (tắt nếu là vật phẩm nằm yên trên đất)
+      if (!isStaticRestingOnGround && visualTransform != null && isLanded && !isBeingMagnetized)
       {
         visualTransform.Rotate(Vector3.up, rotationSpeed * Time.deltaTime, Space.World);
 
@@ -452,6 +477,7 @@ namespace InfiniteLabyrinth.Inventory
 
           if (remainder <= 0)
           {
+            OnCollected?.Invoke(this);
             activePickups.Remove(this);
             if (isPlayerInRange)
             {

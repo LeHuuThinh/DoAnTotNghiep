@@ -215,6 +215,10 @@ public class AudioManager : MonoBehaviour
     [Range(0f, 2f)] [SerializeField] private float volUIInteract2 = 0.85f;
     [Tooltip("Click nút Menu, PauseMenu, chuyển Tab, đóng giao diện (UIInteract 3)")]
     [Range(0f, 2f)] [SerializeField] private float volUIInteract3 = 0.85f;
+    [Tooltip("Âm thanh khi nhận nhiệm vụ mới")]
+    [Range(0f, 2f)] [SerializeField] private float volUIQuestReceived = 0.9f;
+    [Tooltip("Âm thanh khi hoàn thành / trả nhiệm vụ")]
+    [Range(0f, 2f)] [SerializeField] private float volUIQuestCompleted = 0.95f;
 
     [Header("=== DANH SÁCH NHẠC NỀN (BGM TRACKS) ===")]
     [Tooltip("Nhạc nền Làng Haven & MainMenu")]
@@ -355,6 +359,10 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip uiInteract2Clip;
     [Tooltip("Âm thanh click nút Menu, chuyển Tab, đóng giao diện (UIInteract 3)")]
     [SerializeField] private AudioClip uiInteract3Clip;
+    [Tooltip("Âm thanh khi nhận nhiệm vụ mới (QuestReceived)")]
+    [SerializeField] private AudioClip questReceivedClip;
+    [Tooltip("Âm thanh khi hoàn thành / trả nhiệm vụ (QuestCompletedSFX)")]
+    [SerializeField] private AudioClip questCompletedClip;
 
     // AudioSources phục vụ BGM
     private AudioSource exploreSource;
@@ -475,6 +483,8 @@ public class AudioManager : MonoBehaviour
     public float VolUIInteract => volUIInteract;
     public float VolUIInteract2 => volUIInteract2;
     public float VolUIInteract3 => volUIInteract3;
+    public float VolUIQuestReceived => volUIQuestReceived;
+    public float VolUIQuestCompleted => volUIQuestCompleted;
 
     /// <summary>
     /// Khôi phục toàn bộ Ma trận cân bằng âm lượng (38 thanh trượt) về giá trị chuẩn mặc định.
@@ -544,6 +554,8 @@ public class AudioManager : MonoBehaviour
         volUIInteract = 0.85f;
         volUIInteract2 = 0.85f;
         volUIInteract3 = 0.85f;
+        volUIQuestReceived = 0.9f;
+        volUIQuestCompleted = 0.95f;
     }
 
     /// <summary>
@@ -621,6 +633,8 @@ public class AudioManager : MonoBehaviour
         volUIInteract = other.volUIInteract;
         volUIInteract2 = other.volUIInteract2;
         volUIInteract3 = other.volUIInteract3;
+        volUIQuestReceived = other.volUIQuestReceived;
+        volUIQuestCompleted = other.volUIQuestCompleted;
     }
 
     /// <summary>
@@ -1931,6 +1945,8 @@ public class AudioManager : MonoBehaviour
     public void PlayUIInteract1() => PlayUIInteract();
     public void PlayUIInteract2() => Play2D(uiInteract2Clip != null ? uiInteract2Clip : uiInteractClip, volume: volUIInteract2, category: AudioCategory.UI);
     public void PlayUIInteract3() => Play2D(uiInteract3Clip != null ? uiInteract3Clip : uiInteractClip, volume: volUIInteract3, category: AudioCategory.UI);
+    public void PlayUIQuestReceived() => Play2D(questReceivedClip != null ? questReceivedClip : uiInteract2Clip, volume: volUIQuestReceived, category: AudioCategory.UI);
+    public void PlayUIQuestCompleted() => Play2D(questCompletedClip != null ? questCompletedClip : uiInteract2Clip, volume: volUIQuestCompleted, category: AudioCategory.UI);
 
     // =========================================================================
     // TIỆN ÍCH CORE PHÁT 2D VÀ 3D (GENERIC AUDIO CORE)

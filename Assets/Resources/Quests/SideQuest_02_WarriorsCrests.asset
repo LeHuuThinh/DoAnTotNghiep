@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_02_WarriorsCrests
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_02_warriors_crests
+  questName: Proof of Valor
+  description: Collect 4 Warrior Crests dropped by fallen Skeleton Warriors and deliver
+    them to Captain Rowan.
+  questGiverName: Captain Rowan
+  isMainQuest: 0
+  objectiveType: 1
+  targetEnemyType: 1
+  targetItem: {fileID: 11400000, guid: ca88d807d8a52ec40be7bcaefac4f132, type: 2}
+  consumeItemOnTurnIn: 1
+  targetLocationId: 
+  targetAmount: 4
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 1
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 11400000, guid: 89c0270a976dae544aa1cbf086e9af83, type: 2}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 220
+  expReward: 100
+  itemRewards:
+  - item: {fileID: 11400000, guid: 596a197d90005564ab7e6937e9777465, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: c2196b2fd7a948d4865f247cf19ef29e, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - You handled the frontline well, yet stronger knights still roam the ruins.
+  - Bring me 4 Warrior Crests from their fallen commanders so we can chart their
+    legions.
+  inProgressDialogueLines:
+  - I need 4 Warrior Crests. Skeleton Warriors carry them deep inside the Labyrinth.
+  completedDialogueLines:
+  - Four crests intact! You fight like a true knight of Haven. Wear this iron cuirass
+    with pride.
+  turnedInDialogueLines:
+  - "Return around Day 3\u2014rumor says gilded Elite monsters have begun stirring
+    on Floor 2."

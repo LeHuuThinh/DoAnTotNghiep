@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_10_BoneCollection
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_10_bone_collection
+  questName: Relics of the Fallen
+  description: Collect 6 Bone Fragments from Skeletons and bring them to Scholar
+    Vael.
+  questGiverName: Scholar Vael
+  isMainQuest: 0
+  objectiveType: 1
+  targetEnemyType: 0
+  targetItem: {fileID: 11400000, guid: b09c634f9d2eec04692a983380c66236, type: 2}
+  consumeItemOnTurnIn: 1
+  targetLocationId: 
+  targetAmount: 6
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 1
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 100
+  expReward: 55
+  itemRewards:
+  - item: {fileID: 11400000, guid: 2ec3dab76ad431e419c18c263e89288d, type: 2}
+    quantity: 2
+  - item: {fileID: 11400000, guid: 0c26feaaa5a94da78eb6c0b1ade673b3, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - Greetings, traveler! I am cataloging what curse binds the skeletons of the Labyrinth.
+  - Could you bring me 6 Bone Fragments? Any skeleton you defeat should leave some
+    behind.
+  inProgressDialogueLines:
+  - "I just need 6 Bone Fragments for my runes. No rush\u2014stay alive down there."
+  completedDialogueLines:
+  - Splendid! Look at the faint scorch marks on these bones... Here is a Quartz Pendant
+    for your trouble.
+  turnedInDialogueLines:
+  - Visit me again around Day 3 when you've gathered rarer Monster Gems!

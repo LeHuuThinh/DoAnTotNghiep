@@ -18,7 +18,7 @@
 | **Giai đoạn 5** | Giao Diện Hoàn Chỉnh & Âm Thanh (UI & Polish) | 5 / 5 | ✅ Hoàn thành | **100%** | **Xong Menu POL-01 (MainMenu/Pause/Settings)**, Âm thanh POL-02, Bản đồ POL-03/04, Idle Weapon POL-05 |
 | **Giai đoạn 6** | Công Cụ Kiểm Thử & Quản Trị (Admin Debug) | 5 / 5 | ✅ Hoàn thành | **100%** | Admin Console (phím `~`), Master Dashboard (Ctrl+Alt+D), Teleport, God Mode, Cheats RPG |
 | **Giai đoạn 7** | Tối Ưu Hệ Thống Inventory, UI & Vòng Đời Ứng Dụng | 6 / 6 | ✅ Hoàn thành | **100%** | UsableSlot, Drag & Drop, Punch scale, Scene Cleanup, Healing VFX |
-| **Giai đoạn 8** | Xuất Bản Nền Tảng Android & Tối Ưu Di Động | 3 / 4 | 🟡 **ĐANG THỰC HIỆN** | **75%** | **✅ Xong AND-01 Touch Controls, AND-02 Mobile UI, AND-03 PlayerSettings; Kế tiếp: AND-04 Build APK** |
+| **Giai đoạn 8** | Xuất Bản Nền Tảng Android & Tối Ưu Di Động | 4 / 4 | ✅ **Hoàn thành** | **100%** | **Xong Touch Controls, Mobile UI, PlayerSettings & Hiệu chỉnh thực tế trên điện thoại** |
 | **Giai đoạn 9** | Hệ Thống Chơi Chung 4 Người (Co-op Multiplayer) | 0 / 5 | ⚪ **Kế hoạch tiếp theo** | **0%** | **Mô hình 1 Host 3 Clients (P2P), Đồng bộ Seed PCG, Quái & Boss AI, Revive** |
 
 > **🔥 TRỌNG TÂM HIỆN TẠI (CURRENT FOCUS):**  
@@ -108,7 +108,7 @@
 
 ## 🚩 GIAI ĐOẠN 5: Giao Diện Hoàn Chỉnh & Âm Thanh (UI & Polish)
 
-- [x] **POL-01: Hệ Thống Menu Hoàn Chỉnh (MainMenu, Settings & PauseMenu)** - Hoàn thiện UI khởi động, cài đặt đồ họa/âm lượng, PauseMenu phím Esc và điều hướng Scene.
+- [x] **POL-01: Hệ Thống Menu Hoàn Chỉnh (MainMenu, Settings & PauseMenu)** - Hoàn thiện UI khởi động, cài đặt đồ họa chuẩn URP (RenderScale 0.75-1.0, ShadowDistance & Camera Shadows, Post-Processing FXAA/SMAA), âm lượng, PauseMenu phím Esc và điều hướng Scene.
 - [x] **POL-02: Hệ Thống Âm Thanh Toàn Diện (SFX & Dynamic BGM System)** - `AudioManager.cs` 3 kênh BGM, Shuffle & Silence Gap 5-10s, SFX pools 2D/3D cho Player, Quái, Môi trường, UI.
 - [x] **POL-03: Bản Đồ Hầm Ngục Toàn Màn Hình & Sương Mù (`DungeonMapManager.cs` - Phím M)** - Vẽ hình học BSP 9-slice, Fog of War 3 trạng thái, icon Boss/Key/Treasure, Zoom/Pan mượt.
 - [x] **POL-04: Bản Đồ Toàn Cảnh Làng Haven (`VillageMapManager.cs` - Phím M)** - Nền trực giao 2624x1632, 5 địa danh cố định (Chuông, Shop, Lò rèn, Cổng), theo dõi vị trí Player live.
@@ -157,10 +157,12 @@
   - [x] Thiết lập Scripting Backend `IL2CPP`, Target Architecture `ARM64`.
   - [x] Cố định hướng màn hình ngang: Khóa dọc (Portrait), bật tự xoay ngang (`LandscapeLeft` & `LandscapeRight`).
   - [x] Áp dụng cấu hình chất lượng đồ họa: Gán `Mobile_RPAsset` (RenderScale 0.8, 1 shadow cascade) cho nền tảng Android.
-- [ ] **AND-04: Chuyển Nền Tảng, Xuất Bản File APK & Kiểm Thử Thiết Bị Thật** *(KẾ HOẠCH TIẾP THEO)*
-  - [ ] Chuyển Build Target của Editor sang Android (`manage_build`).
-  - [ ] Thực hiện quá trình build gói cài đặt `.apk` độc lập qua Unity Build Pipeline.
-  - [ ] Cài đặt file APK lên điện thoại Android thật và kiểm thử cảm giác điều khiển thực tế.
+- [x] **AND-04: Xuất Bản File APK & Hiệu Chỉnh Trải Nghiệm Thiết Bị Thật**
+  - [x] **Sửa lỗi Joystick trôi mất visual:** Đồng bộ anchor của `FloatingJoystick` về tâm (0.5, 0.5) của `TouchZoneLeft`, triệt tiêu sai lệch tọa độ khiến joystick bị đẩy bay ra ngoài màn hình khi chạm vào.
+  - [x] **Khóa cứng tỷ lệ 16:9 trên màn hình siêu dài (20:9 / 2400x1080):** Thiết lập `androidMaxAspectRatio: 1.777778`, tự động tính toán Viewport Rect Pillarbox đối xứng 2 bên trên `ThirdPersonCamera.cs` và chuyển CanvasScaler sang Match Height = 1.0 chống bẹp giao diện.
+  - [x] **Khắc phục nút Bản Đồ (Map):** Cập nhật `MobileTopToggles.cs` nhận diện Scene mở đúng `VillageMapManager` tại Làng và `DungeonMapManager` tại Hầm ngục; Bổ sung cảm ứng vuốt Pan 1 ngón và chụm 2 ngón tay Pinch-Zoom bản đồ.
+  - [x] **Cơ chế Sprint Lock thông minh:** Giữ nút Dodge > 0.25s để vào Chạy Nhanh, khi thả ngón tay vẫn tiếp tục duy trì Sprint mượt mà miễn là còn đẩy Joystick (`PlayerController.cs`).
+  - [x] **Đại tu toàn diện tương tác cảm ứng (UI Interact):** Nâng `InteractionListUI` lên SortingOrder = 20 với GraphicRaycaster độc lập đè lên `TouchZoneRight_Camera`; Bật `blocksRaycasts = true` trên `InteractPromptUI` và `PickupPromptUI`; Tách biệt rành mạch Tap (Nhặt đồ / Nói chuyện NPC) và Hold (Cổng dịch chuyển 2.0s).
 
 ---
 

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using InfiniteLabyrinth.Player;
 
@@ -13,36 +14,43 @@ namespace InfiniteLabyrinth.UI
   {
     public int TargetIndex { get; set; }
 
+    private void Awake()
+    {
+      // Đảm bảo slot có Graphic bắt raycast chạm ngón tay
+      var graphic = GetComponent<Graphic>();
+      if (graphic == null)
+      {
+        var img = gameObject.AddComponent<Image>();
+        img.color = Color.clear;
+        img.raycastTarget = true;
+      }
+      else
+      {
+        graphic.raycastTarget = true;
+      }
+    }
+
     public void OnPointerClick(PointerEventData eventData)
     {
-      if (eventData.button == PointerEventData.InputButton.Left)
+      if (PlayerInteraction.Instance != null)
       {
-        if (PlayerInteraction.Instance != null)
-        {
-          PlayerInteraction.Instance.InteractWithTargetIndex(TargetIndex);
-        }
+        PlayerInteraction.Instance.InteractWithTargetIndex(TargetIndex);
       }
     }
 
     public void OnPointerDown(PointerEventData eventData)
     {
-      if (eventData.button == PointerEventData.InputButton.Left)
+      if (PlayerInteraction.Instance != null)
       {
-        if (PlayerInteraction.Instance != null)
-        {
-          PlayerInteraction.Instance.OnMobileHoldStart(TargetIndex);
-        }
+        PlayerInteraction.Instance.OnMobileHoldStart(TargetIndex);
       }
     }
 
     public void OnPointerUp(PointerEventData eventData)
     {
-      if (eventData.button == PointerEventData.InputButton.Left)
+      if (PlayerInteraction.Instance != null)
       {
-        if (PlayerInteraction.Instance != null)
-        {
-          PlayerInteraction.Instance.OnMobileHoldEnd(TargetIndex);
-        }
+        PlayerInteraction.Instance.OnMobileHoldEnd(TargetIndex);
       }
     }
   }

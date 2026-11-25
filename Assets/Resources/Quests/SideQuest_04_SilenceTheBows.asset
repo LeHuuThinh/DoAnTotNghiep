@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_04_SilenceTheBows
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_04_silence_the_bows
+  questName: Silence the Skeleton Archers
+  description: Skeleton Rogues ambush adventurers from dark corridors. Defeat 5 Skeleton
+    Rogues.
+  questGiverName: Ranger Lyra
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 3
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 5
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 1
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 140
+  expReward: 70
+  itemRewards:
+  - item: {fileID: 11400000, guid: 228e6ea92fe786946a05a3e4d94ab8d7, type: 2}
+    quantity: 2
+  - item: {fileID: 11400000, guid: a65d75703f61fa44f9cfc60bb76f8f88, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - "Watch the shadows up on the balconies\u2014Skeleton Rogues love to kite from
+    afar."
+  - Eliminate 5 Skeleton Rogues so our scouts can move safely.
+  inProgressDialogueLines:
+  - Close the distance with a roll when Skeleton Rogues pull back. 5 of them should
+    clear the lane.
+  completedDialogueLines:
+  - Sharp reflexes! Here is some light explorer gear and stamina elixirs for the
+    road.
+  turnedInDialogueLines:
+  - "Come back tomorrow\u2014I want to inspect the arrowheads they have been firing."

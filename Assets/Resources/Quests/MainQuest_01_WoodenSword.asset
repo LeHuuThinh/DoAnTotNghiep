@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: MainQuest_01_WoodenSword
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: main_01_wooden_sword
+  questName: A Warrior's First Blade
+  description: Pick up the Wooden Sword on the ground ahead [F] and equip it in your
+    Inventory [Tab].
+  questGiverName: Main Story
+  isMainQuest: 1
+  objectiveType: 4
+  targetEnemyType: 0
+  targetItem: {fileID: 11400000, guid: 8448360df3f399940bd0799e9232720b, type: 2}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 1
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 1
+  nextAutoQuest: {fileID: 11400000, guid: cf275010f51275149af092f5113c7b03, type: 2}
+  isEndlessFloorQuest: 0
+  goldReward: 25
+  expReward: 20
+  itemRewards: []
+  offerDialogueLines: []
+  inProgressDialogueLines: []
+  completedDialogueLines: []
+  turnedInDialogueLines: []

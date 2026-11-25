@@ -59,6 +59,10 @@ public class DungeonEnemyOptimizer : MonoBehaviour
   private void Start()
   {
     FindPlayer();
+    if (InfiniteLabyrinth.UI.SettingsManager.HasInstance)
+    {
+      ApplyQualitySettings(InfiniteLabyrinth.UI.SettingsManager.Instance.CurrentData.qualityLevel);
+    }
   }
 
   private void Update()
@@ -139,7 +143,55 @@ public class DungeonEnemyOptimizer : MonoBehaviour
     {
       managedEnemies.Add(enemy);
       totalManagedEnemies = managedEnemies.Count;
+
+      // Đưa quái vào trạng thái ngủ đông ngay lập tức nếu spawn ngoài tầm hoạt động
+      if (playerTransform != null)
+      {
+        Vector3 enemyPos = enemy.transform.position;
+        float dX = playerTransform.position.x - enemyPos.x;
+        float dZ = playerTransform.position.z - enemyPos.z;
+        float sqrDist = dX * dX + dZ * dZ;
+        enemy.SetHibernation(sqrDist > (wakeDistance * wakeDistance));
+      }
     }
+  }
+
+  /// <summary>
+  /// Áp dụng cấu hình tầm hoạt động của quái vật theo mức đồ họa (Quality Level: 0 - Low, 1 - Medium, 2 - High, 3 - Ultra).
+  /// Thu hẹp bán kính hoạt động của quái giúp tiết kiệm đáng kể CPU / NavMesh / Animator trên di động và máy yếu (OPT-D1).
+  /// </summary>
+  public void ApplyQualitySettings(int qualityLevel)
+  {
+    int q = Mathf.Clamp(qualityLevel, 0, 3);
+    switch (q)
+    {
+      case 0: // Low (Thiết bị yếu / Mobile): Tầm thức 20m, đệm 5m (giảm 70% số quái thức cùng lúc)
+        wakeDistance = 20f;
+        cullingBufferDistance = 5f;
+        checkInterval = 0.15f;
+        timeSliceBatches = 4;
+        break;
+      case 1: // Medium
+        wakeDistance = 28f;
+        cullingBufferDistance = 6f;
+        checkInterval = 0.12f;
+        timeSliceBatches = 4;
+        break;
+      case 2: // High
+        wakeDistance = 36f;
+        cullingBufferDistance = 7f;
+        checkInterval = 0.12f;
+        timeSliceBatches = 4;
+        break;
+      case 3: // Ultra
+        wakeDistance = 40f;
+        cullingBufferDistance = 8f;
+        checkInterval = 0.10f;
+        timeSliceBatches = 4;
+        break;
+    }
+
+    UpdateAllEnemiesImmediate();
   }
 
   /// <summary>

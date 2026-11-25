@@ -31,6 +31,9 @@ namespace InfiniteLabyrinth.UI
     [Tooltip("Phím nóng bật/tắt bản đồ")]
     public KeyCode toggleKey = KeyCode.M;
 
+    [Tooltip("Nút đóng bản đồ (BtnCloseMap)")]
+    [SerializeField] private Button btnCloseMap;
+
     [Tooltip("Khóa di chuyển nhân vật khi mở bản đồ? (Mặc định: false - vừa chạy vừa xem map như ARPG)")]
     public bool freezePlayerWhenOpen = false;
 
@@ -79,6 +82,7 @@ namespace InfiniteLabyrinth.UI
     public bool showLandmarkLabels = false;
 
     // --- CÁC THÀNH PHẦN NỘI BỘ ---
+    private Canvas mapCanvas;
     private CanvasGroup canvasGroup;
     private Image backgroundImage;
     private RectTransform mapViewport;
@@ -107,20 +111,21 @@ namespace InfiniteLabyrinth.UI
       public Vector2 residual; // Sai số so với ma trận Affine nền
     }
 
-    // Hệ số Affine nền: u = a*x + b*z + c, v = d*x + e*z + f
-    private const float AFFINE_A = 4.1503f;
-    private const float AFFINE_B = -6.3074f;
-    private const float AFFINE_C = 454.2664f;
-    private const float AFFINE_D = 11.2052f;
-    private const float AFFINE_E = 1.7694f;
-    private const float AFFINE_F = -2346.5724f;
+    // Hệ số Affine toàn cục chuẩn hóa trên toàn ảnh VillageMap.png (2624x1632):
+    // u = a*x + b*z + c, v = d*x + e*z + f (tỉ lệ đồng nhất ~10.95 px/m, không méo góc)
+    private const float AFFINE_A = 2.2756f;
+    private const float AFFINE_B = -10.8148f;
+    private const float AFFINE_C = 1394.1486f;
+    private const float AFFINE_D = 10.7293f;
+    private const float AFFINE_E = 1.6368f;
+    private const float AFFINE_F = -2215.6608f;
 
     private static readonly LandmarkAnchor[] LandmarkAnchors = new LandmarkAnchor[]
     {
       new LandmarkAnchor { name = "Bell",       worldPos = new Vector2(186.89f, 127.47f), uiPos = new Vector2(427.0f, -2.0f) },
-      new LandmarkAnchor { name = "Equip",      worldPos = new Vector2(183.30f, 114.10f), uiPos = new Vector2(488.0f, -107.0f) },
-      new LandmarkAnchor { name = "Supplies",   worldPos = new Vector2(149.71f, 144.10f), uiPos = new Vector2(174.0f, -408.0f) },
-      new LandmarkAnchor { name = "Blacksmith", worldPos = new Vector2(210.05f, 119.76f), uiPos = new Vector2(559.0f, 184.0f) },
+      new LandmarkAnchor { name = "Equip",      worldPos = new Vector2(180.37f, 120.37f), uiPos = new Vector2(488.0f, -107.0f) },
+      new LandmarkAnchor { name = "Supplies",   worldPos = new Vector2(147.08f, 144.86f), uiPos = new Vector2(174.0f, -408.0f) },
+      new LandmarkAnchor { name = "Blacksmith", worldPos = new Vector2(204.99f, 118.94f), uiPos = new Vector2(559.0f, 184.0f) },
       new LandmarkAnchor { name = "Portal",     worldPos = new Vector2(235.17f, 98.45f),  uiPos = new Vector2(820.0f, 483.0f) }
     };
 
@@ -132,8 +137,15 @@ namespace InfiniteLabyrinth.UI
     {
       Instance = this;
 
-      // Đảm bảo Map UI luôn nằm dưới các menu khác (Inventory, HUD, Dialogue)
-      transform.SetAsFirstSibling();
+      // Cấu hình Canvas riêng cho Map để nổi lên trên MobileControlsCanvas (order 5) và nhận cảm ứng chuẩn xác
+      mapCanvas = GetComponent<Canvas>();
+      if (mapCanvas == null) mapCanvas = gameObject.AddComponent<Canvas>();
+      mapCanvas.overrideSorting = true;
+      mapCanvas.sortingOrder = 25;
+
+      var raycaster = GetComponent<GraphicRaycaster>();
+      if (raycaster == null) gameObject.AddComponent<GraphicRaycaster>();
+      mapCanvas.enabled = false;
 
       canvasGroup = GetComponent<CanvasGroup>();
       if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
@@ -146,14 +158,35 @@ namespace InfiniteLabyrinth.UI
 
       InitAnchorResiduals();
       AutoLoadSpritesIfMissing();
+      SetupCloseButton();
     }
 
     private void Start()
     {
+      SetupCloseButton();
       FindPlayer();
       BuildMapHierarchy();
       ApplyLandmarkSettings();
       CloseMap();
+    }
+
+    public void SetupCloseButton()
+    {
+      if (btnCloseMap == null)
+      {
+        var btnTr = transform.Find("BtnCloseMap");
+        if (btnTr != null) btnCloseMap = btnTr.GetComponent<Button>();
+      }
+      if (btnCloseMap == null)
+      {
+        btnCloseMap = GetComponentInChildren<Button>(true);
+      }
+      if (btnCloseMap != null)
+      {
+        btnCloseMap.transform.SetAsLastSibling();
+        btnCloseMap.onClick.RemoveListener(CloseMap);
+        btnCloseMap.onClick.AddListener(CloseMap);
+      }
     }
 
     private void Update()
@@ -256,8 +289,10 @@ namespace InfiniteLabyrinth.UI
       isMapOpen = true;
       AudioManager.Instance?.PlayUIInteract();
 
-      // Đưa map xuống đáy Canvas để nằm dưới các UI khác
-      transform.SetAsFirstSibling();
+      // Đưa map lên trên cùng và kích hoạt Canvas riêng
+      transform.SetAsLastSibling();
+      if (btnCloseMap != null) btnCloseMap.transform.SetAsLastSibling();
+      if (mapCanvas != null) mapCanvas.enabled = true;
 
       if (canvasGroup != null)
       {
@@ -266,12 +301,9 @@ namespace InfiniteLabyrinth.UI
         canvasGroup.blocksRaycasts = true;
       }
 
-      // Khóa di chuyển nhân vật nếu được bật
-      if (freezePlayerWhenOpen)
-      {
-        FindPlayer();
-        if (cachedPlayerController != null) cachedPlayerController.LockMovement();
-      }
+      // Khóa di chuyển nhân vật khi mở bản đồ
+      FindPlayer();
+      if (cachedPlayerController != null) cachedPlayerController.LockMovement();
 
       // Mở khóa chuột để kéo và zoom bản đồ
       if (unlockCursorWhenOpen)
@@ -299,6 +331,8 @@ namespace InfiniteLabyrinth.UI
     {
       isMapOpen = false;
 
+      if (mapCanvas != null) mapCanvas.enabled = false;
+
       if (canvasGroup != null)
       {
         canvasGroup.alpha = 0f;
@@ -307,11 +341,8 @@ namespace InfiniteLabyrinth.UI
       }
 
       // Mở lại di chuyển nhân vật
-      if (freezePlayerWhenOpen)
-      {
-        FindPlayer();
-        if (cachedPlayerController != null) cachedPlayerController.UnlockMovement();
-      }
+      FindPlayer();
+      if (cachedPlayerController != null) cachedPlayerController.UnlockMovement();
 
       // Khóa lại con trỏ chuột nếu túi đồ không mở
       if (unlockCursorWhenOpen)
@@ -338,6 +369,8 @@ namespace InfiniteLabyrinth.UI
       float baseU = AFFINE_A * wx + AFFINE_B * wz + AFFINE_C;
       float baseV = AFFINE_D * wx + AFFINE_E * wz + AFFINE_F;
 
+      // Hiệu chỉnh cục bộ theo Gaussian RBF (chỉ làm mượt quanh 5 địa danh trong bán kính ~8m,
+      // không gây lệch/méo khi người chơi đứng ở cuối làng hoặc khu vực xa trung tâm)
       float totalWeight = 0f;
       float corrU = 0f;
       float corrV = 0f;
@@ -354,16 +387,20 @@ namespace InfiniteLabyrinth.UI
           return LandmarkAnchors[i].uiPos;
         }
 
-        float weight = 1f / (distSq + 4.0f); // Bán kính làm mượt 2m
-        totalWeight += weight;
-        corrU += weight * LandmarkAnchors[i].residual.x;
-        corrV += weight * LandmarkAnchors[i].residual.y;
+        float weight = Mathf.Exp(-distSq / 64.0f);
+        if (weight > 0.001f)
+        {
+          totalWeight += weight;
+          corrU += weight * LandmarkAnchors[i].residual.x;
+          corrV += weight * LandmarkAnchors[i].residual.y;
+        }
       }
 
-      if (totalWeight > 0.0001f)
+      if (totalWeight > 0.001f)
       {
-        baseU += corrU / totalWeight;
-        baseV += corrV / totalWeight;
+        float denom = Mathf.Max(1f, totalWeight);
+        baseU += corrU / denom;
+        baseV += corrV / denom;
       }
 
       return new Vector2(baseU, baseV);
@@ -473,60 +510,175 @@ namespace InfiniteLabyrinth.UI
     }
 
     /// <summary>
-    /// Điều khiển Pan (kéo chuột trái) và Zoom (lăn chuột) kèm Clamping chống lộ nền
+    /// Điều khiển Pan (kéo chuột trái / ngón tay) và Zoom (lăn chuột / 2 ngón tay) kèm Clamping chống lộ nền
     /// </summary>
     private void HandlePanAndZoom()
     {
       if (mapContent == null) return;
 
-      Vector2 mousePos = Vector2.zero;
-      bool mouseLeftDown = false;
-      bool mouseLeftHeld = false;
-      bool mouseLeftUp = false;
-      float scrollDelta = 0f;
+      Vector2 panDelta = Vector2.zero;
+      float zoomDelta = 0f;
+      bool handledByTouch = false;
 
 #if ENABLE_INPUT_SYSTEM
-      if (Mouse.current != null)
+      if (Touchscreen.current != null)
       {
-        mousePos = Mouse.current.position.ReadValue();
-        mouseLeftDown = Mouse.current.leftButton.wasPressedThisFrame;
-        mouseLeftHeld = Mouse.current.leftButton.isPressed;
-        mouseLeftUp = Mouse.current.leftButton.wasReleasedThisFrame;
-        scrollDelta = Mouse.current.scroll.ReadValue().y;
+        var touches = Touchscreen.current.touches;
+        int activeTouchCount = 0;
+        UnityEngine.InputSystem.Controls.TouchControl touch0 = null;
+        UnityEngine.InputSystem.Controls.TouchControl touch1 = null;
+
+        for (int i = 0; i < touches.Count; i++)
+        {
+          if (touches[i].press.isPressed)
+          {
+            if (activeTouchCount == 0) touch0 = touches[i];
+            else if (activeTouchCount == 1) touch1 = touches[i];
+            activeTouchCount++;
+          }
+        }
+
+        if (activeTouchCount == 1 && touch0 != null)
+        {
+          handledByTouch = true;
+          var phase = touch0.phase.ReadValue();
+          Vector2 pos = touch0.position.ReadValue();
+
+          if (phase == UnityEngine.InputSystem.TouchPhase.Began)
+          {
+            isDragging = true;
+            lastMousePosition = pos;
+          }
+          else if (phase == UnityEngine.InputSystem.TouchPhase.Moved && isDragging)
+          {
+            panDelta = pos - lastMousePosition;
+            lastMousePosition = pos;
+          }
+          else if (phase == UnityEngine.InputSystem.TouchPhase.Ended || phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+          {
+            isDragging = false;
+          }
+        }
+        else if (activeTouchCount >= 2 && touch0 != null && touch1 != null)
+        {
+          handledByTouch = true;
+          isDragging = false;
+          Vector2 pos0 = touch0.position.ReadValue();
+          Vector2 pos1 = touch1.position.ReadValue();
+          Vector2 delta0 = touch0.delta.ReadValue();
+          Vector2 delta1 = touch1.delta.ReadValue();
+
+          float prevDist = ((pos0 - delta0) - (pos1 - delta1)).magnitude;
+          float curDist = (pos0 - pos1).magnitude;
+          float diff = curDist - prevDist;
+          if (Mathf.Abs(diff) > 0.5f)
+          {
+            zoomDelta = diff * 0.005f;
+          }
+        }
       }
+#endif
+
+      // Fallback: Legacy Input.touches (nếu New Input System chưa nhận)
+      if (!handledByTouch && Input.touchSupported && Input.touchCount > 0)
+      {
+        handledByTouch = true;
+        if (Input.touchCount == 1)
+        {
+          UnityEngine.Touch t = Input.GetTouch(0);
+          if (t.phase == UnityEngine.TouchPhase.Began)
+          {
+            isDragging = true;
+            lastMousePosition = t.position;
+          }
+          else if (t.phase == UnityEngine.TouchPhase.Moved && isDragging)
+          {
+            panDelta = t.position - lastMousePosition;
+            lastMousePosition = t.position;
+          }
+          else if (t.phase == UnityEngine.TouchPhase.Ended || t.phase == UnityEngine.TouchPhase.Canceled)
+          {
+            isDragging = false;
+          }
+        }
+        else if (Input.touchCount >= 2)
+        {
+          isDragging = false;
+          UnityEngine.Touch t0 = Input.GetTouch(0);
+          UnityEngine.Touch t1 = Input.GetTouch(1);
+          float prevDist = ((t0.position - t0.deltaPosition) - (t1.position - t1.deltaPosition)).magnitude;
+          float curDist = (t0.position - t1.position).magnitude;
+          float diff = curDist - prevDist;
+          if (Mathf.Abs(diff) > 0.5f)
+          {
+            zoomDelta = diff * 0.005f;
+          }
+        }
+      }
+
+      // Xử lý chuột (Chuột trái kéo pan, con lăn zoom)
+      if (!handledByTouch)
+      {
+        Vector2 mousePos = Vector2.zero;
+        bool mouseLeftDown = false;
+        bool mouseLeftHeld = false;
+        bool mouseLeftUp = false;
+        float scrollDelta = 0f;
+
+#if ENABLE_INPUT_SYSTEM
+        if (Mouse.current != null)
+        {
+          mousePos = Mouse.current.position.ReadValue();
+          mouseLeftDown = Mouse.current.leftButton.wasPressedThisFrame;
+          mouseLeftHeld = Mouse.current.leftButton.isPressed;
+          mouseLeftUp = Mouse.current.leftButton.wasReleasedThisFrame;
+          scrollDelta = Mouse.current.scroll.ReadValue().y;
+        }
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
-      mousePos = Input.mousePosition;
-      if (Input.GetMouseButtonDown(0)) mouseLeftDown = true;
-      if (Input.GetMouseButton(0)) mouseLeftHeld = true;
-      if (Input.GetMouseButtonUp(0)) mouseLeftUp = true;
-      scrollDelta = Input.mouseScrollDelta.y;
+        if (Mouse.current == null)
+        {
+          mousePos = Input.mousePosition;
+          if (Input.GetMouseButtonDown(0)) mouseLeftDown = true;
+          if (Input.GetMouseButton(0)) mouseLeftHeld = true;
+          if (Input.GetMouseButtonUp(0)) mouseLeftUp = true;
+          scrollDelta = Input.mouseScrollDelta.y;
+        }
 #endif
 
-      // 1. Xử lý Pan (Kéo chuột trái)
-      if (mouseLeftDown)
-      {
-        isDragging = true;
-        lastMousePosition = mousePos;
-      }
-      else if (mouseLeftUp)
-      {
-        isDragging = false;
+        if (mouseLeftDown)
+        {
+          isDragging = true;
+          lastMousePosition = mousePos;
+        }
+        else if (mouseLeftUp)
+        {
+          isDragging = false;
+        }
+
+        if (isDragging && mouseLeftHeld)
+        {
+          panDelta = mousePos - lastMousePosition;
+          lastMousePosition = mousePos;
+        }
+
+        if (Mathf.Abs(scrollDelta) > 0.01f)
+        {
+          zoomDelta = (scrollDelta > 0f) ? zoomSpeed : -zoomSpeed;
+        }
       }
 
-      if (isDragging && mouseLeftHeld)
+      // Áp dụng Pan
+      if (panDelta.sqrMagnitude > 0.001f)
       {
-        Vector2 delta = mousePos - lastMousePosition;
-        panOffset += delta;
-        lastMousePosition = mousePos;
+        panOffset += panDelta;
         ClampPanOffset();
       }
 
-      // 2. Xử lý Zoom (Con lăn chuột)
-      if (Mathf.Abs(scrollDelta) > 0.01f)
+      // Áp dụng Zoom
+      if (Mathf.Abs(zoomDelta) > 0.0001f)
       {
-        float zoomChange = (scrollDelta > 0f) ? zoomSpeed : -zoomSpeed;
-        float newZoom = Mathf.Clamp(currentZoom + zoomChange, minZoom, maxZoom);
+        float newZoom = Mathf.Clamp(currentZoom + zoomDelta, minZoom, maxZoom);
         if (Mathf.Abs(newZoom - currentZoom) > 0.001f)
         {
           float zoomFactor = newZoom / currentZoom;
@@ -654,6 +806,9 @@ namespace InfiniteLabyrinth.UI
         playerMarkerImage = playerObj.GetComponent<Image>();
         playerMarkerTransform.sizeDelta = new Vector2(playerIconSize, playerIconSize);
       }
+
+      // 7. Kết nối Nút đóng [X] (BtnCloseMap)
+      SetupCloseButton();
 
       isHierarchyBuilt = true;
     }

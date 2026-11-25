@@ -22,6 +22,8 @@ namespace InfiniteLabyrinth.UI
     [Header("=== PANELS ===")]
     [SerializeField] private GameObject pauseMenuUI;
     [SerializeField] private SettingsUIController settingUI;
+    [SerializeField] private QuestListUI questListUI;
+    [SerializeField] private ItemDetailPopupUI itemDetailPopup;
 
     [Header("=== BUTTONS ===")]
     [SerializeField] private Button btnResume;
@@ -91,6 +93,16 @@ namespace InfiniteLabyrinth.UI
         settingUI = settingT.GetComponent<SettingsUIController>();
       }
 
+      if (questListUI == null)
+      {
+        questListUI = GetComponentInChildren<QuestListUI>(true);
+      }
+
+      if (itemDetailPopup == null)
+      {
+        itemDetailPopup = GetComponentInChildren<ItemDetailPopupUI>(true);
+      }
+
       Transform btnContainer = transform.Find("PauseMenuUI/ButtonContainer");
       if (btnContainer != null)
       {
@@ -157,7 +169,14 @@ namespace InfiniteLabyrinth.UI
         return;
       }
 
-      // 3. Nếu đang tạm dừng -> Tiếp tục game
+      // 3. Nếu đang mở popup xem chi tiết phần thưởng -> đóng popup trước
+      if (itemDetailPopup != null && itemDetailPopup.gameObject.activeSelf)
+      {
+        itemDetailPopup.HideImmediate();
+        return;
+      }
+
+      // 4. Nếu đang tạm dừng -> Tiếp tục game
       if (IsPaused)
       {
         ResumeGame(true);
@@ -174,9 +193,10 @@ namespace InfiniteLabyrinth.UI
     /// </summary>
     private bool IsAnyOtherGameplayUIOpen()
     {
-      if (ShopUIController.IsOpen) return true;
-      if (BlacksmithUIController.IsOpen) return true;
+      if (ShopUIController.IsOpen || (ShopUIController.LastClosedFrame >= 0 && Time.frameCount - ShopUIController.LastClosedFrame <= 1)) return true;
+      if (BlacksmithUIController.IsOpen || (BlacksmithUIController.LastClosedFrame >= 0 && Time.frameCount - BlacksmithUIController.LastClosedFrame <= 1)) return true;
       if (InventoryUIController.IsOpen) return true;
+      if (DialogueUIController.IsOpen || (DialogueUIController.LastClosedFrame >= 0 && Time.frameCount - DialogueUIController.LastClosedFrame <= 1)) return true;
       if (VictoryPortalUI.IsOpen) return true;
       if (AdminCheatManager.IsOpen) return true;
 
@@ -199,7 +219,11 @@ namespace InfiniteLabyrinth.UI
 
       if (pauseMenuUI != null) pauseMenuUI.SetActive(true);
       if (settingUI != null) settingUI.Close();
+      if (itemDetailPopup != null) itemDetailPopup.HideImmediate();
       if (saveMessageObject != null) saveMessageObject.SetActive(false);
+
+      if (questListUI == null) questListUI = GetComponentInChildren<QuestListUI>(true);
+      questListUI?.RefreshList();
 
       // Yêu cầu 1: Khi đang trong Dungeon, vô hiệu hóa (disable) nút Save.
       // Người chơi chỉ được phép save khi ở Làng hoặc sau khi diệt Boss / về làng an toàn.
@@ -232,6 +256,7 @@ namespace InfiniteLabyrinth.UI
 
       if (pauseMenuUI != null) pauseMenuUI.SetActive(false);
       if (settingUI != null) settingUI.Close();
+      if (itemDetailPopup != null) itemDetailPopup.HideImmediate();
 
       if (lockCursor)
       {
@@ -266,6 +291,7 @@ namespace InfiniteLabyrinth.UI
     {
       if (settingUI != null)
       {
+        if (itemDetailPopup != null) itemDetailPopup.HideImmediate();
         if (pauseMenuUI != null) pauseMenuUI.SetActive(false);
         settingUI.Open();
       }

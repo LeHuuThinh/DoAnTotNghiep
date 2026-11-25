@@ -87,14 +87,28 @@ namespace InfiniteLabyrinth.UI
     private SettingsData originalSnapshot = null;
     private bool isApplying = false;
 
+    public static SettingsUIController Instance { get; private set; }
     public bool IsOpen => gameObject.activeInHierarchy;
+    public static bool IsOpenStatic => Instance != null && Instance.IsOpen;
     public event Action OnClosed;
 
     private void Awake()
     {
+      if (Instance == null)
+      {
+        Instance = this;
+      }
       AutoFindReferences();
       RegisterEvents();
       RefreshAllUIFromManager();
+    }
+
+    private void OnDestroy()
+    {
+      if (Instance == this)
+      {
+        Instance = null;
+      }
     }
 
     private void Update()

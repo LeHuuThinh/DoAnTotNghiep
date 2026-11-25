@@ -1652,17 +1652,17 @@ MonoBehaviour:
   weaponGrowDuration: 0.25
   idleActionConfigs:
   - stateName: Idle Action 1
-    hideWeaponAndFreeHands: 1
-    description: "V\u01B0\u01A1n vai (T\u1EF1 do 2 tay)"
+    hideWeaponAndFreeHands: 0
+    description: Lookding Around
   - stateName: Idle Action 2
-    hideWeaponAndFreeHands: 1
-    description: "Kh\u1EDFi \u0111\u1ED9ng (T\u1EF1 do 2 tay)"
+    hideWeaponAndFreeHands: 0
+    description: Kicking
   - stateName: Idle Action 3
     hideWeaponAndFreeHands: 1
-    description: "\u0110\u1ED9ng t\xE1c 3 (T\u1EF1 do 2 tay)"
+    description: Warm up
   - stateName: Idle Action 4
     hideWeaponAndFreeHands: 1
-    description: "\u0110\u1ED9ng t\xE1c 4 (T\u1EF1 do 2 tay)"
+    description: Yawn Streching
   idleActionStateNames:
   - Idle Action 1
   - Idle Action 2

@@ -373,15 +373,27 @@ public partial class DungeonPropDecorator : MonoBehaviour
     EnsurePrefabsLoaded();
   }
 
+#if UNITY_EDITOR
+  private float lastInspectorLightCullingDistance = -1f;
+
   private void Update()
   {
-    // Đồng bộ trực tiếp khoảng cách culling khi kéo slider trong Inspector lúc Play mode
-    if (activeLightOptimizer != null && Mathf.Abs(activeLightOptimizer.maxLightDistance - lightCullingDistance) > 0.05f)
+    // Chỉ đồng bộ khi developer thực sự kéo slider trong Inspector lúc Play mode để test
+    if (activeLightOptimizer != null)
     {
-      activeLightOptimizer.maxLightDistance = lightCullingDistance;
-      activeLightOptimizer.UpdateLightsImmediate(true);
+      if (lastInspectorLightCullingDistance < 0f)
+      {
+        lastInspectorLightCullingDistance = lightCullingDistance;
+      }
+      else if (Mathf.Abs(lightCullingDistance - lastInspectorLightCullingDistance) > 0.05f)
+      {
+        lastInspectorLightCullingDistance = lightCullingDistance;
+        activeLightOptimizer.maxLightDistance = lightCullingDistance;
+        activeLightOptimizer.UpdateLightsImmediate(true);
+      }
     }
   }
+#endif
 
   public void EnsurePrefabsLoaded()
   {
@@ -633,6 +645,11 @@ public partial class DungeonPropDecorator : MonoBehaviour
       activeLightOptimizer.maxPropShadowDistance = staticPropsShadowDistance;
       activeLightOptimizer.cullParticles = true;
       activeLightOptimizer.RefreshLights();
+      if (InfiniteLabyrinth.UI.SettingsManager.HasInstance)
+      {
+        activeLightOptimizer.ApplyQualitySettings(InfiniteLabyrinth.UI.SettingsManager.Instance.CurrentData.qualityLevel);
+        lightCullingDistance = activeLightOptimizer.maxLightDistance;
+      }
     }
 
     // 4. TỰ ĐỘNG TẮT SHADOW CASTER CHO DIRECTIONAL LIGHT CƯỜNG ĐỘ 0
@@ -697,6 +714,11 @@ public partial class DungeonPropDecorator : MonoBehaviour
       activeLightOptimizer.maxPropShadowDistance = staticPropsShadowDistance;
       activeLightOptimizer.cullParticles = true;
       activeLightOptimizer.RefreshLights();
+      if (InfiniteLabyrinth.UI.SettingsManager.HasInstance)
+      {
+        activeLightOptimizer.ApplyQualitySettings(InfiniteLabyrinth.UI.SettingsManager.Instance.CurrentData.qualityLevel);
+        lightCullingDistance = activeLightOptimizer.maxLightDistance;
+      }
     }
 
     // 4. TỰ ĐỘNG TẮT SHADOW CASTER CHO DIRECTIONAL LIGHT CƯỜNG ĐỘ 0 ĐỂ GIẢI PHÓNG 4 SHADOW PASSES

@@ -224,6 +224,8 @@ public class AudioManagerEditor : Editor
             DrawVolumeSlider("volUIInteract", "Mở Giao Diện (UIInteract 1)");
             DrawVolumeSlider("volUIInteract2", "Toggle / 3D-2D / Thả Slider (UIInteract 2)");
             DrawVolumeSlider("volUIInteract3", "Menu / Tab / Đóng UI (UIInteract 3)");
+            DrawVolumeSlider("volUIQuestReceived", "Nhận Nhiệm Vụ (Quest Received)");
+            DrawVolumeSlider("volUIQuestCompleted", "Trả / Hoàn Thành Nhiệm Vụ (Quest Completed)");
             EditorGUI.indentLevel--;
             EditorGUILayout.Space(4);
         }

@@ -22,6 +22,9 @@ namespace InfiniteLabyrinth.UI
     [Tooltip("Nút mở Túi đồ")]
     [SerializeField] private Button btnInventory;
 
+    [Tooltip("Nút mở Admin Console")]
+    [SerializeField] private Button btnAdmin;
+
     private void Awake()
     {
       if (btnPause == null)
@@ -39,10 +42,24 @@ namespace InfiniteLabyrinth.UI
         var tr = transform.Find("BtnInventory");
         if (tr != null) btnInventory = tr.GetComponent<Button>();
       }
+      if (btnAdmin == null)
+      {
+        var tr = transform.Find("BtnAdmin");
+        if (tr != null) btnAdmin = tr.GetComponent<Button>();
+      }
+      if (btnAdmin == null)
+      {
+        var buttons = GetComponentsInChildren<Button>(true);
+        foreach (var b in buttons)
+        {
+          if (b.gameObject.name == "BtnAdmin") { btnAdmin = b; break; }
+        }
+      }
 
       if (btnPause != null) btnPause.onClick.AddListener(OnPauseClicked);
       if (btnMap != null) btnMap.onClick.AddListener(OnMapClicked);
       if (btnInventory != null) btnInventory.onClick.AddListener(OnInventoryClicked);
+      if (btnAdmin != null) btnAdmin.onClick.AddListener(OnAdminClicked);
     }
 
     public void OnPauseClicked()
@@ -62,15 +79,49 @@ namespace InfiniteLabyrinth.UI
 
     public void OnMapClicked()
     {
-      // Nếu đang trong Dungeon có DungeonMapManager thì mở Dungeon Map
-      if (DungeonMapManager.Instance != null && DungeonMapManager.Instance.gameObject.activeInHierarchy)
-      {
-        DungeonMapManager.Instance.ToggleMap();
-      }
-      // Nếu đang ở Làng Haven thì mở Village Map
-      else if (VillageMapManager.Instance != null && VillageMapManager.Instance.gameObject.activeInHierarchy)
+      // 1. Nếu bản đồ nào đang mở thì đóng lại ngay
+      if (VillageMapManager.Instance != null && VillageMapManager.Instance.IsOpen)
       {
         VillageMapManager.Instance.ToggleMap();
+        return;
+      }
+      if (DungeonMapManager.Instance != null && DungeonMapManager.Instance.IsOpen)
+      {
+        DungeonMapManager.Instance.ToggleMap();
+        return;
+      }
+
+      // 2. Nhận diện Scene hiện tại để mở đúng loại bản đồ
+      string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+      bool isVillageScene = currentScene.Equals("LandScene", System.StringComparison.OrdinalIgnoreCase) ||
+                            currentScene.Contains("Land") ||
+                            currentScene.Contains("Village");
+
+      if (isVillageScene)
+      {
+        if (VillageMapManager.Instance != null)
+        {
+          VillageMapManager.Instance.ToggleMap();
+          return;
+        }
+      }
+      else
+      {
+        if (DungeonMapManager.Instance != null)
+        {
+          DungeonMapManager.Instance.ToggleMap();
+          return;
+        }
+      }
+
+      // 3. Fallback an toàn nếu không phân biệt được Scene
+      if (VillageMapManager.Instance != null)
+      {
+        VillageMapManager.Instance.ToggleMap();
+      }
+      else if (DungeonMapManager.Instance != null)
+      {
+        DungeonMapManager.Instance.ToggleMap();
       }
     }
 
@@ -79,6 +130,16 @@ namespace InfiniteLabyrinth.UI
       if (InventoryUIController.Instance != null)
       {
         InventoryUIController.Instance.ToggleInventory();
+      }
+    }
+
+    public void OnAdminClicked()
+    {
+      AudioManager.Instance?.PlayUIInteract();
+      var admin = AdminCheatManager.EnsureInstance();
+      if (admin != null)
+      {
+        admin.ToggleMenu();
       }
     }
   }

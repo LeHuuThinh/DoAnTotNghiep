@@ -360,6 +360,7 @@ namespace InfiniteLabyrinth.Progression
       allocatedStaminaPoints = Mathf.Max(0, staPoints);
 
       ApplyStatsToPlayer();
+      OnLevelUp?.Invoke(currentLevel);
       OnExpChanged?.Invoke(currentExp, ExpToNextLevel);
       OnPointsChanged?.Invoke(unallocatedPoints);
       OnStatsAllocated?.Invoke();
@@ -378,6 +379,7 @@ namespace InfiniteLabyrinth.Progression
       allocatedStaminaPoints = 0;
 
       ApplyStatsToPlayer();
+      OnLevelUp?.Invoke(currentLevel);
       OnExpChanged?.Invoke(currentExp, ExpToNextLevel);
       OnPointsChanged?.Invoke(unallocatedPoints);
       OnStatsAllocated?.Invoke();

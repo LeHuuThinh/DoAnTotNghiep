@@ -303,6 +303,8 @@ MonoBehaviour:
   volUIInteract: 0.15
   volUIInteract2: 0.15
   volUIInteract3: 0.15
+  volUIQuestReceived: 0.1
+  volUIQuestCompleted: 0.1
   landBgmTracks:
   - {fileID: 8300000, guid: 34019e332ada5f242a4fb44a1cf4507b, type: 3}
   - {fileID: 8300000, guid: 60cf0194b31a6df4bb7917dcc5fcc6c6, type: 3}
@@ -432,6 +434,72 @@ MonoBehaviour:
   uiInteractClip: {fileID: 8300000, guid: 30c507d7d69da3543a96b8502f97edd8, type: 3}
   uiInteract2Clip: {fileID: 0}
   uiInteract3Clip: {fileID: 0}
+  questReceivedClip: {fileID: 8300000, guid: 6beba7fdfefc65b41b5b4aec9381195d, type: 3}
+  questCompletedClip: {fileID: 8300000, guid: 9bfc4eec8a14beb4c94dd5d78e0a8043, type: 3}
+--- !u!1 &757606854585258083
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8140452201749281143}
+  - component: {fileID: 5954266968996719613}
+  m_Layer: 0
+  m_Name: QuestManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8140452201749281143
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 757606854585258083}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6434852119001517031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5954266968996719613
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 757606854585258083}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f9d394ac4d5a8440998dbb41bbae4d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestManager
+  initialMainQuest: {fileID: 11400000, guid: dbf48f66a17dea0438588223ad37a6db, type: 2}
+  allQuests:
+  - {fileID: 11400000, guid: dbf48f66a17dea0438588223ad37a6db, type: 2}
+  - {fileID: 11400000, guid: cf275010f51275149af092f5113c7b03, type: 2}
+  - {fileID: 11400000, guid: c820906d018eaea4fb81430339db1c3d, type: 2}
+  - {fileID: 11400000, guid: 89c0270a976dae544aa1cbf086e9af83, type: 2}
+  - {fileID: 11400000, guid: ead74c6a797a3454cb68f963f696671b, type: 2}
+  - {fileID: 11400000, guid: 5c8eca5f4be4b064e8b7048f19355fce, type: 2}
+  - {fileID: 11400000, guid: 488229e9f9140e146a329da919cf4679, type: 2}
+  - {fileID: 11400000, guid: 19731baf7b62e824cadeff0da34418a9, type: 2}
+  - {fileID: 11400000, guid: 4c1f6f752dd65e34fb271d6e18bf83f4, type: 2}
+  - {fileID: 11400000, guid: b02dbf1c76aad6540bb6af1f19113b75, type: 2}
+  - {fileID: 11400000, guid: 8db7119d8fd52dc4e814bf046b285c60, type: 2}
+  - {fileID: 11400000, guid: 3201ca7f9b3c6b54281bb52be376d57c, type: 2}
+  - {fileID: 11400000, guid: c5a8e7d3b0c1bfa458be95dd1890c80a, type: 2}
+  - {fileID: 11400000, guid: 8afa269b6cb37f149ae70b7e8b173fa4, type: 2}
+  - {fileID: 11400000, guid: cd5649f22b5922041a14317b02bb4974, type: 2}
+  - {fileID: 11400000, guid: c6a23d6bb89b68744b910dec2ac829b3, type: 2}
+  - {fileID: 11400000, guid: 1354c3cc2b28d2c4ca775f9bfafbe650, type: 2}
+  - {fileID: 11400000, guid: 3c79820d40139cc46969f820f489d9a1, type: 2}
 --- !u!1 &777467505956135259
 GameObject:
   m_ObjectHideFlags: 0
@@ -1389,7 +1457,7 @@ MonoBehaviour:
   initialGold: 50
   starterUsable: {fileID: 0}
   starterUsableCount: 0
-  starterWeapon: {fileID: 11400000, guid: 8448360df3f399940bd0799e9232720b, type: 2}
+  starterWeapon: {fileID: 0}
   starterArmor: {fileID: 0}
   starterAccessory1: {fileID: 0}
   starterAccessory2: {fileID: 0}
@@ -3853,6 +3921,7 @@ Transform:
   - {fileID: 1619001622714601233}
   - {fileID: 8779258489845394740}
   - {fileID: 5030826393868080405}
+  - {fileID: 8140452201749281143}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8380988532607052224

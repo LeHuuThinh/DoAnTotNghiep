@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_11_CrystallineResonance
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_11_crystalline_resonance
+  questName: Heart of the Monsters
+  description: Collect 3 Monster Gems from Dungeon chests or Elite monsters for Scholar
+    Vael.
+  questGiverName: Scholar Vael
+  isMainQuest: 0
+  objectiveType: 1
+  targetEnemyType: 0
+  targetItem: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8001, type: 2}
+  consumeItemOnTurnIn: 1
+  targetLocationId: 
+  targetAmount: 3
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 3
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 11400000, guid: c5a8e7d3b0c1bfa458be95dd1890c80a, type: 2}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 350
+  expReward: 160
+  itemRewards:
+  - item: {fileID: 11400000, guid: c8e4a6db4e421654787fae0a632deb8f, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: 078ecae869069834aa0e5e7a79433edd, type: 2}
+    quantity: 2
+  offerDialogueLines:
+  - 'My research led to an astonishing discovery: Monster Gems crystallize directly
+    from Labyrinth malice!'
+  - Bring me 3 Monster Gems and I will trade you a Flawless Crystal and Enhancement
+    Stones for the Blacksmith.
+  inProgressDialogueLines:
+  - Treasure rooms and tough monsters often carry Monster Gems. Three will complete
+    my study.
+  completedDialogueLines:
+  - "Marvelous resonance! Take this Flawless Crystal to Master Blacksmith\u2014it
+    will empower your finest gear."
+  turnedInDialogueLines:
+  - Knowledge and steel together shall conquer the Labyrinth.

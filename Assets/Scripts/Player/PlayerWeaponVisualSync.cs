@@ -102,6 +102,7 @@ public class PlayerWeaponVisualSync : MonoBehaviour
 
     // Luôn luôn đồng bộ hiển thị ngay cả khi ô vũ khí đang trống (để dọn sạch model mặc định)
     UpdateWeaponVisual(InventoryManager.Instance.EquippedWeapon);
+    UpdateMaxUpgradeAura();
   }
 
   private void RegisterInventoryEvents()

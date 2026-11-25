@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_09_UntouchedByFrost
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_09_untouched_by_frost
+  questName: 'Trial: Untouched by Frost'
+  description: '[HARD] Enter the Boss Arena and defeat Ice Golem WITHOUT taking any
+    HP damage during the fight!'
+  questGiverName: Archmage Aldrin
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 6
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 1
+  requireEliteKill: 0
+  requireNoDamageTaken: 1
+  minRequiredDay: 3
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 11400000, guid: 8db7119d8fd52dc4e814bf046b285c60, type: 2}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 800
+  expReward: 400
+  itemRewards:
+  - item: {fileID: 11400000, guid: 7dd88f621b0e8a24788530f81ac7bd16, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: 4214e3c285b14ffd9aa0ad746ffb0694, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - Only once in a century does a blade like Excalibur Sovereign recognize a mortal.
+  - "Defeat the Ice Golem inside its Boss Arena WITHOUT taking a single point of
+    damage. Parry or dodge everything\u2014and the Legendary blade is yours!"
+  inProgressDialogueLines:
+  - 'Remember: once you cross the Boss Gate fog, you cannot lose even 1 HP until
+    Ice Golem falls. Clean parries still count!'
+  completedDialogueLines:
+  - Unbelievable... Not a single scratch against the Frost Titan! Excalibur Sovereign
+    bows to its true master!
+  turnedInDialogueLines:
+  - Wield Excalibur Sovereign with honor, hero of Haven.

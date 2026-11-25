@@ -274,6 +274,10 @@ namespace InfiniteLabyrinth.UI
       {
         InfiniteLabyrinth.Inventory.InventoryManager.Instance.ResetToDefault();
       }
+      if (InfiniteLabyrinth.Quest.QuestManager.HasInstance)
+      {
+        InfiniteLabyrinth.Quest.QuestManager.Instance.ResetToDefault();
+      }
 
       // Xóa static cache máu & thần lực của session cũ
       Health.ResetPersistentPlayerHealth();

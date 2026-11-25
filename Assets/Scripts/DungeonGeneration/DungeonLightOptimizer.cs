@@ -21,6 +21,7 @@ public class DungeonLightOptimizer : MonoBehaviour
     public Transform transform;
     public Light light;
     public ParticleSystem[] particles;
+    public InfiniteLabyrinth.Audio.SpatialTorchAudio torchAudio;
     public bool isEnabled;
     public bool isShadowEnabled;
     public LightShadows originalShadowType;
@@ -50,6 +51,9 @@ public class DungeonLightOptimizer : MonoBehaviour
 
   [Tooltip("Bật/Tắt tối ưu hóa cả hiệu ứng hạt ParticleSystem (khói, lửa) cùng với ánh sáng")]
   public bool cullParticles = true;
+
+  [Tooltip("Giới hạn số lượng đèn đuốc bật đồng thời gần Player nhất (0 = không giới hạn). Giúp giữ ngân sách Additional Lights trên Android/Mobile cho đèn item, mũi tên và rương.")]
+  public int maxActivePointLights = 0;
 
   [Header("=== 2. CẤU HÌNH TỐI ƯU HÓA BÓNG ĐỔ ĐUỐC (TORCH SHADOW CULLING) ===")]
   [Tooltip("Bật/Tắt tính năng tối ưu bóng đổ theo cự ly gần người chơi")]
@@ -92,6 +96,7 @@ public class DungeonLightOptimizer : MonoBehaviour
   private Transform playerTransform;
   private List<ManagedLightSource> allSources = new List<ManagedLightSource>();
   private List<ManagedStaticProp> allStaticProps = new List<ManagedStaticProp>();
+  private List<ManagedLightSource> activeLightCandidates = new List<ManagedLightSource>();
   private List<ManagedLightSource> shadowCandidates = new List<ManagedLightSource>();
   private float timer = 0f;
 
@@ -100,6 +105,10 @@ public class DungeonLightOptimizer : MonoBehaviour
     FindPlayer();
     RefreshLights();
     RefreshStaticProps();
+    int q = InfiniteLabyrinth.UI.SettingsManager.HasInstance
+      ? InfiniteLabyrinth.UI.SettingsManager.Instance.CurrentData.qualityLevel
+      : 2;
+    ApplyQualitySettings(q);
   }
 
   public void RefreshLights()
@@ -138,6 +147,8 @@ public class DungeonLightOptimizer : MonoBehaviour
         registeredParticles.Add(pList[p]);
       }
 
+      var torchAud = root.GetComponentInChildren<InfiniteLabyrinth.Audio.SpatialTorchAudio>(true);
+
       // Nhận diện và thiết lập loại bóng đổ ban đầu
       LightShadows targetShadow = l.shadows;
       if (autoEnableTorchShadows && targetShadow == LightShadows.None)
@@ -153,6 +164,7 @@ public class DungeonLightOptimizer : MonoBehaviour
         transform = l.transform,
         light = l,
         particles = pList,
+        torchAudio = torchAud,
         isEnabled = true,
         isShadowEnabled = (targetShadow != LightShadows.None),
         originalShadowType = targetShadow
@@ -279,9 +291,10 @@ public class DungeonLightOptimizer : MonoBehaviour
     float shadowOffDist = maxShadowDistance + shadowBufferDistance;
     float shadowOffDistSq = shadowOffDist * shadowOffDist;
 
+    activeLightCandidates.Clear();
     shadowCandidates.Clear();
 
-    // 1. KIỂM TRA BẬT/TẮT ÁNH SÁNG & THU THẬP ĐÈN ĐỔ BÓNG TIỀM NĂNG
+    // 1. KIỂM TRA BẬT/TẮT ÁNH SÁNG & THU THẬP ĐÈN TRONG CỰ LY
     for (int i = 0; i < allSources.Count; i++)
     {
       ManagedLightSource src = allSources[i];
@@ -308,10 +321,13 @@ public class DungeonLightOptimizer : MonoBehaviour
       {
         src.isEnabled = shouldEnable;
 
-        // Bật/tắt tính toán ánh sáng GPU
-        if (src.light != null && src.light.enabled != shouldEnable)
+        // Bật/tắt tính toán ánh sáng GPU (nếu không giới hạn số lượng đèn đồng thời thì áp dụng ngay)
+        if (src.light != null && (maxActivePointLights <= 0 || !shouldEnable))
         {
-          src.light.enabled = shouldEnable;
+          if (src.light.enabled != shouldEnable)
+          {
+            src.light.enabled = shouldEnable;
+          }
         }
 
         // Bật/tắt mô phỏng hạt CPU & vẽ quads GPU
@@ -338,13 +354,51 @@ public class DungeonLightOptimizer : MonoBehaviour
             }
           }
         }
+
+        // Bật/tắt âm thanh đuốc tương ứng với cự ly bật/tắt đèn (OPT-D3)
+        if (src.torchAudio != null)
+        {
+          src.torchAudio.SetTorchActive(shouldEnable);
+        }
       }
 
+      if (src.isEnabled && src.light != null && maxActivePointLights > 0)
+      {
+        activeLightCandidates.Add(src);
+      }
+    }
+
+    // 1.5. GIỚI HẠN SỐ ĐÈN ĐUỐC SÁNG ĐỒNG THỜI (GIỮ BUDGET CHO ĐÈN ITEM, MŨI TÊN, RƯƠNG TRÊN MOBILE)
+    if (maxActivePointLights > 0 && activeLightCandidates.Count > 0)
+    {
+      if (activeLightCandidates.Count > 1)
+      {
+        activeLightCandidates.Sort((a, b) => a.currentDistSq.CompareTo(b.currentDistSq));
+      }
+
+      for (int i = 0; i < activeLightCandidates.Count; i++)
+      {
+        ManagedLightSource src = activeLightCandidates[i];
+        bool allowLight = (i < maxActivePointLights);
+        src.isEnabled = allowLight;
+        if (src.light.enabled != allowLight)
+        {
+          src.light.enabled = allowLight;
+        }
+      }
+    }
+
+    // 1.6. THU THẬP ĐÈN ĐỔ BÓNG TIỀM NĂNG
+    for (int i = 0; i < allSources.Count; i++)
+    {
+      ManagedLightSource src = allSources[i];
+      if (src == null || src.light == null) continue;
+
       // Thu thập các đèn đang bật và có hỗ trợ shadow nằm trong cự ly cho phép
-      if (src.isEnabled && src.light != null && src.originalShadowType != LightShadows.None)
+      if (src.isEnabled && src.originalShadowType != LightShadows.None)
       {
         float checkDist = src.isShadowEnabled ? shadowOffDistSq : shadowOnDistSq;
-        if (distSq <= checkDist)
+        if (src.currentDistSq <= checkDist)
         {
           shadowCandidates.Add(src);
         }
@@ -357,7 +411,7 @@ public class DungeonLightOptimizer : MonoBehaviour
           }
         }
       }
-      else if (!src.isEnabled && src.light != null && src.isShadowEnabled)
+      else if (!src.isEnabled && src.isShadowEnabled)
       {
         src.isShadowEnabled = false;
         src.light.shadows = LightShadows.None;
@@ -424,5 +478,87 @@ public class DungeonLightOptimizer : MonoBehaviour
         }
       }
     }
+  }
+
+  /// <summary>
+  /// Cấu hình tầm kích hoạt ánh sáng đuốc và hiệu ứng hạt theo mức đồ họa (Quality Level: 0 - Low, 1 - Medium, 2 - High, 3 - Ultra).
+  /// Thu hẹp cự ly render PointLight và hạt ParticleSystem trên thiết bị yếu / di động (OPT-D2).
+  /// </summary>
+  public void ApplyQualitySettings(int qualityLevel)
+  {
+    int q = Mathf.Clamp(qualityLevel, 0, 3);
+    bool isMobileBudget = Application.isMobilePlatform ||
+      UnityEngine.Rendering.Universal.UniversalRenderPipeline.maxVisibleAdditionalLights <= 32;
+
+    if (isMobileBudget)
+    {
+      switch (q)
+      {
+        case 0: // Low (Mobile)
+          maxLightDistance = 20f;
+          cullingBufferDistance = 4f;
+          checkInterval = 0.12f;
+          cullParticles = true;
+          maxActivePointLights = 10;
+          break;
+        case 1: // Medium (Mobile)
+          maxLightDistance = 28f;
+          cullingBufferDistance = 5f;
+          checkInterval = 0.10f;
+          cullParticles = true;
+          maxActivePointLights = 14;
+          break;
+        case 2: // High (Mobile)
+          maxLightDistance = 36f;
+          cullingBufferDistance = 5f;
+          checkInterval = 0.08f;
+          cullParticles = true;
+          maxActivePointLights = 18;
+          break;
+        case 3: // Ultra (Mobile)
+          maxLightDistance = 45f;
+          cullingBufferDistance = 6f;
+          checkInterval = 0.08f;
+          cullParticles = true;
+          maxActivePointLights = 22;
+          break;
+      }
+    }
+    else
+    {
+      switch (q)
+      {
+        case 0: // Low
+          maxLightDistance = 25f;
+          cullingBufferDistance = 4f;
+          checkInterval = 0.12f;
+          cullParticles = true;
+          maxActivePointLights = 0;
+          break;
+        case 1: // Medium
+          maxLightDistance = 40f;
+          cullingBufferDistance = 5f;
+          checkInterval = 0.10f;
+          cullParticles = true;
+          maxActivePointLights = 0;
+          break;
+        case 2: // High
+          maxLightDistance = 60f;
+          cullingBufferDistance = 6f;
+          checkInterval = 0.08f;
+          cullParticles = true;
+          maxActivePointLights = 0;
+          break;
+        case 3: // Ultra
+          maxLightDistance = 80f;
+          cullingBufferDistance = 6f;
+          checkInterval = 0.08f;
+          cullParticles = true;
+          maxActivePointLights = 0;
+          break;
+      }
+    }
+
+    UpdateLightsImmediate(true);
   }
 }

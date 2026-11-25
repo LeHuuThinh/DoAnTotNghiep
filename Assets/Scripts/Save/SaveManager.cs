@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using InfiniteLabyrinth.Inventory;
 using InfiniteLabyrinth.Progression;
+using InfiniteLabyrinth.Quest;
 
 namespace InfiniteLabyrinth.Save
 {
@@ -167,6 +168,14 @@ namespace InfiniteLabyrinth.Save
           }
         }
 
+        // 4. Tiến trình Nhiệm vụ QuestManager
+        if (QuestManager.HasInstance)
+        {
+          data.hasCollectedStarterSword = QuestManager.Instance.HasCollectedStarterSword;
+          data.trackedQuestId = QuestManager.Instance.TrackedQuestId;
+          data.questStates = QuestManager.Instance.ExportSaveData();
+        }
+
         string json = JsonUtility.ToJson(data, true);
         string tempPath = SaveFilePath + ".tmp";
         File.WriteAllText(tempPath, json);
@@ -244,6 +253,14 @@ namespace InfiniteLabyrinth.Save
         if (InventoryManager.HasInstance)
         {
           InventoryManager.Instance.RestoreInventoryFromSave(data, FindItemById);
+        }
+
+        // 5. Áp dụng QuestManager
+        QuestManager.EnsureInstance();
+        if (QuestManager.HasInstance)
+        {
+          QuestManager.Instance.SetHasCollectedStarterSword(data.hasCollectedStarterSword);
+          QuestManager.Instance.RestoreFromSave(data.questStates, data.trackedQuestId);
         }
 
         Debug.Log($"<color=cyan>[SaveManager]</color> 📂 Đã nạp thành công tiến trình: Day {data.currentDay}, Floor {data.currentFloor}, Level {data.currentLevel}");

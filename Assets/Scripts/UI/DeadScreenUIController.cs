@@ -41,6 +41,7 @@ namespace InfiniteLabyrinth.UI
         private Health cachedPlayerHealth;
         private Coroutine fadeRoutine = null;
         private bool isDeadSequenceActive = false;
+        public bool IsOpen => isDeadSequenceActive;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoWireOnSceneLoaded()

@@ -177,7 +177,9 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
   * Tự động nhận diện nền tảng (`Application.isMobilePlatform`): Tự động bật Virtual Joystick (WASD góc dưới-trái) và cụm nút cảm ứng hành động bên phải (Tấn công, Lăn né, Đỡ đòn, Kỹ năng E/Q/R, Dùng thuốc [C]); Tắt hoàn toàn khi chạy trên PC để giữ giao diện thoáng đãng.
 * **Thích Ứng Màn Hình & Vùng An Toàn (Safe Area & Touch Ergonomics):**
   * Tự động bù trừ khoảng thụt lề cho màn hình tai thỏ, nốt ruồi camera (`Screen.safeArea`) qua `SafeAreaFitter.cs` trên toàn bộ HUD, Minimap và Túi đồ. Hỗ trợ mô phỏng viền notch trong Editor.
-  * Vùng vuốt nửa phải màn hình chuyên dụng điều khiển xoay Camera (Touch Drag Orbit) kết hợp nút Khóa mục tiêu (Target Lock).
+  * Cố định tỷ lệ khung hình chuẩn 16:9 (`AspectRatioLetterbox.cs`, Viewport Rect Pillarbox trên `ThirdPersonCamera.cs`, Canvas Match Height = 1.0, `androidMaxAspectRatio: 1.777778`) chống biến dạng và kéo dãn hình ảnh trên màn hình siêu dài 20:9 (2400x1080).
+  * Vùng vuốt nửa phải màn hình chuyên dụng điều khiển xoay Camera (Touch Drag Orbit) kết hợp nút Khóa mục tiêu (Target Lock). Tách biệt Sorting Layer 20 cho `InteractionListUI` đảm bảo nhận cảm ứng chạm mượt mà không bị nuốt bởi vùng xoay camera.
+  * Cơ chế Chạy Nhanh (Sprint Lock) thông minh: Giữ nút Dodge > 0.25s để vào Sprint và tự động duy trì chạy liên tục theo cần Joystick khi thả ngón tay.
   * Chuẩn hóa kích thước vùng bấm cảm ứng tối thiểu $\ge 44\text{dp}$ để tránh bấm nhầm trên thiết bị di động.
 * **Hồ Sơ Hiệu Năng & Pin Di Động (Mobile Performance Profile):**
   * Định dạng nén Texture tiêu chuẩn ASTC cho Android; Bật GPU Instancing toàn diện.

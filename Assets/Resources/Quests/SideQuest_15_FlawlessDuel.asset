@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_15_FlawlessDuel
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_15_flawless_duel
+  questName: 'Trial: Perfection in Flames'
+  description: '[EXTREME] Defeat Red Ignis in the Boss Arena WITHOUT taking any HP
+    damage!'
+  questGiverName: Shadow Wren
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 7
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 1
+  requireEliteKill: 0
+  requireNoDamageTaken: 1
+  minRequiredDay: 4
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 11400000, guid: 1354c3cc2b28d2c4ca775f9bfafbe650, type: 2}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 1000
+  expReward: 500
+  itemRewards:
+  - item: {fileID: 11400000, guid: a813f13f33a7e7c4498c6e81b631c709, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: e59ce4706770448db59914912889858d, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8002, type: 2}
+    quantity: 2
+  offerDialogueLines:
+  - You've survived the depths, yet true mastery means dancing through flames untouched.
+  - Step into Red Ignis's arena and defeat him WITHOUT losing a single point of HP.
+    Succeed, and Dragonfire Apocalypse is yours!
+  inProgressDialogueLines:
+  - Time your parries and rolls inside Red Ignis's arena. Zero HP lost until he falls!
+  completedDialogueLines:
+  - Flawless... Not even his Phase 2 flame blade could touch you. Dragonfire Apocalypse
+    and the Crimson Dragon Heart belong to you!
+  turnedInDialogueLines:
+  - There is nothing left for me to teach you, Sovereign of the Labyrinth.

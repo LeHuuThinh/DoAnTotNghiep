@@ -58,6 +58,9 @@ namespace InfiniteLabyrinth.UI
     [Tooltip("Phím nóng bật/tắt bản đồ")]
     public KeyCode toggleKey = KeyCode.M;
 
+    [Tooltip("Nút đóng bản đồ (BtnCloseMap)")]
+    [SerializeField] private Button btnCloseMap;
+
     [Tooltip("Khóa di chuyển nhân vật khi mở bản đồ? (Mặc định: false - vừa chạy vừa xem map như ARPG)")]
     public bool freezePlayerWhenOpen = false;
 
@@ -208,6 +211,7 @@ namespace InfiniteLabyrinth.UI
     public Vector2Int starterRoomTileSize = new Vector2Int(14, 12);
 
     // --- CÁC THÀNH PHẦN NỘI BỘ ---
+    private Canvas mapCanvas;
     private CanvasGroup canvasGroup;
     private Image backgroundImage;
     private RectTransform mapViewport;
@@ -283,8 +287,15 @@ namespace InfiniteLabyrinth.UI
     {
       Instance = this;
 
-      // Đảm bảo Map UI luôn nằm dưới tất cả các UI khác trên Canvas
-      transform.SetAsFirstSibling();
+      // Cấu hình Canvas riêng cho DungeonMap để nổi lên trên MobileControlsCanvas (order 5) và nhận cảm ứng chuẩn xác
+      mapCanvas = GetComponent<Canvas>();
+      if (mapCanvas == null) mapCanvas = gameObject.AddComponent<Canvas>();
+      mapCanvas.overrideSorting = true;
+      mapCanvas.sortingOrder = 25;
+
+      var raycaster = GetComponent<GraphicRaycaster>();
+      if (raycaster == null) gameObject.AddComponent<GraphicRaycaster>();
+      mapCanvas.enabled = false;
 
       canvasGroup = GetComponent<CanvasGroup>();
       if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
@@ -294,10 +305,14 @@ namespace InfiniteLabyrinth.UI
       canvasGroup.interactable = false;
       canvasGroup.blocksRaycasts = false;
       isMapOpen = false;
+
+      SetupCloseButton();
     }
 
     private void Start()
     {
+      SetupCloseButton();
+
       // 1. Kết nối với DungeonManager
       if (DungeonManager.Instance != null)
       {
@@ -310,6 +325,25 @@ namespace InfiniteLabyrinth.UI
 
       // 2. Tự động tìm Player
       FindPlayer();
+    }
+
+    public void SetupCloseButton()
+    {
+      if (btnCloseMap == null)
+      {
+        var btnTr = transform.Find("BtnCloseMap");
+        if (btnTr != null) btnCloseMap = btnTr.GetComponent<Button>();
+      }
+      if (btnCloseMap == null)
+      {
+        btnCloseMap = GetComponentInChildren<Button>(true);
+      }
+      if (btnCloseMap != null)
+      {
+        btnCloseMap.transform.SetAsLastSibling();
+        btnCloseMap.onClick.RemoveListener(CloseMap);
+        btnCloseMap.onClick.AddListener(CloseMap);
+      }
     }
 
     private void OnDestroy()
@@ -402,8 +436,10 @@ namespace InfiniteLabyrinth.UI
       isMapOpen = true;
       AudioManager.Instance?.PlayUIInteract();
 
-      // Đưa map xuống đáy Canvas để nằm dưới các UI khác
-      transform.SetAsFirstSibling();
+      // Đưa map lên trên cùng và kích hoạt Canvas riêng
+      transform.SetAsLastSibling();
+      if (btnCloseMap != null) btnCloseMap.transform.SetAsLastSibling();
+      if (mapCanvas != null) mapCanvas.enabled = true;
 
       if (canvasGroup != null)
       {
@@ -412,12 +448,9 @@ namespace InfiniteLabyrinth.UI
         canvasGroup.blocksRaycasts = true;
       }
 
-      // Khóa di chuyển nhân vật nếu được bật
-      if (freezePlayerWhenOpen)
-      {
-        FindPlayer();
-        if (cachedPlayerController != null) cachedPlayerController.LockMovement();
-      }
+      // Khóa di chuyển nhân vật khi mở bản đồ
+      FindPlayer();
+      if (cachedPlayerController != null) cachedPlayerController.LockMovement();
 
       // Mở khóa chuột để kéo và zoom bản đồ
       if (unlockCursorWhenOpen)
@@ -450,6 +483,8 @@ namespace InfiniteLabyrinth.UI
     {
       isMapOpen = false;
 
+      if (mapCanvas != null) mapCanvas.enabled = false;
+
       if (canvasGroup != null)
       {
         canvasGroup.alpha = 0f;
@@ -458,11 +493,8 @@ namespace InfiniteLabyrinth.UI
       }
 
       // Mở lại di chuyển nhân vật
-      if (freezePlayerWhenOpen)
-      {
-        FindPlayer();
-        if (cachedPlayerController != null) cachedPlayerController.UnlockMovement();
-      }
+      FindPlayer();
+      if (cachedPlayerController != null) cachedPlayerController.UnlockMovement();
 
       // Khóa lại con trỏ chuột cho góc nhìn 3D nếu túi đồ không mở
       if (unlockCursorWhenOpen)
@@ -572,6 +604,9 @@ namespace InfiniteLabyrinth.UI
         playerMarkerTransform = playerObj.GetComponent<RectTransform>();
         playerMarkerImage = playerObj.GetComponent<Image>();
       }
+
+      // 5. Kết nối Nút đóng [X] (BtnCloseMap)
+      SetupCloseButton();
     }
 
     /// <summary>
@@ -1449,60 +1484,175 @@ namespace InfiniteLabyrinth.UI
     }
 
     /// <summary>
-    /// Điều khiển Kéo Chuột (Pan) và Lăn Chuột (Zoom)
+    /// Điều khiển Kéo Chuột (Pan) / Cảm ứng và Lăn Chuột / 2 ngón tay (Zoom)
     /// </summary>
     private void HandlePanAndZoom()
     {
       if (mapContent == null) return;
 
-      Vector2 mousePos = Vector2.zero;
-      bool mouseLeftDown = false;
-      bool mouseLeftHeld = false;
-      bool mouseLeftUp = false;
-      float scrollDelta = 0f;
+      Vector2 panDelta = Vector2.zero;
+      float zoomDelta = 0f;
+      bool handledByTouch = false;
 
 #if ENABLE_INPUT_SYSTEM
-      if (Mouse.current != null)
+      if (Touchscreen.current != null)
       {
-        mousePos = Mouse.current.position.ReadValue();
-        mouseLeftDown = Mouse.current.leftButton.wasPressedThisFrame;
-        mouseLeftHeld = Mouse.current.leftButton.isPressed;
-        mouseLeftUp = Mouse.current.leftButton.wasReleasedThisFrame;
-        scrollDelta = Mouse.current.scroll.ReadValue().y;
+        var touches = Touchscreen.current.touches;
+        int activeTouchCount = 0;
+        UnityEngine.InputSystem.Controls.TouchControl touch0 = null;
+        UnityEngine.InputSystem.Controls.TouchControl touch1 = null;
+
+        for (int i = 0; i < touches.Count; i++)
+        {
+          if (touches[i].press.isPressed)
+          {
+            if (activeTouchCount == 0) touch0 = touches[i];
+            else if (activeTouchCount == 1) touch1 = touches[i];
+            activeTouchCount++;
+          }
+        }
+
+        if (activeTouchCount == 1 && touch0 != null)
+        {
+          handledByTouch = true;
+          var phase = touch0.phase.ReadValue();
+          Vector2 pos = touch0.position.ReadValue();
+
+          if (phase == UnityEngine.InputSystem.TouchPhase.Began)
+          {
+            isDragging = true;
+            lastMousePosition = pos;
+          }
+          else if (phase == UnityEngine.InputSystem.TouchPhase.Moved && isDragging)
+          {
+            panDelta = pos - lastMousePosition;
+            lastMousePosition = pos;
+          }
+          else if (phase == UnityEngine.InputSystem.TouchPhase.Ended || phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+          {
+            isDragging = false;
+          }
+        }
+        else if (activeTouchCount >= 2 && touch0 != null && touch1 != null)
+        {
+          handledByTouch = true;
+          isDragging = false;
+          Vector2 pos0 = touch0.position.ReadValue();
+          Vector2 pos1 = touch1.position.ReadValue();
+          Vector2 delta0 = touch0.delta.ReadValue();
+          Vector2 delta1 = touch1.delta.ReadValue();
+
+          float prevDist = ((pos0 - delta0) - (pos1 - delta1)).magnitude;
+          float curDist = (pos0 - pos1).magnitude;
+          float diff = curDist - prevDist;
+          if (Mathf.Abs(diff) > 0.5f)
+          {
+            zoomDelta = diff * 0.005f;
+          }
+        }
       }
+#endif
+
+      // Fallback: Legacy Input.touches (nếu New Input System chưa nhận)
+      if (!handledByTouch && Input.touchSupported && Input.touchCount > 0)
+      {
+        handledByTouch = true;
+        if (Input.touchCount == 1)
+        {
+          UnityEngine.Touch t = Input.GetTouch(0);
+          if (t.phase == UnityEngine.TouchPhase.Began)
+          {
+            isDragging = true;
+            lastMousePosition = t.position;
+          }
+          else if (t.phase == UnityEngine.TouchPhase.Moved && isDragging)
+          {
+            panDelta = t.position - lastMousePosition;
+            lastMousePosition = t.position;
+          }
+          else if (t.phase == UnityEngine.TouchPhase.Ended || t.phase == UnityEngine.TouchPhase.Canceled)
+          {
+            isDragging = false;
+          }
+        }
+        else if (Input.touchCount >= 2)
+        {
+          isDragging = false;
+          UnityEngine.Touch t0 = Input.GetTouch(0);
+          UnityEngine.Touch t1 = Input.GetTouch(1);
+          float prevDist = ((t0.position - t0.deltaPosition) - (t1.position - t1.deltaPosition)).magnitude;
+          float curDist = (t0.position - t1.position).magnitude;
+          float diff = curDist - prevDist;
+          if (Mathf.Abs(diff) > 0.5f)
+          {
+            zoomDelta = diff * 0.005f;
+          }
+        }
+      }
+
+      // Xử lý chuột (Chuột trái kéo pan, con lăn zoom)
+      if (!handledByTouch)
+      {
+        Vector2 mousePos = Vector2.zero;
+        bool mouseLeftDown = false;
+        bool mouseLeftHeld = false;
+        bool mouseLeftUp = false;
+        float scrollDelta = 0f;
+
+#if ENABLE_INPUT_SYSTEM
+        if (Mouse.current != null)
+        {
+          mousePos = Mouse.current.position.ReadValue();
+          mouseLeftDown = Mouse.current.leftButton.wasPressedThisFrame;
+          mouseLeftHeld = Mouse.current.leftButton.isPressed;
+          mouseLeftUp = Mouse.current.leftButton.wasReleasedThisFrame;
+          scrollDelta = Mouse.current.scroll.ReadValue().y;
+        }
 #endif
 #if ENABLE_LEGACY_INPUT_MANAGER
-      mousePos = Input.mousePosition;
-      if (Input.GetMouseButtonDown(0)) mouseLeftDown = true;
-      if (Input.GetMouseButton(0)) mouseLeftHeld = true;
-      if (Input.GetMouseButtonUp(0)) mouseLeftUp = true;
-      scrollDelta = Input.mouseScrollDelta.y;
+        if (Mouse.current == null)
+        {
+          mousePos = Input.mousePosition;
+          if (Input.GetMouseButtonDown(0)) mouseLeftDown = true;
+          if (Input.GetMouseButton(0)) mouseLeftHeld = true;
+          if (Input.GetMouseButtonUp(0)) mouseLeftUp = true;
+          scrollDelta = Input.mouseScrollDelta.y;
+        }
 #endif
 
-      // 1. Xử lý Pan (Kéo chuột trái)
-      if (mouseLeftDown)
-      {
-        isDragging = true;
-        lastMousePosition = mousePos;
-      }
-      else if (mouseLeftUp)
-      {
-        isDragging = false;
+        if (mouseLeftDown)
+        {
+          isDragging = true;
+          lastMousePosition = mousePos;
+        }
+        else if (mouseLeftUp)
+        {
+          isDragging = false;
+        }
+
+        if (isDragging && mouseLeftHeld)
+        {
+          panDelta = mousePos - lastMousePosition;
+          lastMousePosition = mousePos;
+        }
+
+        if (Mathf.Abs(scrollDelta) > 0.01f)
+        {
+          zoomDelta = (scrollDelta > 0f) ? zoomSpeed : -zoomSpeed;
+        }
       }
 
-      if (isDragging && mouseLeftHeld)
+      // Áp dụng Pan
+      if (panDelta.sqrMagnitude > 0.001f)
       {
-        Vector2 delta = mousePos - lastMousePosition;
-        panOffset += delta;
-        lastMousePosition = mousePos;
+        panOffset += panDelta;
         mapContent.anchoredPosition = panOffset;
       }
 
-      // 2. Xử lý Zoom (Con lăn chuột - giữ tâm nhìn ổn định khi zoom)
-      if (Mathf.Abs(scrollDelta) > 0.01f)
+      // Áp dụng Zoom
+      if (Mathf.Abs(zoomDelta) > 0.0001f)
       {
-        float zoomChange = (scrollDelta > 0f) ? zoomSpeed : -zoomSpeed;
-        float newZoom = Mathf.Clamp(currentZoom + zoomChange, minZoom, maxZoom);
+        float newZoom = Mathf.Clamp(currentZoom + zoomDelta, minZoom, maxZoom);
         if (Mathf.Abs(newZoom - currentZoom) > 0.001f)
         {
           float zoomFactor = newZoom / currentZoom;

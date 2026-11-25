@@ -47,8 +47,8 @@ namespace InfiniteLabyrinth.Interaction
     public bool CanInteract(GameObject player)
     {
       if (!enabled || !gameObject.activeInHierarchy) return false;
-      // Không cho phép tương tác nếu Blacksmith, Shop hoặc Túi đồ đang mở sẵn
-      if (BlacksmithUIController.IsOpen || ShopUIController.IsOpen || InventoryUIController.IsOpen) return false;
+      // Không cho phép tương tác nếu Blacksmith, Shop, Túi đồ hoặc Hội thoại đang mở sẵn
+      if (BlacksmithUIController.IsOpen || ShopUIController.IsOpen || InventoryUIController.IsOpen || DialogueUIController.IsOpen) return false;
       return true;
     }
 

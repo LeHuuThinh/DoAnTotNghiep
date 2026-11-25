@@ -99,6 +99,10 @@ public class ThirdPersonCamera : MonoBehaviour
   [Tooltip("Tự động tối ưu Near Clip Plane của Camera để không cắt mặt phẳng khi đứng sát (0.1 - 0.15m)")]
   [SerializeField] private float cameraNearClipPlane = 0.12f;
 
+  [Header("Aspect Ratio 16:9 Constraints")]
+  [Tooltip("Cố định khung nhìn Camera chuẩn 16:9, thêm dải đen 2 bên (Pillarbox) trên màn hình siêu dài 20:9")]
+  [SerializeField] private bool lock16x9Aspect = true;
+
   public static ThirdPersonCamera Instance { get; private set; }
 
   private TargetLockSystem lockSystem;
@@ -136,6 +140,44 @@ public class ThirdPersonCamera : MonoBehaviour
 
   public float CameraYaw => cameraYaw;
   public Quaternion PlanarRotation => Quaternion.Euler(0f, cameraYaw, 0f);
+
+  /// <summary>
+  /// Đồng bộ tức thì góc nhìn Camera theo hướng mục tiêu (dùng khi Teleport / Spawn lại tại Portal hoặc Chuông Làng).
+  /// </summary>
+  public void SnapToTargetOrientation(float? yawOverride = null)
+  {
+    if (target == null)
+    {
+      GameObject playerObj = GameObject.FindWithTag("Player");
+      if (playerObj != null) target = playerObj.transform;
+    }
+
+    if (yawOverride.HasValue)
+    {
+      cameraYaw = yawOverride.Value;
+    }
+    else if (target != null)
+    {
+      cameraYaw = target.eulerAngles.y;
+    }
+
+    yawVelocity = 0f;
+    pitchVelocity = 0f;
+    positionVelocity = Vector3.zero;
+    exitTransitionTimer = 0f;
+    enterTransitionTimer = 0f;
+
+    if (target != null)
+    {
+      Vector3 targetPosition = target.position + Vector3.up * cameraLookHeight;
+      float effectiveDistance = Mathf.Max(minZoomDistance, cameraDistance - currentParryDistanceOffset);
+      Vector3 localOffset = new Vector3(cameraSideOffset, currentHeight - cameraLookHeight, -effectiveDistance);
+      Quaternion orbitRotation = Quaternion.Euler(cameraPitch, cameraYaw, 0f);
+      Vector3 desiredPosition = targetPosition + orbitRotation * localOffset;
+      transform.position = ResolveCameraCollision(targetPosition, desiredPosition, out _);
+      transform.rotation = orbitRotation;
+    }
+  }
 
   private void Reset()
   {
@@ -219,16 +261,41 @@ public class ThirdPersonCamera : MonoBehaviour
 
     Cursor.lockState = CursorLockMode.Locked;
     Cursor.visible = false;
+    UpdateAspectRatio();
   }
 
   private void Update()
   {
+    UpdateAspectRatio();
     HandleCursorLock();
 
     // Chỉ nhận chuột xoay camera tự do khi KHÔNG ở trong trạng thái khóa mục tiêu
     if (lockSystem == null || !lockSystem.IsLockedOn)
     {
       HandleFreeCameraInput();
+    }
+  }
+
+  private void UpdateAspectRatio()
+  {
+    if (!lock16x9Aspect || cam == null || Screen.width <= 0 || Screen.height <= 0) return;
+    float targetAspect = 16f / 9f;
+    float screenAspect = (float)Screen.width / Screen.height;
+    if (screenAspect > targetAspect + 0.01f)
+    {
+      float insetWidth = targetAspect / screenAspect;
+      float barWidth = (1.0f - insetWidth) / 2.0f;
+      cam.rect = new Rect(barWidth, 0f, insetWidth, 1f);
+    }
+    else if (screenAspect < targetAspect - 0.01f)
+    {
+      float insetHeight = screenAspect / targetAspect;
+      float barHeight = (1.0f - insetHeight) / 2.0f;
+      cam.rect = new Rect(0f, barHeight, 1f, insetHeight);
+    }
+    else
+    {
+      cam.rect = new Rect(0f, 0f, 1f, 1f);
     }
   }
 
@@ -593,7 +660,7 @@ public class ThirdPersonCamera : MonoBehaviour
 
   private void HandleFreeCameraInput()
   {
-    if (InfiniteLabyrinth.UI.VictoryPortalUI.IsOpen) return;
+    if (InfiniteLabyrinth.UI.VictoryPortalUI.IsOpen || InfiniteLabyrinth.UI.DialogueUIController.IsOpen) return;
 
     Vector2 lookDelta = Vector2.zero;
     if (Mouse.current != null && Cursor.lockState == CursorLockMode.Locked)
@@ -655,6 +722,11 @@ public class ThirdPersonCamera : MonoBehaviour
       }
 
       if (InfiniteLabyrinth.UI.ShopUIController.IsOpen)
+      {
+        return;
+      }
+
+      if (InfiniteLabyrinth.UI.DialogueUIController.IsOpen)
       {
         return;
       }

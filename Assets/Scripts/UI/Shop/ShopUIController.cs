@@ -39,6 +39,8 @@ namespace InfiniteLabyrinth.UI
     [SerializeField] private RectTransform shopPanel;
     [SerializeField] private TextMeshProUGUI shopTitleText;
     [SerializeField] private TextMeshProUGUI shopDescText;
+    [SerializeField] private GameObject equipmentShopIcon;
+    [SerializeField] private GameObject suppliesShopIcon;
     [SerializeField] private Transform goodsContent;
     [SerializeField] private ScrollRect goodsScrollRect;
 
@@ -197,6 +199,8 @@ namespace InfiniteLabyrinth.UI
         {
           if (shopTitleText == null) shopTitleText = header.Find("NameText")?.GetComponent<TextMeshProUGUI>();
           if (shopDescText == null) shopDescText = header.Find("SmallDescriptionText")?.GetComponent<TextMeshProUGUI>();
+          if (equipmentShopIcon == null) equipmentShopIcon = header.Find("IconEquipmentShop")?.gameObject;
+          if (suppliesShopIcon == null) suppliesShopIcon = header.Find("IconSuppliesShop")?.gameObject;
         }
 
         Transform scroll = shopPanel.Find("ItemSellScrollView");
@@ -477,9 +481,10 @@ namespace InfiniteLabyrinth.UI
       Cursor.lockState = CursorLockMode.None;
       Cursor.visible = true;
 
-      // 2. Cài đặt tiêu đề và mô tả cửa hàng
+      // 2. Cài đặt tiêu đề, mô tả và icon cửa hàng
       if (shopTitleText != null) shopTitleText.text = currentShopData.ShopTitle;
       if (shopDescText != null) shopDescText.text = currentShopData.ShopDescription;
+      UpdateShopHeaderIcon();
 
       // 3. Nạp danh mục mặt hàng bán
       PopulateGoodsList();
@@ -566,6 +571,17 @@ namespace InfiniteLabyrinth.UI
         rootCanvasGroup.interactable = false;
       }
       transitionRoutine = null;
+    }
+
+    private void UpdateShopHeaderIcon()
+    {
+      if (currentShopData == null) return;
+
+      string identifier = !string.IsNullOrEmpty(currentShopData.ShopId) ? currentShopData.ShopId : currentShopData.name;
+      bool isSupplies = identifier.IndexOf("suppl", StringComparison.OrdinalIgnoreCase) >= 0;
+
+      if (equipmentShopIcon != null) equipmentShopIcon.SetActive(!isSupplies);
+      if (suppliesShopIcon != null) suppliesShopIcon.SetActive(isSupplies);
     }
 
     private void CachePlayerController()

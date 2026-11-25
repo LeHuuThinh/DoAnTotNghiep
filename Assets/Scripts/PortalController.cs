@@ -171,6 +171,7 @@ public class PortalController : MonoBehaviour, IInteractable
   public float HoldDuration => requiresHold ? Mathf.Max(0.01f, requiredHoldTime) : 0f;
   public float InteractionRadius => interactionRadius;
   public Transform InteractionTransform => transform;
+  public string TargetSceneName => targetSceneName;
 
   private bool isTransitioning = false;
 

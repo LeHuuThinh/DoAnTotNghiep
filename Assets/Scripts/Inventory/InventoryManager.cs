@@ -1342,6 +1342,18 @@ namespace InfiniteLabyrinth.Inventory
       OnGoldChanged?.Invoke(currentGold);
     }
 
+    private static EquipmentAffixData NormalizeLoadedAffix(EquipmentAffixData affix, ItemData item)
+    {
+      if (affix == null || item == null || !item.IsEquipment) return null;
+
+      bool hasMainStat = affix.rolledAttack > 0f || affix.rolledDefense > 0f || affix.rolledHealth > 0f || affix.rolledMainStat > 0f;
+      bool hasSubStats = affix.subStats != null && affix.subStats.Count > 0;
+      bool hasEnchantments = affix.enchantments != null && affix.enchantments.Count > 0;
+
+      // JsonUtility biến các field reference null trong JSON thành object rỗng; trả về null để không ghi đè chỉ số gốc
+      return (hasMainStat || hasSubStats || hasEnchantments) ? affix : null;
+    }
+
     /// <summary>
     /// Khôi phục toàn bộ trạng thái túi đồ và trang bị từ dữ liệu SaveData
     /// </summary>
@@ -1355,23 +1367,27 @@ namespace InfiniteLabyrinth.Inventory
       // 1. Khôi phục các ô trang bị
       equippedWeapon = (data.equippedWeapon != null && !string.IsNullOrEmpty(data.equippedWeapon.itemId)) 
         ? itemResolver(data.equippedWeapon.itemId) : null;
-      equippedWeaponUpgradeLevel = (data.equippedWeapon != null) ? data.equippedWeapon.upgradeLevel : 0;
-      equippedWeaponAffix = (data.equippedWeapon != null) ? data.equippedWeapon.affixData : null;
+      equippedWeaponUpgradeLevel = (equippedWeapon != null && data.equippedWeapon != null) ? data.equippedWeapon.upgradeLevel : 0;
+      equippedWeaponAffix = (equippedWeapon != null && data.equippedWeapon != null)
+        ? NormalizeLoadedAffix(data.equippedWeapon.affixData, equippedWeapon) : null;
 
       equippedArmor = (data.equippedArmor != null && !string.IsNullOrEmpty(data.equippedArmor.itemId)) 
         ? itemResolver(data.equippedArmor.itemId) : null;
-      equippedArmorUpgradeLevel = (data.equippedArmor != null) ? data.equippedArmor.upgradeLevel : 0;
-      equippedArmorAffix = (data.equippedArmor != null) ? data.equippedArmor.affixData : null;
+      equippedArmorUpgradeLevel = (equippedArmor != null && data.equippedArmor != null) ? data.equippedArmor.upgradeLevel : 0;
+      equippedArmorAffix = (equippedArmor != null && data.equippedArmor != null)
+        ? NormalizeLoadedAffix(data.equippedArmor.affixData, equippedArmor) : null;
 
       equippedAccessory1 = (data.equippedAccessory1 != null && !string.IsNullOrEmpty(data.equippedAccessory1.itemId)) 
         ? itemResolver(data.equippedAccessory1.itemId) : null;
-      equippedAccessory1UpgradeLevel = (data.equippedAccessory1 != null) ? data.equippedAccessory1.upgradeLevel : 0;
-      equippedAccessory1Affix = (data.equippedAccessory1 != null) ? data.equippedAccessory1.affixData : null;
+      equippedAccessory1UpgradeLevel = (equippedAccessory1 != null && data.equippedAccessory1 != null) ? data.equippedAccessory1.upgradeLevel : 0;
+      equippedAccessory1Affix = (equippedAccessory1 != null && data.equippedAccessory1 != null)
+        ? NormalizeLoadedAffix(data.equippedAccessory1.affixData, equippedAccessory1) : null;
 
       equippedAccessory2 = (data.equippedAccessory2 != null && !string.IsNullOrEmpty(data.equippedAccessory2.itemId)) 
         ? itemResolver(data.equippedAccessory2.itemId) : null;
-      equippedAccessory2UpgradeLevel = (data.equippedAccessory2 != null) ? data.equippedAccessory2.upgradeLevel : 0;
-      equippedAccessory2Affix = (data.equippedAccessory2 != null) ? data.equippedAccessory2.affixData : null;
+      equippedAccessory2UpgradeLevel = (equippedAccessory2 != null && data.equippedAccessory2 != null) ? data.equippedAccessory2.upgradeLevel : 0;
+      equippedAccessory2Affix = (equippedAccessory2 != null && data.equippedAccessory2 != null)
+        ? NormalizeLoadedAffix(data.equippedAccessory2.affixData, equippedAccessory2) : null;
 
       equippedUsable = (data.equippedUsable != null && !string.IsNullOrEmpty(data.equippedUsable.itemId)) 
         ? itemResolver(data.equippedUsable.itemId) : null;
@@ -1397,7 +1413,8 @@ namespace InfiniteLabyrinth.Inventory
             ItemData it = itemResolver(savedSlot.itemId);
             if (it != null && savedSlot.quantity > 0)
             {
-              slots[savedSlot.slotIndex].SetItem(it, savedSlot.quantity, savedSlot.upgradeLevel, savedSlot.affixData);
+              EquipmentAffixData normalizedAffix = NormalizeLoadedAffix(savedSlot.affixData, it);
+              slots[savedSlot.slotIndex].SetItem(it, savedSlot.quantity, savedSlot.upgradeLevel, normalizedAffix);
             }
           }
         }
@@ -1537,7 +1554,9 @@ namespace InfiniteLabyrinth.Inventory
       float bonus = 0f;
       if (equippedArmor != null)
       {
-        float baseDef = (equippedArmorAffix != null) ? equippedArmorAffix.rolledDefense : equippedArmor.BonusDefense;
+        float baseDef = (equippedArmorAffix != null && (equippedArmorAffix.rolledDefense > 0f || equippedArmorAffix.rolledHealth > 0f))
+          ? equippedArmorAffix.rolledDefense
+          : equippedArmor.BonusDefense;
         if (baseDef > 0f)
         {
           bonus += BlacksmithUpgradeConfig.CalculateUpgradedDefense(baseDef, equippedArmorUpgradeLevel);
@@ -1562,7 +1581,9 @@ namespace InfiniteLabyrinth.Inventory
       float bonus = 0f;
       if (equippedArmor != null)
       {
-        float baseHp = (equippedArmorAffix != null) ? equippedArmorAffix.rolledHealth : equippedArmor.BonusHealth;
+        float baseHp = (equippedArmorAffix != null && (equippedArmorAffix.rolledDefense > 0f || equippedArmorAffix.rolledHealth > 0f))
+          ? equippedArmorAffix.rolledHealth
+          : equippedArmor.BonusHealth;
         if (baseHp > 0f)
         {
           bonus += BlacksmithUpgradeConfig.CalculateUpgradedHealth(baseHp, equippedArmorUpgradeLevel);

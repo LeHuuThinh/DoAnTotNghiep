@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_06_DepthsExplorer
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_06_depths_explorer
+  questName: Chart the Third Depth
+  description: Descend through the Victory Portals until you reach Floor 3 of the
+    Labyrinth.
+  questGiverName: Ranger Lyra
+  isMainQuest: 0
+  objectiveType: 3
+  targetEnemyType: 0
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 3
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 2
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 11400000, guid: 19731baf7b62e824cadeff0da34418a9, type: 2}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 380
+  expReward: 180
+  itemRewards:
+  - item: {fileID: 11400000, guid: 95b2be8327f6bf64aa639c6b234d3ed4, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - Very few villagers have ever survived past the second guardian.
+  - Push onward through the Labyrinth portals and reach Floor 3. Prove the path is
+    still open!
+  inProgressDialogueLines:
+  - Once you defeat a floor Boss, choose to descend deeper at the Victory Portal
+    until Floor 3.
+  completedDialogueLines:
+  - You made it all the way to the third depth! Take this Kitsune Spirit Katana I
+    salvaged long ago.
+  turnedInDialogueLines:
+  - Safe hunting, pathfinder.

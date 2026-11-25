@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: MainQuest_02_EnterVillage
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: main_02_enter_village
+  questName: Into Haven Village
+  description: Follow the road ahead into Haven Village to prepare for your journey.
+  questGiverName: Main Story
+  isMainQuest: 1
+  objectiveType: 5
+  targetEnemyType: 0
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: haven_village
+  targetAmount: 1
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 1
+  nextAutoQuest: {fileID: 11400000, guid: c820906d018eaea4fb81430339db1c3d, type: 2}
+  isEndlessFloorQuest: 0
+  goldReward: 50
+  expReward: 35
+  itemRewards: []
+  offerDialogueLines: []
+  inProgressDialogueLines: []
+  completedDialogueLines: []
+  turnedInDialogueLines: []

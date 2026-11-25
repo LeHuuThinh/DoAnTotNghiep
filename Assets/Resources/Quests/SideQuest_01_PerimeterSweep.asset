@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_01_PerimeterSweep
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_01_perimeter_sweep
+  questName: Clear the Bone Vanguard
+  description: Skeleton Warriors have been spotted near the upper halls. Defeat 6
+    Skeleton Warriors in the Labyrinth.
+  questGiverName: Captain Rowan
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 1
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 6
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 1
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 120
+  expReward: 60
+  itemRewards:
+  - item: {fileID: 11400000, guid: 2ec3dab76ad431e419c18c263e89288d, type: 2}
+    quantity: 2
+  - item: {fileID: 11400000, guid: 0a5275c8def1647489bd98f46bc3a2d2, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - Good timing, recruit. Our scouts report Skeleton Warriors marching through the
+    first halls.
+  - Thin their ranks before they spill out near the portal. Bring down 6 Skeleton
+    Warriors and I will outfit you properly.
+  inProgressDialogueLines:
+  - Hold your guard up against those Skeleton Warriors. Defeat 6 of them and report
+    back.
+  completedDialogueLines:
+  - Clean swordwork! That ought to keep the vanguard in check. Take this blade and
+    some potions.
+  turnedInDialogueLines:
+  - Keep training out there. If you prove yourself further, I will have a deeper
+    task for you.

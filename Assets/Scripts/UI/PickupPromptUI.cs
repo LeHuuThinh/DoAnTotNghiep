@@ -167,7 +167,12 @@ namespace InfiniteLabyrinth.UI
 
       if (bgCorner != null) bgCorner.SetActive(isSelected);
       if (iconCorner != null) iconCorner.SetActive(isSelected);
-      if (canvasGroup != null) canvasGroup.alpha = isSelected ? 1.0f : 0.6f;
+      if (canvasGroup != null)
+      {
+        canvasGroup.alpha = isSelected ? 1.0f : 0.6f;
+        canvasGroup.interactable = true;
+        canvasGroup.blocksRaycasts = true;
+      }
     }
 
     private void OnEnable()

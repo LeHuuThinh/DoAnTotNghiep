@@ -77,6 +77,13 @@ namespace InfiniteLabyrinth.UI
 
       if (scrollHintRoot != null) scrollHintRoot.SetActive(false);
 
+      // Đảm bảo InteractionListUI luôn hiển thị và nhận cảm ứng chạm đè lên trên MobileControlsCanvas (SortingOrder = 5)
+      var canvas = GetComponent<Canvas>();
+      if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
+      canvas.overrideSorting = true;
+      canvas.sortingOrder = 20;
+      if (GetComponent<GraphicRaycaster>() == null) gameObject.AddComponent<GraphicRaycaster>();
+
       if (listCanvasGroup != null)
       {
         listCanvasGroup.alpha = 0f;
@@ -313,6 +320,7 @@ namespace InfiniteLabyrinth.UI
     {
       DeactivateAllSlots();
       activeSlotsByTargetIndex.Clear();
+
       if (listCanvasGroup != null)
       {
         listCanvasGroup.alpha = 0f;

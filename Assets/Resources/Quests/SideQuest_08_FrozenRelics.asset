@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_08_FrozenRelics
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_08_frozen_relics
+  questName: Whispers of Eternal Frost
+  description: Bring 4 Arcane Dust to Archmage Aldrin to forge frost-resistant wards.
+  questGiverName: Archmage Aldrin
+  isMainQuest: 0
+  objectiveType: 1
+  targetEnemyType: 4
+  targetItem: {fileID: 11400000, guid: 98bf2e694ac553b489c2d1a1eac5d66c, type: 2}
+  consumeItemOnTurnIn: 1
+  targetLocationId: 
+  targetAmount: 4
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 2
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 11400000, guid: b02dbf1c76aad6540bb6af1f19113b75, type: 2}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 320
+  expReward: 150
+  itemRewards:
+  - item: {fileID: 11400000, guid: ee9a7b5216f7cfb4b916e0d9eef5c8b3, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - The Ice Golem awaits inside the Boss Sanctum, its frost spells capable of shattering
+    ordinary steel.
+  - Gather 4 Arcane Dust for me and I will gift you enchanted Frostborne Platemail.
+  inProgressDialogueLines:
+  - Arcane Dust drops from Skeleton Mages and treasure chests. Bring me 4 samples.
+  completedDialogueLines:
+  - "Magnificent purity! Take this Frostborne Platemail\u2014and listen well on Day
+    3 for the ultimate trial."
+  turnedInDialogueLines:
+  - Come speak to me on Day 3 if you dare face a legend's test.

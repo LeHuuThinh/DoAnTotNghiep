@@ -410,6 +410,26 @@ public abstract class EnemyAIBase : MonoBehaviour
     {
       InfiniteLabyrinth.Progression.PlayerProgression.Instance.GainExp(expReward);
     }
+
+    // Báo cáo tiêu diệt quái cho hệ thống Nhiệm vụ (QuestManager)
+    if (InfiniteLabyrinth.Quest.QuestManager.HasInstance)
+    {
+      InfiniteLabyrinth.Quest.QuestManager.Instance.ReportEnemyKilled(GetQuestEnemyType(), isElite, false);
+    }
+  }
+
+  /// <summary>
+  /// Xác định phân loại quái vật phục vụ theo dõi nhiệm vụ (KillEnemy).
+  /// </summary>
+  protected virtual InfiniteLabyrinth.Quest.QuestEnemyType GetQuestEnemyType()
+  {
+    if (this is SkeletonMageAI) return InfiniteLabyrinth.Quest.QuestEnemyType.SkeletonMage;
+    if (this is SkeletonRogueAI) return InfiniteLabyrinth.Quest.QuestEnemyType.SkeletonRogue;
+    if (gameObject.name.IndexOf("Minion", System.StringComparison.OrdinalIgnoreCase) >= 0)
+    {
+      return InfiniteLabyrinth.Quest.QuestEnemyType.SkeletonMinion;
+    }
+    return InfiniteLabyrinth.Quest.QuestEnemyType.SkeletonWarrior;
   }
 
   protected virtual void Update()

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_07_ArcaneSuppression
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_07_arcane_suppression
+  questName: Shatter the Bone Casters
+  description: Skeleton Mages warp the Labyrinth's mana with fiery ground runes.
+    Defeat 4 Skeleton Mages.
+  questGiverName: Archmage Aldrin
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 4
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 4
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 1
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 180
+  expReward: 90
+  itemRewards:
+  - item: {fileID: 11400000, guid: 35fb540df63871148a3c056092261912, type: 2}
+    quantity: 2
+  - item: {fileID: 11400000, guid: d956e73ea3554a48b4b2f0ed1855fbdb, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - Can you feel that tremor in the ether? Undead mages are channeling unstable sigils
+    below.
+  - Defeat 4 Skeleton Mages before their wards destabilize Haven's portal.
+  inProgressDialogueLines:
+  - Wait for their staff glow to finish charging, dodge the rune circle, and strike!
+    4 Mages remain.
+  completedDialogueLines:
+  - The mana currents are calmer already. Accept this Arcane Conduit Ring and Spirit
+    Nectar.
+  turnedInDialogueLines:
+  - "Return on Day 2\u2014I will need raw Arcane Dust to divine the Frost Titan's
+    weakness."

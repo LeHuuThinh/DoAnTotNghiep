@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_12_SwarmControl
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_12_swarm_control
+  questName: Thin the Horde
+  description: Skeleton Minions swarm in packs through the ruins. Defeat 8 Skeleton
+    Minions.
+  questGiverName: Scout Gareth
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 2
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 8
+  requireEliteKill: 0
+  requireNoDamageTaken: 0
+  minRequiredDay: 1
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 130
+  expReward: 65
+  itemRewards:
+  - item: {fileID: 11400000, guid: 498fa9ecd49cf114a869eff04139fd60, type: 2}
+    quantity: 2
+  - item: {fileID: 11400000, guid: d3d64b16a9d03e749abe5fc57238dfc6, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - Hey there! Those scrappy Skeleton Minions aren't strong alone, yet they flank
+    like wolves.
+  - Cut down 8 Skeleton Minions and I will hook you up with a solid Bonecleaver Blade.
+  inProgressDialogueLines:
+  - "Keep an eye out for flankers while fighting Skeleton Minions\u20148 kills and
+    we're good."
+  completedDialogueLines:
+  - Nice cleanup! Enjoy the Bonecleaver Blade and Ironbark Brews. Come back tomorrow
+    for a real bounty.
+  turnedInDialogueLines:
+  - "Check back on Day 2\u2014I spotted a crimson swordsman prowling the Boss Sanctum."

@@ -4,6 +4,7 @@ using UnityEngine.Events;
 
 public class Health : MonoBehaviour, IDamageable
 {
+  public static event Action<float> OnPlayerDamaged;
   [Header("Health Settings")]
   [SerializeField] private float maxHealth = 100f;
   [SerializeField] private float currentHealth;
@@ -154,14 +155,29 @@ public class Health : MonoBehaviour, IDamageable
     // Item 1: Bảo lưu lượng máu còn lại của Player xuyên TẤT CẢ các Scene (Dù xuống tầng hay về Làng)
     if (CompareTag("Player"))
     {
+      // Áp dụng sớm bonus Max HP từ Progression & Equipment nếu các Manager DontDestroyOnLoad đã sẵn sàng,
+      // tránh bị clamp nhầm xuống máu gốc prefab trước khi PlayerProgression chạy sau 1 frame.
+      float progHp = InfiniteLabyrinth.Progression.PlayerProgression.HasInstance
+        ? InfiniteLabyrinth.Progression.PlayerProgression.Instance.BonusHealth
+        : 0f;
+      float equipHp = InfiniteLabyrinth.Inventory.InventoryManager.HasInstance
+        ? InfiniteLabyrinth.Inventory.InventoryManager.Instance.GetTotalHealthBonus()
+        : 0f;
+      if (progHp > 0f || equipHp > 0f)
+      {
+        maxHealth = Mathf.Max(1f, baseMaxHealth + progHp + equipHp);
+      }
+
       if (s_PersistentPlayerHealth.HasValue)
       {
-        currentHealth = Mathf.Clamp(s_PersistentPlayerHealth.Value, 1f, maxHealth);
+        // Chưa clamp theo maxHealth tại Awake nếu Progression/Inventory chưa kịp nạp bonus;
+        // SetBonusMaxHealth() sẽ clamp chính xác theo MaxHP thực tế ngay sau đó.
+        currentHealth = Mathf.Max(1f, s_PersistentPlayerHealth.Value);
         Debug.Log($"<color=cyan>[Health]</color> 🩸 Đã khôi phục Máu từ scene trước (static cache): {currentHealth:F0}/{maxHealth:F0}");
       }
       else if (GameManager.HasInstance && GameManager.Instance.HasSavedHealth)
       {
-        currentHealth = Mathf.Clamp(GameManager.Instance.SavedHealth, 1f, maxHealth);
+        currentHealth = Mathf.Max(1f, GameManager.Instance.SavedHealth);
         s_PersistentPlayerHealth = currentHealth;
         Debug.Log($"<color=cyan>[Health]</color> 🩸 Đã khôi phục Máu từ scene trước (GameManager): {currentHealth:F0}/{maxHealth:F0}");
       }
@@ -257,6 +273,7 @@ public class Health : MonoBehaviour, IDamageable
     {
       s_PersistentPlayerHealth = currentHealth;
       if (GameManager.HasInstance) GameManager.Instance.SavePlayerHealth(currentHealth);
+      OnPlayerDamaged?.Invoke(actualDamage);
     }
     Debug.Log($"[Trúng đòn!] Mục tiêu dính {actualDamage} (gốc: {damage}) sát thương{(isCrit ? " [CRITICAL!]" : "")}. Máu còn lại: {currentHealth}/{maxHealth}");
 

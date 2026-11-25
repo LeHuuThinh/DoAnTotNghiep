@@ -76,9 +76,10 @@ namespace InfiniteLabyrinth.Player
 
     private void Update()
     {
-      // 1. Nếu đang mở túi đồ, cửa hàng hoặc lò rèn (hoặc vừa đóng cùng frame) thì hủy tương tác ngay lập tức
-      if (InventoryUIController.IsOpen || ShopUIController.IsOpen || BlacksmithUIController.IsOpen ||
-          Time.frameCount == ShopUIController.LastClosedFrame || Time.frameCount == BlacksmithUIController.LastClosedFrame)
+      // 1. Nếu đang mở túi đồ, cửa hàng, lò rèn hoặc hội thoại (hoặc vừa đóng cùng frame) thì hủy tương tác ngay lập tức
+      if (InventoryUIController.IsOpen || ShopUIController.IsOpen || BlacksmithUIController.IsOpen || DialogueUIController.IsOpen ||
+          Time.frameCount == ShopUIController.LastClosedFrame || Time.frameCount == BlacksmithUIController.LastClosedFrame ||
+          Time.frameCount == DialogueUIController.LastClosedFrame)
       {
         ClearAllTargets();
         return;
@@ -361,10 +362,6 @@ namespace InfiniteLabyrinth.Player
         isMobileHolding = true;
         holdTimer = 0f;
         NotifyTargetsChanged();
-      }
-      else
-      {
-        ExecuteSelectedTarget();
       }
     }
 
