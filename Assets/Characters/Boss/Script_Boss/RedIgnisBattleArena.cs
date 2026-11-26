@@ -52,9 +52,22 @@ public class RedIgnisBattleArena : MonoBehaviour
     private Quaternion initialPlayerRotation;
     private bool hasSavedInitialTransforms = false;
 
+    private void Awake()
+    {
+        AutoFindReferences();
+    }
+
     private void Start()
     {
         AutoFindReferences();
+        if (bossAgent == null && bossHealth == null)
+        {
+            // Trong Scene không có Red Ignis -> Tắt arena này để tránh quét liên tục và tránh xung đột
+            Debug.Log("<color=gray>[RedIgnisBattleArena]</color> Không tìm thấy Red Ignis trong Scene này. Tự động tắt để tránh xung đột.");
+            enabled = false;
+            return;
+        }
+
         if (playerStats != null)
         {
             playerStats.RefillSpiritToFull();
@@ -92,6 +105,17 @@ public class RedIgnisBattleArena : MonoBehaviour
         {
             playerStats = playerTransform.GetComponent<PlayerStats>();
             if (playerStats == null) playerStats = playerTransform.GetComponentInParent<PlayerStats>();
+        }
+
+        // Tự động đảm bảo component PlayerBotAI trên Player được bật (sẵn sàng lắng nghe phím B)
+        if (playerTransform != null)
+        {
+            var botAI = playerTransform.GetComponent<PlayerBotAI>();
+            if (botAI != null && !botAI.enabled)
+            {
+                botAI.enabled = true;
+                Debug.Log("<color=green>[RedIgnisBattleArena]</color> 🟢 Đã tự động kích hoạt PlayerBotAI trên Player (Sẵn sàng nhận phím B để đối luyện).");
+            }
         }
 
         // Tự động ghi nhớ vị trí ban đầu của 2 bên trên sàn đấu (không cần căn chỉnh thủ công GameObject Arena)
@@ -202,7 +226,10 @@ public class RedIgnisBattleArena : MonoBehaviour
 
     public void ResetPositions()
     {
-        // 1. Reset vị trí Boss
+        // 1. Reset vị trí Boss (Tắt CharacterController để Unity không chặn việc dịch chuyển tức thời)
+        CharacterController bossCC = (bossTransform != null) ? bossTransform.GetComponent<CharacterController>() : null;
+        if (bossCC != null) bossCC.enabled = false;
+
         if (bossSpawnPoint != null && bossTransform != null)
         {
             bossTransform.position = bossSpawnPoint.position;
@@ -213,6 +240,16 @@ public class RedIgnisBattleArena : MonoBehaviour
             bossTransform.position = initialBossPosition;
             bossTransform.rotation = initialBossRotation;
         }
+        else if (bossTransform != null && playerTransform != null)
+        {
+            // Dự phòng nếu chưa kịp ghi nhận: Lấy trung điểm giữa Boss và Player hiện tại
+            Vector3 center = (bossTransform.position + playerTransform.position) * 0.5f;
+            Vector3 bossPos = center + Vector3.forward * (defaultResetDistance * 0.5f);
+            bossTransform.position = bossPos;
+            bossTransform.LookAt(new Vector3(playerTransform.position.x, bossPos.y, playerTransform.position.z));
+        }
+
+        if (bossCC != null) bossCC.enabled = true;
 
         // 2. Reset vị trí Player
         if (playerSpawnPoint != null && playerTransform != null)
@@ -246,6 +283,24 @@ public class RedIgnisBattleArena : MonoBehaviour
             playerTransform.position = playerPos;
             playerTransform.LookAt(new Vector3(bossPos.x, playerPos.y, bossPos.z));
             if (cc != null) cc.enabled = true;
+        }
+
+        // Reset trạng thái Animator Player nếu có
+        if (playerTransform != null)
+        {
+            Animator pAnim = playerTransform.GetComponentInChildren<Animator>();
+            if (pAnim != null)
+            {
+                pAnim.ResetTrigger("Die");
+                pAnim.ResetTrigger("GetHit");
+                pAnim.Play("Locomotion", 0, 0f);
+            }
+
+            var botAI = playerTransform.GetComponent<PlayerBotAI>();
+            if (botAI != null)
+            {
+                botAI.ResetBot();
+            }
         }
     }
 }

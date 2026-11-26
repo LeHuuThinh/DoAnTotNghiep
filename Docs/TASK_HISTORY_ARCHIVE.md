@@ -839,3 +839,58 @@
   - Khắc phục triệt để bug `currentHealth += (maxHealth - oldMax)` trong `Health.SetBonusMaxHealth`: Khi người chơi tháo/gắn trang bị thay đổi Max Health, máu hiện tại được bảo toàn nguyên vẹn (`currentHealth = Mathf.Min(currentHealth, maxHealth)`).
   - Triệt tiêu 100% hiện tượng tháo ra gắn vào vài lần để hồi đầy cây máu miễn phí.
   - Đồng bộ logic bảo toàn thể lực hiện tại trong `PlayerStats.SetBonusMaxStamina`.
+
+
+---
+
+## 🚩 BỔ SUNG LỊCH SỬ KỸ THUẬT (Cập nhật ngày 26/11/2026)
+
+### GIAI ĐOẠN 4 (Bổ sung & Hoàn thiện Bộ Ba Boss AI)
+
+- [x] **BOSS-06: Thiết Kế & Triển Khai Boss Darkness Ignis (`Boss_DarknessIgnis.prefab`, `DarknessIgnisController.cs`, `IgnisTim`)** *(HOÀN THÀNH)*
+  - **Mô Hình & Động Tác (`IgnisTim`):** Sử dụng model `IgnisTim` (`Assets/Characters/Boss/IgnisTim/`) với vũ khí `KiemTim` (`KiemIgnisTim.fbx`) gắn trên `mixamorig:RightHand`; dựng hoạt ảnh `IdleDI.anim` kế thừa từ `IdleRI.anim`.
+  - **Animator Controller (`DarkNightAnimator.controller`):** 10 Parameters (`MoveType`, `Speed`, `WalkSpeed`, `MoveX`, `MoveZ`, `HorizontalSlash`, `JumpAttack`, `ComboAttack`, `TeleportSlash`, `Dead`) và 10 States (`IdleDI`, `WalkDN`, `WalkBackDI`, `WalkLeftDI`, `WalkRightDI`, `HorizontalSlashDI`, `JumpAttackDI`, `ComboAttackDI`, `TeleportSlashDI`, `DeadDI`), cross-fade 4 hướng 0.15s.
+  - **Bộ Điều Khiển Chiến Đấu (`DarknessIgnisController.cs`):**
+    + Sinh tồn: `1200 HP`, `25 DEF`, **không** có cơ chế hóa cuồng Phase 2 ở 50% HP; gỡ bỏ thanh máu World Space theo yêu cầu; giữ nhịp đòn `attackPacingInterval = 4.5s` và Timing Mixup (loại trừ `JumpAttackDI` & `TeleportSlashDI`).
+    + *Skill 1 - `HorizontalSlashDI`:* Phóng sóng kiếm ngang `SlashSkill1.prefab` (`DarknessIgnisSlashProjectile.cs`), xuyên mục tiêu 1 lần hit, dmg 50, delay 0.40s.
+    + *Skill 2 - `JumpAttackDI`:* Nhảy bổ dậm đất AoE bán kính `2.4m`, dmg 80, khóa pha bay trên không đồng bộ hoàn hảo với `anim.speed` và nổ `Ignis_Jump_Impact.prefab`.
+    + *Skill 3 - `ComboAttackDI`:* Chém 4 nhát liên hoàn bám sát Player với `SmoothFaceTarget(p, 180f)` khớp mốc `[0.40s, 0.95s, 1.55s, 2.20s]`, dmg 35/nhát.
+    + *Skill 4 - `TeleportSlashDI`:* Chuỗi 5 pha dịch chuyển (`Purple Explosion.prefab` ẩn thân 0.45s $\to$ tái hiện trước mặt Player 1.8m tránh tường $\to$ cắm kiếm nổ AoE bán kính `3.0m`, dmg 85, cd 12s).
+  - **Vật Lý Áo Choàng & Đuôi Tóc (`DarknessIgnisClothMotion.cs`):** 11 SpringBones Verlet và 16 Colliders giải phẫu chống xuyên thân.
+
+- [x] **ML-03 & ML-04 (Cập nhật Hoàn thiện Red Ignis & Darkness Ignis ML-Agents ONNX):**
+  - **Red Ignis (`RedIgnisAgent.cs`, `RedIgnisBattleArena.cs`):**
+    + Chuẩn hóa Spacing `3.5m - 6.5m` và `minStrafeDistance = 2.5m`, `minStrafeDuration = 1.2s`; thêm `jumpAttackMinDistance = 7.0f` (khóa & phạt `-0.8f` nếu dùng JumpAttack ở cự ly gần).
+    + Sóng kiếm Chiêu 1 (`35m`) & Chiêu 2 (`32m`) xuyên mục tiêu (`pierceTargets = true`, dùng `HashSet` tránh hit kép).
+    + Endless Sparring Rounds: Tự khởi tạo `RedIgnisBattleArena`, tạm ngắt `CharacterController` khi reset tọa độ, đặt `loopTime = false` trên `DeadRI.anim`/`DeadDI.anim`, `BossVictoryDirector.cs` bỏ qua cutscene khi ở chế độ `BattleArena`.
+    + Huấn luyện & đóng gói mô hình `Assets/TrainingAI/RedIgnis_Run06/RedIgnisSoulsAI.onnx` (`52,580` steps) gắn lên `Boss_RedIgnis.prefab`.
+  - **Darkness Ignis (`DarknessIgnisAgent.cs`, `DarknessIgnisBattleArena.cs`, `DarknessIgnis_PPO.yaml`):**
+    + 29 Vector Observations (tọa độ, cự ly, cos/sin, máu & `IsBusy`, 5 slot cooldown, máu/stamina/5 trạng thái/vận tốc Player, 4 raycast tường 12m, tâm sàn, `isPlayerHealingWindow`, `lastUsedSkillIndex` chống spam chiêu).
+    + Action Space `[5, 5, 2]` + Action Masking đồng bộ tầm hiệu quả từng kỹ năng (`HorizontalSlash`, `JumpAttack`, `ComboAttack`, `TeleportSlash`) & Timing Mixup `0.35s`.
+    + Huấn luyện & đóng gói mô hình `Assets/TrainingAI/DarknessIgnis_Run01/DarknessIgnisSoulsAI.onnx` (`38,272` steps) gắn lên `Boss_DarknessIgnis.prefab`.
+
+---
+
+### GIAI ĐOẠN 5 (Bổ sung Menu, Save System, Quest System, Story Comic & Aggro UI)
+
+- [x] **POL-01: Hệ Thống Menu Hoàn Chỉnh (`MainMenuController.cs`, `SettingsUIController.cs`, `PauseMenuController.cs`):**
+  - Hoàn thiện MainMenu (kèm video background động `MainMenuVideoBackground.cs` & truyện tranh mở màn 10 panel `NewGameStoryComicController.cs` + SFX `Assets/Audio/Story/`), Settings URP (RenderScale `0.75-1.0`, ShadowDistance, FXAA/SMAA, Volume Sliders), và PauseMenu phím Esc.
+- [x] **SAVE-01: Hệ Thống Lưu & Nạp Tiến Trình Game (`SaveManager.cs`, `SaveData.cs`):**
+  - Lưu trữ JSON an toàn dữ liệu `CurrentDay`, `CurrentFloor`, EXP/Level/Điểm Tiềm Năng, Vàng, Túi đồ 30 ô & Trang bị, Trạng thái Quest.
+- [x] **QUEST-01: Hệ Thống Nhiệm Vụ & Bia Tập Đánh Làng Haven (`QuestManager.cs`, `QuestData.cs`, `QuestGiverInteractable.cs`):**
+  - Hệ thống nhận/trả nhiệm vụ qua NPC (`QuestListUI.cs`, `QuestSelectedDetailsUI.cs`, `QuestWaypointMarkerUI.cs`, `QuestLocationTrigger.cs`, icon bản đồ `Quest.png`/`QuestCompleted.png`), kèm SFX nhận/hoàn thành quest và `training_dummy.prefab` tại làng để thử sát thương.
+- [x] **POL-06: Chỉ Báo Quái Aggro & Thanh Poise Boss (`EnemyAggroIndicatorUI.cs`, `BossHUDController.cs`):**
+  - Hiển thị biểu tượng cảnh báo khi quái phát hiện truy đuổi (`MonsterAgro.png`); nâng cấp `BossHUDController` (`BossCanvas.prefab`) hiển thị thanh chịu đòn Poise Boss (`Boss_Poise_Fill.png`).
+
+---
+
+### GIAI ĐOẠN 8: Xuất Bản Nền Tảng Android & Tối Ưu Di Động (Hoàn thành 100%)
+
+- [x] **AND-01: Hệ Thống Điều Khiển Cảm Ứng Di Động (`FloatingJoystick.cs`, `MobileActionButton.cs`, `MobileCameraTouchZone.cs`, `MobileControlsManager.cs`):**
+  - Floating Joystick góc trái; Cụm nút Attack (Tap combo / Hold gồng), Roll/Sprint (Hold > 0.25s tự giữ Sprint Lock miễn là còn đẩy Joystick), Parry, Jump, Target Lock; Vùng xoay Camera đa điểm nửa phải; Đóng gói `MobileControlsCanvas.prefab` tự ẩn/hiện theo nền tảng.
+- [x] **AND-02: Thích Ứng Giao Diện & Tương Tác Di Động (`SafeAreaFitter.cs`, `MobileTopToggles.cs`, `InteractionSlotClickHandler.cs`):**
+  - Tương tác chạm trực tiếp danh sách `InteractionListUI` (SortingOrder 20, tách Tap nhặt đồ/nói chuyện NPC vs Hold cổng 2.0s); Cụm nút góc trên (Inventory, Map với Pinch-Zoom & 1-finger Pan, Pause); Nút `[X]` đóng 4 cửa sổ chính & khử lỗi dính màu nút; `SafeAreaFitter.cs` thích ứng tai thỏ/nốt ruồi và `ResetAllStates()` chống trôi nhân vật khi mở modal.
+- [x] **AND-03: Cấu Hình Môi Trường & Thiết Lập Android Player Settings:**
+  - Unity 6 `AndroidPlayer`, Package `com.tapcodedienloan.infinitelabyrinth`, Min SDK API 26 (Android 8.0+), `IL2CPP`, `ARM64`, Khóa xoay ngang (`LandscapeLeft`/`LandscapeRight`), URP `Mobile_RPAsset` (RenderScale 0.8, 1 shadow cascade), `Assets/Plugins/Android/AndroidManifest.xml`.
+- [x] **AND-04: Xuất Bản File APK & Hiệu Chỉnh Trải Nghiệm Thiết Bị Thật:**
+  - Đồng bộ anchor tâm `(0.5, 0.5)` cho `FloatingJoystick` sửa lỗi trôi visual; Cố định tỷ lệ 16:9 (`androidMaxAspectRatio: 1.777778`, Viewport Rect Pillarbox trên `ThirdPersonCamera.cs`, Canvas Match Height = 1.0) chống bẹp UI trên màn hình 20:9 (`2400x1080`).

@@ -9,7 +9,14 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7960512452402231492}
-  m_Layer: 0
+  - component: {fileID: 3806274301772261097}
+  - component: {fileID: 3806274301772261098}
+  - component: {fileID: 3806274301772261099}
+  - component: {fileID: 4693721257989699828}
+  - component: {fileID: 4679275123697775893}
+  - component: {fileID: 4052892601178878195}
+  - component: {fileID: 6182930475618293047}
+  m_Layer: 9
   m_Name: Boss_DarknessIgnis
   m_TagString: Enemy
   m_Icon: {fileID: 0}
@@ -30,8 +37,283 @@ Transform:
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 6504530199780413891}
+  - {fileID: 7491440902550185309}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!143 &3806274301772261097
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3996054442580266807}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 1.45
+  m_Radius: 0.35
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0.725, z: 0}
+--- !u!114 &3806274301772261098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3996054442580266807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba56f90bd0b315947a05c2df791af57b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxHealth: 1200
+  currentHealth: 1200
+  isInvulnerable: 0
+  baseDefense: 25
+  onHealthChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  onTakeDamage:
+    m_PersistentCalls:
+      m_Calls: []
+  onDeath:
+    m_PersistentCalls:
+      m_Calls: []
+  onBleedStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  bleedVfxPrefab: {fileID: 0}
+--- !u!114 &3806274301772261099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3996054442580266807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4dc4cc55632aa643b27d8d0ed981b13, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bossMaxHealth: 1200
+  bossDefense: 25
+  bossExpReward: 350
+  onHealthChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  moveSpeed: 4.2
+  backwardSpeed: 1.8
+  strafeSpeed: 1.9
+  moveAcceleration: 9
+  moveDeceleration: 12
+  locomotionDampTime: 0.1
+  alwaysFacePlayer: 1
+  facePlayerSpeed: 110
+  gravity: -20
+  groundedGravity: -5
+  playerTarget: {fileID: 0}
+  autoFindPlayer: 1
+  weaponSocket: {fileID: 993793766412456656}
+  slashSpawnPoint: {fileID: 7491440902550185309}
+  weaponFlame: {fileID: 6410578836813596153}
+  swordFlameDensity: 1.35
+  swordFlameSize: 1.25
+  swordFlameAlpha: 1.2
+  weaponTrail: {fileID: 1473833674738101021}
+  enableTimingMixup: 1
+  timingMixupChance: 0.5
+  windupWaitTime: 0.2
+  minHoldDuration: 0.5
+  maxHoldDuration: 0.8
+  holdAnimationSpeed: 0.02
+  horizontalSlashPrefab: {fileID: 3020920808754819069, guid: c15ca65556c95c8479b49be1a46215d7, type: 3}
+  horizontalSlashImpactVfxPrefab: {fileID: 0}
+  horizontalSlashDamage: 50
+  horizontalSlashCooldown: 6
+  horizontalSlashDelay: 1.4
+  horizontalSlashProjectileSpeed: 20
+  horizontalSlashMaxDistance: 20
+  horizontalSlashTiltAngle: 0
+  horizontalSlashHeightOffset: 1
+  horizontalSlashTotalDuration: 1.6
+  jumpImpactVfxPrefab: {fileID: 3432958286849152088, guid: 1b9373aad324493c8d86f10019999259, type: 3}
+  jumpAttackDamage: 80
+  jumpAttackCooldown: 9
+  jumpAttackWindupDelay: 0.25
+  jumpAttackLeapDuration: 0.85
+  jumpLeapSpeed: 12
+  jumpLeapDistance: 25
+  jumpStopOffset: 1.3
+  jumpAttackApexHeight: 1.8
+  jumpAttackRadius: 2.4
+  jumpImpactHeightOffset: 0
+  jumpAttackRecoveryDuration: 0.85
+  comboHitDamage: 35
+  comboAttackCooldown: 10
+  comboHitTimers:
+  - 0.4
+  - 0.95
+  - 1.55
+  - 2.2
+  comboLungeDistance: 0.55
+  comboHitRadius: 3.2
+  comboRecoveryDuration: 0.9
+  teleportVfxPrefab: {fileID: 1013519736820673030, guid: 7ec363c8df426644ea85f8d6d570561c, type: 3}
+  teleportImpactVfxPrefab: {fileID: 3432958286849152088, guid: 1b9373aad324493c8d86f10019999259, type: 3}
+  teleportSlashDamage: 85
+  teleportSlashCooldown: 12
+  teleportOffsetDistance: 1.8
+  teleportSlamOffset: 1.5
+  teleportSlashRadius: 3
+  teleportRecoveryDuration: 0.9
+  attackSlashDamage: 65
+  attackSlashCooldown: 4
+  attackSlashDelay: 0.55
+  attackSlashLungeDistance: 1.2
+  attackSlashReach: 3.5
+  attackSlashMaxAngle: 85
+  attackSlashTrailDuration: 0.55
+  attackSlashImpactVfxPrefab: {fileID: 0}
+  attackSlashTotalDuration: 1.67
+  jumpAttackFacingOffset: 0
+  comboAttackFacingOffset: 0
+  teleportSlashFacingOffset: 0
+  attackSlashFacingOffset: 68
+  comboAttackReach: 2.4
+  comboAttackMaxAngle: 65
+  attackPacingInterval: 4.5
+  hitFlashDuration: 0.12
+  hitFlashColor: {r: 1, g: 0.8584906, b: 0.8584906, a: 1}
+--- !u!114 &4693721257989699828
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3996054442580266807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d1c4e0b1822b495aa52bc52839ecb30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.Policies.BehaviorParameters
+  m_BrainParameters:
+    VectorObservationSize: 29
+    NumStackedVectorObservations: 1
+    m_ActionSpec:
+      m_NumContinuousActions: 0
+      BranchSizes: 050000000600000002000000
+    VectorActionSize: 050000000600000002000000
+    VectorActionDescriptions: []
+    VectorActionSpaceType: 0
+    hasUpgradedBrainParametersWithActionSpec: 1
+  m_Model: {fileID: 5022602860645237092, guid: 5b228de09386cd2458da4694e0c1ecd3, type: 3}
+  m_InferenceDevice: 0
+  m_BehaviorType: 0
+  m_BehaviorName: DarknessIgnisSoulsAI
+  TeamId: 0
+  m_UseChildSensors: 1
+  m_UseChildActuators: 1
+  m_DeterministicInference: 0
+  m_ObservableAttributeHandling: 0
+--- !u!114 &4679275123697775893
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3996054442580266807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4190117fcd0d714c90101311acc2002, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarknessIgnisAgent
+  agentParameters:
+    maxStep: 0
+  hasUpgradedFromAgentParameters: 1
+  MaxStep: 0
+  controller: {fileID: 3806274301772261099}
+  bossHealth: {fileID: 3806274301772261098}
+  playerTransform: {fileID: 0}
+  playerHealth: {fileID: 0}
+  playerController: {fileID: 0}
+  playerCombat: {fileID: 0}
+  playerStats: {fileID: 0}
+  arenaCenter: {x: 0, y: 0, z: 0}
+  arenaRadius: 25
+  optimalDistanceMin: 3.5
+  optimalDistanceMax: 6.5
+  backwardLockDistance: 6.5
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 1
+  rollCatchReward: 1.5
+  healPunishReward: 2
+  hitPlayerReward: 1
+  defeatPlayerReward: 5
+  hitIFramePenalty: -0.5
+  whiffAttackPenalty: -0.4
+  takeDamagePenalty: -0.8
+  deathPenalty: -3
+  respawnBossOnDeath: 0
+  movePersistenceTime: 0.5
+  minStrafeDistance: 2.5
+  minStrafeDuration: 1.2
+  isManagedByArena: 0
+--- !u!114 &4052892601178878195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3996054442580266807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a5c9d521e5ef4759a8246a07d52221e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.DecisionRequester
+  DecisionPeriod: 5
+  DecisionStep: 0
+  TakeActionsBetweenDecisions: 1
+--- !u!114 &6182930475618293047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3996054442580266807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 266d40eaf335855469e90ae24da635cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarknessIgnisClothMotion
+  targetSimulationFps: 60
+  maxFrameDeltaTime: 0.05
+  maxSubstepsPerFrame: 3
+  teleportResetDistance: 1.5
+  enableGroundCollision: 1
+  groundClearanceOffset: 0.04
+  footstepCycleOffset: 0.2
+  stepLateralSwayStrength: 0.11
+  stepVerticalBounceStrength: 0
+  stepWaveLagRadians: 1.35
+  aerodynamicLiftStrength: 0
+  wingSpreadStrength: 1.65
+  idleBreezeStrength: 0.04
+  hatTailForceScale: 0.22
+  fallStabilizationStrength: 0.65
+  turnDampingThresholdDegPerSec: 45
+  maxExtraTurnDrag: 0.28
 --- !u!1 &4269797432949002736
 GameObject:
   m_ObjectHideFlags: 0
@@ -63,6 +345,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 120583505618671882}
+  - {fileID: 5486176167298535561}
   m_Father: {fileID: 4340690089019180574}
   m_LocalEulerAnglesHint: {x: 12.115, y: -79.389, z: -86.935}
 --- !u!65 &8827853422900463643
@@ -86,6 +369,37 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.55602694, y: 0.16243364, z: 1.3593102}
   m_Center: {x: -0.023711264, y: 0.0044428827, z: 1.1142281}
+--- !u!1 &5183950090897731107
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7491440902550185309}
+  m_Layer: 0
+  m_Name: SlashSpawnPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7491440902550185309
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5183950090897731107}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.08, y: 0.75, z: 0.7}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7960512452402231492}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &443287295212224225
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -148,6 +462,199 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 74a3ad187b7eecd49a5520dce6647bbe, type: 3}
   m_PrefabInstance: {fileID: 443287295212224225}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6754885010003420902
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 993793766412456656}
+    m_Modifications:
+    - target: {fileID: 380799756541371167, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: auraSizeMultiplier
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 380799756541371167, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: auraAlphaMultiplier
+      value: 1.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 380799756541371167, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: auraDensityMultiplier
+      value: 1.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1770177297917458333, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 94
+      objectReference: {fileID: 0}
+    - target: {fileID: 1770177297917458333, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startSize.scalar
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1770177297917458333, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startSize.minScalar
+      value: 0.325
+      objectReference: {fileID: 0}
+    - target: {fileID: 1770177297917458333, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: EmissionModule.rateOverTime.scalar
+      value: 35.100002
+      objectReference: {fileID: 0}
+    - target: {fileID: 1770177297917458333, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1836323927233293652, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 68
+      objectReference: {fileID: 0}
+    - target: {fileID: 1836323927233293652, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startSize.scalar
+      value: 0.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 1836323927233293652, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startSize.minScalar
+      value: 0.4375
+      objectReference: {fileID: 0}
+    - target: {fileID: 1836323927233293652, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: EmissionModule.rateOverTime.scalar
+      value: 21.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1836323927233293652, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7777536363135684100, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: m_Name
+      value: DarknessIgnis_Sword_Flame
+      objectReference: {fileID: 0}
+    - target: {fileID: 8882635138350011419, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 108
+      objectReference: {fileID: 0}
+    - target: {fileID: 8882635138350011419, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startSize.scalar
+      value: 0.525
+      objectReference: {fileID: 0}
+    - target: {fileID: 8882635138350011419, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startSize.minScalar
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 8882635138350011419, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: EmissionModule.rateOverTime.scalar
+      value: 43.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8882635138350011419, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7942791529137458080, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2481487545078026073}
+  m_SourcePrefab: {fileID: 100100000, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+--- !u!114 &1473833674738101021 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5317123657482931707, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+  m_PrefabInstance: {fileID: 6754885010003420902}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a7f9b1c3d5e4f2a90123456789abcde, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IgnisSwordTrail
+--- !u!1 &3712191982062611782 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7942791529137458080, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+  m_PrefabInstance: {fileID: 6754885010003420902}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2481487545078026073
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3712191982062611782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
+--- !u!4 &5486176167298535561 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1269166308798658159, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+  m_PrefabInstance: {fileID: 6754885010003420902}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6410578836813596153 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 380799756541371167, guid: d47c6b327803f8f4fa109d0f2e986db8, type: 3}
+  m_PrefabInstance: {fileID: 6754885010003420902}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85667d30ec4549b1a1402cbffb0ec750, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IgnisSwordFlame
 --- !u!1001 &6759343098985920040
 PrefabInstance:
   m_ObjectHideFlags: 0

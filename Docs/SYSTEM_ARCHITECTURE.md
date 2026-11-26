@@ -1,4 +1,4 @@
-﻿# Kiến Trúc Hệ Thống (System Architecture) - Infinite Labyrinth
+# Kiến Trúc Hệ Thống (System Architecture) - Infinite Labyrinth
 
 > **Dự án:** Infinite Labyrinth (Game 3D Action RPG Roguelite - Đồ Án Tốt Nghiệp)  
 > **Engine:** Unity (Universal Render Pipeline - URP) | **Ngôn ngữ:** C#  
@@ -11,7 +11,7 @@
 
 ```mermaid
 flowchart TD
-    Spawn["Khởi Đầu: LandScene (Làng Haven)<br/>Day N - Respawn tại Chuông Làng"] --> VillageActions["Chuẩn bị tại Làng:<br/>- Hồi máu tại Chuông Thánh<br/>- Cường hóa & Rèn vũ khí (Blacksmith)<br/>- Mua vật phẩm / Dược liệu (Shop)"]
+    Spawn["Khởi Đầu: LandScene (Làng Haven)<br/>Day N - Respawn tại Chuông Làng"] --> VillageActions["Chuẩn bị tại Làng:<br/>- Hồi máu tại Chuông Thánh & Nhận Quest<br/>- Cường hóa & Rèn vũ khí (Blacksmith)<br/>- Mua vật phẩm / Dược liệu (Shop)<br/>- Test sát thương (Training Dummy)"]
     VillageActions --> EnterPortal["Cổng Dịch Chuyển (Hold F 2.0s)"]
     EnterPortal --> GenDungeon["DungeonScene: PCG Sinh Hầm Ngục<br/>(BSP + Poisson + BFS Boss Room)"]
     GenDungeon --> Explore["Khám phá Hầm Ngục:<br/>- Đánh quái Skeleton & Quái Tinh Nhuệ<br/>- Leo gác lửng tầng 2, Mở rương loot & Bí mật"]
@@ -19,10 +19,10 @@ flowchart TD
     Explore -->|Player Tử Trận| DieState["Kết thúc Run: Qua Day N+1<br/>Màn hình YOU DIED -> Respawn tại Chuông Làng"]
     DieState --> Spawn
     
-    Explore --> BossFight["Phòng Trùm: Đấu Boss Ice Golem / Red Ignis (ML-Agents AI)"]
+    Explore --> BossFight["Phòng Trùm: Đấu Boss Ice Golem / Red Ignis / Darkness Ignis (ML-Agents AI)"]
     BossFight -->|Chiến Thắng| VictoryChoice{"Lựa chọn sau khi diệt Boss"}
     
-    VictoryChoice -->|Về Làng| ReturnVillage["Về Làng cất đồ & Qua Day N+1"]
+    VictoryChoice -->|Về Làng| ReturnVillage["Về Làng cất đồ, Save & Qua Day N+1"]
     ReturnVillage --> Spawn
     
     VictoryChoice -->|Đi tiếp| DescendNextFloor["Xuống Tầng Kế (Floor N+1)<br/>(Quái scale mạnh hơn, loot giá trị hơn)"]
@@ -45,7 +45,7 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
    * `Spatial`: Thuật toán lưới, tính toán `forbiddenTiles` chống đè đồ.
    * `DungeonStaticPropCombiner.cs`: Gộp toàn bộ đồ tĩnh trong mỗi phòng theo Material thành 1 Draw Call duy nhất, lọc bỏ MeshCollider thừa.
 5. **Tối ưu hóa Ánh sáng & Hiệu ứng Hạt (`DungeonLightOptimizer.cs`):** Culling kép cả Light và ParticleSystem của đuốc theo cự ly người chơi, có đệm 6m Hysteresis chống chớp nháy. Triệt tiêu Shadow Caster của Directional Light cường độ 0 (duy trì 110+ FPS).
-6. **Khóa cứng Prefabs Build Preprocessing (`DungeonPropSetupEditor.cs`):** `IPreprocessBuildWithReport` tự động nhúng 80+ Prefabs vào `DungeonScene.unity` trước khi build Player, đảm bảo bản build `.exe` hoạt động đồng nhất 100% với Editor.
+6. **Khóa cứng Prefabs Build Preprocessing (`DungeonPropSetupEditor.cs`):** `IPreprocessBuildWithReport` tự động nhúng 80+ Prefabs vào `DungeonScene.unity` trước khi build Player, đảm bảo bản build hoạt động đồng nhất 100% với Editor.
 
 ---
 
@@ -55,7 +55,7 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
   * **Thanh Thể Lực (Stamina Bar):** Tiêu hao và hồi phục mượt mà khi Lăn né (Roll), Chạy nhanh (Sprint), Chém kiếm (Attack).
   * **Cụm 4 Ngôi Sao Năng Lượng (Spirit Stars):** Tích lũy khi chém trúng quái hoặc parry chuẩn; tiêu hao khi dùng chiêu E (60), Q (90), R (175).
 * **Giao Diện Kỹ Năng & Cooldown (`SkillIconUI.cs`):** Quản lý 3 ô chiêu thức E, Q, R với phản hồi 2 tầng: Viền góc sáng khi đủ Spirit; Lớp phủ tối `CDFill` đếm ngược thời gian hồi chiêu.
-* **Giao Diện Thanh Máu Quái Vật World Space (`EnemyHealthBarUI.cs`):** Billboard 3D vuông góc 100% Camera, tô màu đỏ tươi Souls-like từ sprite grayscale, Ghost Bar trễ 0.45s. Tự động ẩn khi 100% HP và tắt Canvas khi quái ở xa/ngủ đông.
+* **Giao Diện Thanh Máu Quái Vật World Space (`EnemyHealthBarUI.cs`) & Cảnh Báo Aggro (`EnemyAggroIndicatorUI.cs`):** Billboard 3D vuông góc 100% Camera, tô màu đỏ tươi Souls-like từ sprite grayscale, Ghost Bar trễ 0.45s; hiển thị icon cảnh báo khi quái phát hiện truy đuổi. Tự động ẩn khi 100% HP và tắt Canvas khi quái ở xa/ngủ đông.
 * **Hệ Thống Thanh Chịu Đòn Poise (`PlayerFeedback.cs`, `EnemyFeedback.cs`, `PlayerCombat.cs`):**
   * **Super Armor khi còn Poise:** Khi `currentPoise > 0`, quái vật giữ vững thế đứng chịu đòn, nháy trắng nhận sát thương nhưng KHÔNG bị giật hoạt ảnh GetHit và không bị ngắt chiêu.
   * **Vỡ Thế (Poise Break):** Khi Poise về 0, quái bị ngắt chiêu lập tức, kích hoạt hoạt ảnh GetHit, bị đẩy lùi (knockback), và sau đó hồi phục lại maxPoise.
@@ -83,14 +83,14 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
 
 ---
 
-### D. Cặp Trùm Souls-like & Trí Tuệ Nhân Tạo ML-Agents
+### D. Bộ Ba Trùm Souls-like & Trí Tuệ Nhân Tạo ML-Agents
 
 #### 1. Kiến Trúc Body - Brain Tách Biệt
 * **Body (Controller):** Quản lý hoạt ảnh, di chuyển 4 hướng, hitbox, VFX, thanh máu và Poise. Cung cấp API sạch (`Move`, `CastAttack`, `CanCastAttack`, `GetCooldownNormalized`, `IsBusy`).
 * **Brain (Agent):** Mạng nơ-ron ML-Agents (thuật toán PPO), đọc Vector Observations, đưa ra Discrete Actions qua Action Masking, hoàn toàn Read-Only với Player.
-* **Non-Destructive Tooling:** Toàn bộ công cụ biên tập Editor tuyệt đối không dùng `[InitializeOnLoadMethod]`, bảo toàn 100% dữ liệu tùy chỉnh của người dùng trong Inspector.
+* **Non-Destructive Tooling:** Toàn bộ công cụ biên tập Editor tuyệt đối không dùng `[InitializeOnLoadMethod]` để đè thông số (ngoại trừ kiểm tra `loopTime = false` trên clip chết), bảo toàn 100% dữ liệu tùy chỉnh của người dùng trong Inspector.
 
-#### 2. Cặp Đấu Trùm Hầm Ngục
+#### 2. Bộ Ba Trùm Hầm Ngục
 * **Trùm Băng: Ice Golem (`Boss_IceGolem.prefab`, `IceGolemController.cs`):**
   * 1500 HP, 500 Poise (không tự hồi phục), trạng thái suy yếu `WeakenIG` 1 lần duy nhất khi vỡ Poise.
   * 7 Kỹ năng chiến đấu: Đấm thẳng, GumoGumo Slam đập sàn liên hoàn 2 tay, Phun lửa nón, JumpAttack lao bổ 20m, RunAttack chạy húc 12m/s, Combo 3 đòn, IceBall tụ cầu tím ma lực ném nổ xa 16m.
@@ -99,35 +99,44 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
 * **Trùm Lửa: Red Ignis (`Boss_RedIgnis.prefab`, `RedIgnisController.cs`):**
   * 1200 HP, giáp 25 DEF, 400 Poise (Prefab 500), vỡ Poise kích hoạt `Weaken`.
   * Tách tốc độ đi tới 4.2m/s, **tốc độ đi lùi riêng biệt 1.8m/s** (chống lùi câu giờ), dạt ngang 1.9m/s.
-  * 4 Kỹ năng chiến đấu: Attack Slash (chém dọc phóng đạn 18m), Horizontal Slash (chém ngang phóng sóng 16m), Jump Attack (nhảy áp sát đáp cách Player 1.3m nổ AoE), Combo Attack (chém 4 nhát liên hoàn).
+  * 4 Kỹ năng chiến đấu: Attack Slash (chém dọc phóng đạn xuyên mục tiêu 35m), Horizontal Slash (chém ngang phóng sóng 32m), Jump Attack (nhảy áp sát từ cự ly $\ge$ `jumpAttackMinDistance = 7.0m`, đáp cách Player 1.3m nổ AoE), Combo Attack (chém 4 nhát liên hoàn).
   * Vệt kiếm độc quyền `IgnisSwordTrail.cs` (Dynamic Ribbon Mesh Catmull-Rom trên lưỡi kiếm).
   * Gồng kiếm lửa thức tỉnh Phase 2 (`SwordCastingRI`) tại $\le 50\%$ HP: kiếm bốc cháy rực rỡ, tăng vĩnh viễn $+10$ sát thương cho toàn bộ chiêu thức.
   * Mô phỏng vật lý tóc & áo choàng 3 dải bằng 14 `SpringBone` + 16 Colliders giải phẫu chống xuyên thân (`RedIgnisClothMotion.cs`).
+* **Trùm Bóng Tối: Darkness Ignis (`Boss_DarknessIgnis.prefab`, `DarknessIgnisController.cs`, `IgnisTim`):**
+  * 1200 HP, giáp 25 DEF, sử dụng bộ xương `IgnisTim` cùng vũ khí `KiemTim` và Animator `DarkNightAnimator.controller`.
+  * 4 Kỹ năng chiến đấu: `HorizontalSlashDI` (phóng sóng kiếm ngang xuyên mục tiêu), `JumpAttackDI` (nhảy dậm đất AoE bán kính 2.4m), `ComboAttackDI` (combo 4 nhát bám sát Player), `TeleportSlashDI` (dịch chuyển áp sát 1.8m trước mặt Player và cắm kiếm nổ AoE bán kính 3.0m).
+  * Áp dụng cơ chế Timing Mixup (loại trừ `JumpAttackDI` & `TeleportSlashDI`), giãn cách nhịp đòn `4.5s`, **không** hóa cuồng Phase 2 ở 50% HP.
+  * Mô phỏng vật lý áo choàng & đuôi tóc với 11 `SpringBone` + 16 Colliders giải phẫu (`DarknessIgnisClothMotion.cs`).
 
 #### 3. Triết Lý AI Souls-like & Huấn Luyện ML-Agents
-* **5 Nguyên lý cốt lõi:** Báo hiệu đòn đánh (Telegraphing) $\to$ Vờn đối thủ (Pacing & Strafing) $\to$ Bắt nhịp lộn (Roll-Catching bằng Timing Mixup 0.35s) $\to$ Trừng phạt dùng bình thuốc (Heal-Punish) $\to$ Thức tỉnh Phase 2 tại 50% HP.
-* **Đấu Trường Hiệp Đấu Liên Hoàn (`BattleArena`):** Trọng tài tự động hồi phục máu/stamina và reset vị trí giữa các hiệp đấu mà không cần reload scene.
-* **Bot Đối Luyện Tự Động (`PlayerBotAI.cs`):** FSM 9 trạng thái tự động đánh, parry, né và tạo cửa sổ sơ hở uống máu để huấn luyện Boss 24/7 qua Reflection (Zero Code Modification).
-* *(Xem toàn bộ bảng 29 Vector Observations, Discrete Branches và công thức Reward tại [Docs/ML_AGENTS_SPECIFICATION.md](file:///c:/2.tapcodedienloan/Đồ%20án%20tốt%20nghiệp/Infinite%20Labyrinth/Docs/ML_AGENTS_SPECIFICATION.md))*.
+* **5 Nguyên lý cốt lõi:** Báo hiệu đòn đánh (Telegraphing) $\to$ Vờn đối thủ (Pacing & Strafing) $\to$ Bắt nhịp lộn (Roll-Catching bằng Timing Mixup 0.35s) $\to$ Trừng phạt dùng bình thuốc (Heal-Punish) $\to$ Thức tỉnh Phase 2 tại 50% HP (Ice Golem & Red Ignis).
+* **Đấu Trường Hiệp Đấu Liên Hoàn (`IceGolemBattleArena`, `RedIgnisBattleArena`, `DarknessIgnisBattleArena`):** Trọng tài tự động hồi phục máu/stamina và reset vị trí giữa các hiệp đấu mà không cần reload scene; `BossVictoryDirector.cs` tự bỏ qua cutscene chiến thắng khi phát hiện đang ở chế độ `BattleArena`.
+* **Giao Diện Boss (`BossHUDController.cs`):** Hiển thị thanh Máu và thanh chịu đòn Poise của Boss trên `BossCanvas.prefab`.
+* **Bot Đối Luyện & Mô Hình ONNX Xuất Xưởng:** `PlayerBotAI.cs` (FSM 9 trạng thái qua Reflection) hỗ trợ huấn luyện cả 3 Boss. Bộ ba Boss đều đã hoàn tất huấn luyện PPO và gắn file `.onnx` chạy Inference Only (`IceGolemSoulsAI.onnx`, `RedIgnisSoulsAI.onnx`, `DarknessIgnisSoulsAI.onnx`).
+* *(Xem toàn bộ bảng Vector Observations, Discrete Branches và công thức Reward tại [Docs/ML_AGENTS_SPECIFICATION.md](file:///c:/2.tapcodedienloan/Đồ%20án%20tốt%20nghiệp/Infinite%20Labyrinth/Docs/ML_AGENTS_SPECIFICATION.md))*.
 
 ---
 
-### E. Phân Hệ Tiến Trình RPG & Kinh Tế Làng Haven
+### E. Phân Hệ Tiến Trình RPG, Kinh Tế Làng Haven, Quest & Save
 1. **Rơi Đồ Thế Giới & Danh Sách Tương Tác (`LootDropper.cs`, `InteractionListUI.cs`):**
    * Vật phẩm văng theo hình parabol nhẹ Arc Pop; Rương 3 cấp độ (Thường, Hiếm, Boss) với chùm tia sáng mở nắp đa tầng; Tự động hút Vàng nam châm 3.8m.
-   * Danh sách tương tác dọc tập trung bên phải tâm màn hình: người chơi **lăn chuột hoặc bấm phím mũi tên** để chọn món đồ/NPC muốn tương tác, bấm F nhặt chính xác mục đang chọn.
+   * Danh sách tương tác dọc tập trung bên phải tâm màn hình: người chơi **lăn chuột hoặc bấm phím mũi tên** (hoặc chạm trực tiếp trên Mobile) để chọn món đồ/NPC muốn tương tác.
 2. **Giao Diện Túi Đồ 2 Cửa Sổ (`InventoryUIController.cs` - Phím Tab):**
    * **Cửa sổ Trái:** Khung xem trước nhân vật 3D xoay 360° qua RenderTexture (tự động tắt khi đóng túi để tiết kiệm 100% GPU); 5 Ô trang bị (Vũ khí, Giáp, UsableSlot, 2 Ô Trang sức); Bảng chỉ số thời gian thực (ATK, DEF, HP, Stamina).
    * **Ô Phím Tắt UsableSlot (`UsableSlotUI.cs`):** Đặt ở HUD phím [C], hiển thị số lượng dồn stack, tự động cộng dồn khi nhặt, dùng chung cooldown 2.0s chống spam.
    * **Cửa sổ Phải:** 4 Tab phân loại (Tất cả, Vũ khí, Giáp, Vật phẩm) có hoạt ảnh nảy phồng Punch scale; Lưới 30 ô túi đồ; Popup thông tin chi tiết bám theo ô tự đảo góc chống tràn màn hình.
 3. **Cấp Độ, EXP & Điểm Tiềm Năng (`PlayerProgression.cs`, `AttributeAllocationUI.cs`):**
    * Level 1-50, vòng tròn EXP chữ C trên HUD, thưởng 3 điểm/cấp cộng vào ATK, HP, Stamina. Nút Tẩy Điểm (Reset Stats) tiêu tốn Vàng.
-4. **Làng Haven & Lò Rèn Thần Binh (`BlacksmithUIController.cs`):**
+4. **Làng Haven, Lò Rèn, Nhiệm Vụ & Bia Tập Đánh:**
    * **Chuông Thánh Haven:** Điểm linh hồn hồi phục 100% máu và Respawn sau khi tử trận.
-   * **Cường Hóa $+1\dots+5$:** Công thức lai (Flat + %) tăng ATK, DEF, HP và mở khóa 10 Phù Phép Thần Binh thức tỉnh tại mốc +1, +3, +5.
-   * **Chế Tạo Trang Bị (Crafting):** 6 công thức rèn trang bị cực phẩm từ Lõi Boss (Trái Tim Băng Ice Core, Lõi Lửa Flame Core) và nguyên liệu quái.
+   * **Cường Hóa $+1\dots+5$ (`BlacksmithUIController.cs`):** Công thức lai (Flat + %) tăng ATK, DEF, HP và mở khóa 10 Phù Phép Thần Binh thức tỉnh tại mốc +1, +3, +5; 6 công thức chế tạo từ Lõi Boss.
    * **Cửa Hàng (Shop NPC):** Mua/bán trang bị, dược phẩm hồi máu, thể lực và nguyên liệu.
+   * **Hệ Thống Nhiệm Vụ & Bia Tập Đánh (`QuestManager.cs`, `QuestData.cs`):** NPC giao/trả nhiệm vụ (`QuestGiverInteractable.cs`), HUD chi tiết (`QuestListUI.cs`), Waypoint dẫn đường (`QuestWaypointMarkerUI.cs`) và bia tập đánh (`training_dummy.prefab`) tại Làng Haven.
    * **Tối Ưu Hóa Làng Haven:** Distance LOD & Hibernation cho 61+ NPC (>48m ngủ đông 0% CPU), gộp 94 viên sỏi thành 1 Draw Call, Static batching 214 đối tượng.
+5. **Hệ Thống Menu, Cốt Truyện & Lưu Tiến Trình (`MainMenuController`, `SaveManager.cs`):**
+   * **MainMenu & Story Comic:** Nền video động (`MainMenuVideoBackground.cs`), truyện tranh mở màn 10 panel kèm âm thanh (`NewGameStoryComicController.cs`), Settings URP (`SettingsUIController.cs`) và PauseMenu phím Esc.
+   * **Save System (`SaveManager.cs`, `SaveData.cs`):** Lưu trữ JSON toàn bộ Ngày/Tầng, Level/EXP/Điểm Tiềm Năng, Vàng, Túi đồ 30 ô, Trang bị và Trạng thái Quest.
 
 ---
 
@@ -154,10 +163,10 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
 * **Bản Đồ Hầm Ngục PCG (`DungeonMapManager.cs` - DungeonScene):**
   * Vẽ hình học phòng và hành lang 9-slice chuẩn xác từ dữ liệu BSP thời gian thực.
   * Sương mù khám phá (Fog of War) 3 trạng thái: Chưa khám phá, Lân cận, Đã khám phá (sáng vàng gold); Luôn hiển thị Icon Boss, Key Tế Đàn, Phòng Kho Báu.
-  * Hỗ trợ lăn chuột Zoom ($1.0\times - 3.5\times$) và kéo chuột Pan.
+  * Hỗ trợ lăn chuột / Pinch-Zoom ($1.0\times - 3.5\times$) và kéo chuột / 1-finger Pan.
 * **Bản Đồ Toàn Cảnh Làng Haven (`VillageMapManager.cs` - LandScene):**
   * Sử dụng ảnh chụp trực giao $2624 \times 1632$ làm nền bản đồ thế giới.
-  * Hiển thị 5 điểm mốc Landmark (Chuông Làng, Cửa Hàng Trang Bị, Tiệm Dược Liệu, Lò Rèn, Cổng Hầm Ngục) kèm nhãn nổi bật và Icon xoay theo hướng nhìn người chơi.
+  * Hiển thị 5 điểm mốc Landmark (Chuông Làng, Cửa Hàng Trang Bị, Tiệm Dược Liệu, Lò Rèn, Cổng Hầm Ngục), Icon Quest/Dummy kèm nhãn nổi bật và Icon xoay theo hướng nhìn người chơi.
 
 ---
 
@@ -166,28 +175,24 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
   * **3 Kênh BGM Độc Lập:** `exploreSource` (Khám phá), `combatSource` (Chiến đấu quái thường), `bossSource` (Đấu Boss ưu tiên cao nhất).
   * **BGM Shuffle & Khoảng Lặng Ngẫu Nhiên (Silence Gap 5-10s):** Chọn ngẫu nhiên bài tiếp theo không trùng bài cũ, chèn khoảng nghỉ 5-10s giữa hai bài để chống mỏi thính giác và tôn vinh âm thanh môi trường.
   * **Combat Grace Period (2.0s):** Chờ 2 giây sau khi quái cuối cùng mất aggro trước khi Fade Out nhạc chiến đấu, tránh ngắt quãng giật cục.
-  * **Bể Âm Thanh SFX Pools:** 8 kênh 2D SFX (UI, chém kiếm, tiếng thở thể lực) và 12 kênh 3D Spatial Audio (xa nghe nhỏ, gần nghe to, linear rolloff 2-25m) cho quái vật, tiếng vỡ thùng gỗ, mở rương báu, chuông thánh.
+  * **Bể Âm Thanh SFX Pools:** 8 kênh 2D SFX (UI, chém kiếm, tiếng thở thể lực, Story/Quest) và 12 kênh 3D Spatial Audio (xa nghe nhỏ, gần nghe to, linear rolloff 2-25m) cho quái vật, tiếng vỡ thùng gỗ, mở rương báu, chuông thánh.
   * **Live Tuning:** Hỗ trợ điều chỉnh âm lượng trực tiếp lúc Play Mode qua `AudioManagerEditor.cs` và lưu vĩnh viễn vào Prefabs.
 
 ---
 
-### J. Nền Tảng Di Động & Điều Khiển Cảm Ứng (Android Mobile Architecture)
-* **Cơ Chế Trừu Tượng Hóa Đầu Vào (Input Abstraction):**
-  * Hỗ trợ đồng thời 2 nguồn Input: Bàn phím / Chuột (PC Standalone) và Virtual Touch Controls (Android).
-  * Tự động nhận diện nền tảng (`Application.isMobilePlatform`): Tự động bật Virtual Joystick (WASD góc dưới-trái) và cụm nút cảm ứng hành động bên phải (Tấn công, Lăn né, Đỡ đòn, Kỹ năng E/Q/R, Dùng thuốc [C]); Tắt hoàn toàn khi chạy trên PC để giữ giao diện thoáng đãng.
-* **Thích Ứng Màn Hình & Vùng An Toàn (Safe Area & Touch Ergonomics):**
-  * Tự động bù trừ khoảng thụt lề cho màn hình tai thỏ, nốt ruồi camera (`Screen.safeArea`) qua `SafeAreaFitter.cs` trên toàn bộ HUD, Minimap và Túi đồ. Hỗ trợ mô phỏng viền notch trong Editor.
-  * Cố định tỷ lệ khung hình chuẩn 16:9 (`AspectRatioLetterbox.cs`, Viewport Rect Pillarbox trên `ThirdPersonCamera.cs`, Canvas Match Height = 1.0, `androidMaxAspectRatio: 1.777778`) chống biến dạng và kéo dãn hình ảnh trên màn hình siêu dài 20:9 (2400x1080).
-  * Vùng vuốt nửa phải màn hình chuyên dụng điều khiển xoay Camera (Touch Drag Orbit) kết hợp nút Khóa mục tiêu (Target Lock). Tách biệt Sorting Layer 20 cho `InteractionListUI` đảm bảo nhận cảm ứng chạm mượt mà không bị nuốt bởi vùng xoay camera.
-  * Cơ chế Chạy Nhanh (Sprint Lock) thông minh: Giữ nút Dodge > 0.25s để vào Sprint và tự động duy trì chạy liên tục theo cần Joystick khi thả ngón tay.
-  * Chuẩn hóa kích thước vùng bấm cảm ứng tối thiểu $\ge 44\text{dp}$ để tránh bấm nhầm trên thiết bị di động.
-* **Hồ Sơ Hiệu Năng & Pin Di Động (Mobile Performance Profile):**
-  * Định dạng nén Texture tiêu chuẩn ASTC cho Android; Bật GPU Instancing toàn diện.
-  * Tùy chọn 30 FPS (tiết kiệm pin) hoặc 60 FPS (mượt mà) trong Settings đồ họa; Tối ưu Render Scale $0.8\times \dots 1.0\times$ giảm tải nhiệt độ phần cứng.
+### J. Nền Tảng Di Động & Điều Khiển Cảm Ứng (Android Mobile Architecture - Đã Hoàn Thành)
+* **Cơ Chế Trừu Tượng Hóa Đầu Vào (`MobileControlsManager.cs`, `FloatingJoystick.cs`, `MobileActionButton.cs`, `MobileCameraTouchZone.cs`):**
+  * Hỗ trợ đồng thời 2 nguồn Input: Bàn phím/Chuột (PC Standalone) và Virtual Touch Controls (`MobileControlsCanvas.prefab` trên Android).
+  * Tự động nhận diện nền tảng (`Application.isMobilePlatform`): Bật Floating Joystick (WASD góc dưới-trái), cụm nút cảm ứng hành động bên phải (Attack, Roll/Sprint Lock giữ > 0.25s, Parry, Jump, Target Lock), cụm phím tắt trên (`MobileTopToggles.cs`: Inventory, Map, Pause) và vùng xoay Camera đa điểm nửa phải; tự động reset trạng thái chạm (`ResetAllStates`) khi mở modal.
+* **Thích Ứng Màn Hình & Vùng An Toàn (`SafeAreaFitter.cs`):**
+  * Tự động bù trừ khoảng thụt lề cho màn hình tai thỏ/nốt ruồi (`Screen.safeArea`); Cố định tỷ lệ khung hình chuẩn 16:9 (Viewport Rect Pillarbox trên `ThirdPersonCamera.cs`, Canvas Match Height = 1.0, `androidMaxAspectRatio: 1.777778`) chống kéo dãn UI trên màn hình 20:9.
+  * Nâng SortingOrder = 20 cho `InteractionListUI` (`InteractionSlotClickHandler.cs`) tách biệt Tap nhặt đồ/nói chuyện NPC và Hold cổng 2.0s; hỗ trợ vuốt Pan 1 ngón và Pinch-Zoom 2 ngón trên Bản đồ.
+* **Hồ Sơ Hiệu Năng & Build Android (`Mobile_RPAsset`, `AndroidManifest.xml`):**
+  * Unity 6 `AndroidPlayer`, Scripting Backend `IL2CPP`, `ARM64`, API Level 26+, khóa xoay ngang (`LandscapeLeft`/`LandscapeRight`), RenderScale 0.8 & 1 shadow cascade.
 
 ---
 
-### K. Hệ Thống Mạng Chơi Chung 4 Người (4-Player Co-op Host-Client Architecture)
+### K. Hệ Thống Mạng Chơi Chung 4 Người (4-Player Co-op Host-Client Architecture - Kế Hoạch Giai Đoạn 9)
 * **Mô Hình Mạng 1 Máy Chủ 3 Khách (1 Host - 3 Clients Listen Server / P2P):**
   * Một máy người chơi đóng vai trò vừa là Host (Server logic) vừa là Client cục bộ; 3 người chơi còn lại kết nối vào qua mạng LAN hoặc Room Code Relay.
   * Tối đa 4 người chơi cùng khám phá Làng Haven và Hầm Ngục PCG.
@@ -195,7 +200,7 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
   * Host sinh ngẫu nhiên số nguyên `dungeonSeed` và đồng bộ tới 3 Clients khi chuyển cảnh.
   * Cả 4 máy tự thực thi thuật toán sinh BSP, Room Analyzer và Decorator cục bộ theo seed chung, bảo đảm 100% hình học 3D, phòng gác lửng và đạo cụ trùng khớp hoàn hảo mà không tốn băng thông truyền tải mesh mạng.
 * **Điều Hành Quái & Trùm Tập Trung Tại Host (Host-Authoritative AI):**
-  * Máy Host nắm quyền điều khiển toàn bộ logic AI quái Skeleton, Token Director và Cặp Trùm (Ice Golem, Red Ignis, bao gồm cả ML-Agents model inference).
+  * Máy Host nắm quyền điều khiển toàn bộ logic AI quái Skeleton, Token Director và Bộ Ba Trùm (Ice Golem, Red Ignis, Darkness Ignis, bao gồm cả ML-Agents model inference).
   * Trạng thái vị trí, hoạt ảnh, thanh máu và hitbox tấn công của quái/boss được Host đồng bộ một chiều xuống 3 Clients.
   * Cân bằng độ khó Co-op động: Tự động scale lượng máu và sát thương quái/boss theo số lượng người chơi trong phòng ($1\dots 4$ người).
 * **Cơ Chế Rơi Đồ Độc Lập & Cứu Đồng Đội (Instanced Loot & Team Revive):**
@@ -207,11 +212,12 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
 ## 3. Quản Lý Trạng Thái Toàn Cục & Chuẩn Mực Thiết Kế
 
 ### A. Quản Lý Dữ Liệu Xuyên Cảnh (Persistence & Routing)
-* **`GameManager.cs` (DontDestroyOnLoad):** Lưu trữ trạng thái toàn cục `CurrentDay`, `CurrentFloor`, và điều phối chuyển cảnh:
+* **`GameManager.cs` & `SaveManager.cs` (DontDestroyOnLoad):** Lưu trữ trạng thái toàn cục `CurrentDay`, `CurrentFloor`, dữ liệu Save JSON (`SaveData.cs`) và điều phối chuyển cảnh:
+  * `MainMenuScene` $\to$ `LandScene` (qua Story Comic khi New Game hoặc nạp Save khi Continue).
   * `LandScene` $\to$ `DungeonScene` (qua Cổng Dịch Chuyển).
   * `DungeonScene` (hạ Boss) $\to$ Popup lựa chọn: Về Làng (bảo toàn đồ, qua ngày mới) hoặc Đi tiếp (tăng tầng, sinh hầm ngục mới).
   * `DungeonScene` (tử trận) $\to$ Tự động chuyển về `LandScene` tại vị trí Chuông Làng, qua ngày mới.
-* **Kiến Trúc Hướng Dữ Liệu (Data-Driven with ScriptableObjects):** Toàn bộ dữ liệu vật phẩm (`ItemData`), công thức rèn (`CraftingRecipe`), và nâng cấp (`BlacksmithUpgradeConfig`) được lưu trữ thành các assets độc lập, dễ dàng mở rộng mà không cần sửa mã nguồn.
+* **Kiến Trúc Hướng Dữ Liệu (Data-Driven with ScriptableObjects):** Toàn bộ dữ liệu vật phẩm (`ItemData`), công thức rèn (`CraftingRecipe`), nâng cấp (`BlacksmithUpgradeConfig`), và nhiệm vụ (`QuestData`) được lưu trữ thành các assets độc lập, dễ dàng mở rộng mà không cần sửa mã nguồn.
 
 ### B. Quy Chuẩn Layer, Tag & Non-Destructive Tooling
 * **Quy ước Layers:**
@@ -220,5 +226,4 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
   * Layer 8: `Damageable` (Thùng gỗ đập được, quái vật, đối tượng nhận đòn).
   * Layer 10: `DungeonFloor` (Bề mặt sàn hầm ngục phục vụ Bake NavMesh).
 * **Nguyên tắc Non-Destructive Tooling:**
-  * Tuyệt đối không sử dụng `[InitializeOnLoadMethod]` trong các tool Editor để tránh tự động chạy ngầm đè thông số Inspector.
-  * Mọi tool cấu hình chỉ thực thi khi người dùng chủ động bấm menu trên thanh công cụ Unity và luôn bảo toàn 100% các biến số do người dùng cân chỉnh.
+  * Tuyệt đối không sử dụng `[InitializeOnLoadMethod]` trong các tool Editor để đè thông số (ngoại trừ kiểm tra `loopTime = false` trên clip chết), bảo toàn 100% dữ liệu cân chỉnh của người dùng trong Inspector.

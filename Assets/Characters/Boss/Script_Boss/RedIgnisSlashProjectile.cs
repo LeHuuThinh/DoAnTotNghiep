@@ -25,6 +25,8 @@ public class RedIgnisSlashProjectile : MonoBehaviour
     [SerializeField] private float damage = 55f;
     [Tooltip("Lực đẩy lùi đối thủ")]
     [SerializeField] private float knockback = 2.0f;
+    [Tooltip("Cho phép sóng kiếm bay xuyên qua mục tiêu (người chơi / quái), chỉ biến mất khi đụng tường/chướng ngại vật")]
+    [SerializeField] private bool pierceTargets = true;
     [Tooltip("Layer mục tiêu bị sát thương (Mặc định: Player, Damageable)")]
     [SerializeField] private LayerMask targetLayers;
     [Tooltip("Layer chướng ngại vật cản đường (Mặc định: Default, Terrain, Obstacle)")]
@@ -44,11 +46,17 @@ public class RedIgnisSlashProjectile : MonoBehaviour
     private float aliveTimer = 0f;
     private float traveledDistance = 0f;
 
+    // Bộ nhớ theo dõi mục tiêu đã trúng đòn để không gây sát thương trùng lặp khi bay xuyên qua
+    private readonly HashSet<Health> hitHealths = new HashSet<Health>();
+    private readonly HashSet<IDamageable> hitDamageables = new HashSet<IDamageable>();
+    private readonly HashSet<Transform> hitRoots = new HashSet<Transform>();
+
     public float Damage { get => damage; set => damage = value; }
     public float Speed { get => speed; set => speed = value; }
     public float MaxDistance { get => maxDistance; set => maxDistance = value; }
     public float SlashTiltAngle { get => slashTiltAngle; set => slashTiltAngle = value; }
     public GameObject HitVfxPrefab { get => hitVfxPrefab; set => hitVfxPrefab = value; }
+    public bool PierceTargets { get => pierceTargets; set => pierceTargets = value; }
 
     private void Awake()
     {
@@ -66,20 +74,16 @@ public class RedIgnisSlashProjectile : MonoBehaviour
         }
 
         EnsureDefaultLayers();
+        if (lifeTime < 5.0f) lifeTime = 5.0f; // Bảo đảm đủ thời gian cho sóng kiếm bay xa 35-40m
         Destroy(gameObject, lifeTime);
     }
 
     private void EnsureDefaultLayers()
     {
-        if (targetLayers.value == 0)
-        {
-            int playerLayer = LayerMask.NameToLayer("Player");
-            int damageableLayer = LayerMask.NameToLayer("Damageable");
-            int mask = 0;
-            if (playerLayer != -1) mask |= (1 << playerLayer);
-            if (damageableLayer != -1) mask |= (1 << damageableLayer);
-            targetLayers = mask;
-        }
+        int playerLayer = LayerMask.NameToLayer("Player");
+        int damageableLayer = LayerMask.NameToLayer("Damageable");
+        if (playerLayer != -1) targetLayers |= (1 << playerLayer);
+        if (damageableLayer != -1) targetLayers |= (1 << damageableLayer);
 
         if (obstacleLayers.value == 0)
         {
@@ -101,6 +105,9 @@ public class RedIgnisSlashProjectile : MonoBehaviour
     {
         attacker = attackerRoot;
         traveledDistance = 0f;
+        hitHealths.Clear();
+        hitDamageables.Clear();
+        hitRoots.Clear();
 
         if (boxCollider != null && attackerRoot != null)
         {
@@ -179,17 +186,21 @@ public class RedIgnisSlashProjectile : MonoBehaviour
         // Dò tia trước mặt chống xuyên thấu (Raycast sweep)
         if (aliveTimer >= spawnGracePeriod)
         {
-            // Quét mục tiêu địch (Player)
-            if (Physics.Raycast(transform.position, transform.forward, out RaycastHit playerHit, moveDistance + 0.3f, targetLayers))
+            // 1. Quét mục tiêu địch (Player / Damageable): Gây sát thương và tiếp tục bay xuyên qua
+            RaycastHit[] targetHits = Physics.RaycastAll(transform.position, transform.forward, moveDistance + 0.35f, targetLayers);
+            if (targetHits != null && targetHits.Length > 0)
             {
-                if (attacker == null || playerHit.transform.root != attacker)
+                foreach (var tHit in targetHits)
                 {
-                    OnHitTarget(playerHit.collider, playerHit.point, playerHit.normal);
-                    return;
+                    if (tHit.collider == null) continue;
+                    if (attacker != null && tHit.transform.root == attacker) continue;
+
+                    OnHitTarget(tHit.collider, tHit.point, tHit.normal);
+                    if (!pierceTargets && hasHit) return;
                 }
             }
 
-            // Quét chướng ngại vật (Tường/Vật cản)
+            // 2. Quét chướng ngại vật (Tường/Vật cản): Đụng vật thể sẽ nổ hiệu ứng và biến mất ngay lập tức
             if (Physics.Raycast(transform.position, transform.forward, out RaycastHit wallHit, moveDistance + 0.25f, obstacleLayers))
             {
                 if (Vector3.Angle(wallHit.normal, Vector3.up) >= 30f)
@@ -217,6 +228,7 @@ public class RedIgnisSlashProjectile : MonoBehaviour
         if (hasHit) return;
         if (attacker != null && other.transform.root == attacker) return;
 
+        // Nếu chạm vào Player hoặc Damageable: Gây sát thương và tiếp tục bay xuyên qua
         if ((targetLayers.value & (1 << other.gameObject.layer)) != 0 || other.CompareTag("Player"))
         {
             Vector3 hitPoint = GetSafeHitPoint(other);
@@ -224,6 +236,7 @@ public class RedIgnisSlashProjectile : MonoBehaviour
             return;
         }
 
+        // Nếu chạm vào chướng ngại vật / tường / vật thể môi trường: Biến mất lập tức
         if ((obstacleLayers.value & (1 << other.gameObject.layer)) != 0)
         {
             if (aliveTimer < spawnGracePeriod) return;
@@ -246,24 +259,54 @@ public class RedIgnisSlashProjectile : MonoBehaviour
 
     private void OnHitTarget(Collider targetCol, Vector3 hitPoint, Vector3 hitNormal)
     {
-        hasHit = true;
+        if (targetCol == null) return;
+        if (attacker != null && targetCol.transform.root == attacker) return;
 
         Health targetHealth = targetCol.GetComponentInParent<Health>();
+        IDamageable damageable = (targetHealth == null) ? targetCol.GetComponentInParent<IDamageable>() : null;
+
+        bool isNewTarget = false;
+
+        // Chống gây sát thương trùng lặp nhiều lần lên cùng một mục tiêu khi đạn bay xuyên qua
         if (targetHealth != null)
         {
-            targetHealth.TakeDamage(damage, hitPoint, transform.forward, knockback, attacker);
-        }
-        else
-        {
-            IDamageable damageable = targetCol.GetComponentInParent<IDamageable>();
-            if (damageable != null)
+            if (!hitHealths.Contains(targetHealth))
             {
+                hitHealths.Add(targetHealth);
+                isNewTarget = true;
+                targetHealth.TakeDamage(damage, hitPoint, transform.forward, knockback, attacker);
+            }
+        }
+        else if (damageable != null)
+        {
+            if (!hitDamageables.Contains(damageable))
+            {
+                hitDamageables.Add(damageable);
+                isNewTarget = true;
                 damageable.TakeDamage(damage, hitPoint, transform.forward, knockback);
             }
         }
+        else
+        {
+            Transform rootT = targetCol.transform.root;
+            if (!hitRoots.Contains(rootT))
+            {
+                hitRoots.Add(rootT);
+                isNewTarget = true;
+            }
+        }
 
-        SpawnHitVfx(hitPoint, hitNormal);
-        Destroy(gameObject);
+        if (isNewTarget)
+        {
+            SpawnHitVfx(hitPoint, hitNormal);
+        }
+
+        // Nếu không bật chế độ xuyên thấu: Biến mất ngay khi trúng mục tiêu đầu tiên
+        if (!pierceTargets)
+        {
+            hasHit = true;
+            Destroy(gameObject);
+        }
     }
 
     private Vector3 GetSafeHitPoint(Collider other)

@@ -1,0 +1,29 @@
+{
+    "RedIgnisSoulsAI": {
+        "checkpoints": [
+            {
+                "steps": 2688,
+                "file_path": "results\\RedIgnis_Run04\\RedIgnisSoulsAI\\RedIgnisSoulsAI-2688.onnx",
+                "reward": null,
+                "creation_time": 1795455762.2019176,
+                "auxillary_file_paths": [
+                    "results\\RedIgnis_Run04\\RedIgnisSoulsAI\\RedIgnisSoulsAI-2688.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 2688,
+            "file_path": "results\\RedIgnis_Run04\\RedIgnisSoulsAI.onnx",
+            "reward": null,
+            "creation_time": 1795455762.2019176,
+            "auxillary_file_paths": [
+                "results\\RedIgnis_Run04\\RedIgnisSoulsAI\\RedIgnisSoulsAI-2688.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cpu"
+    }
+}

@@ -55,6 +55,14 @@ public class IceGolemBattleArena : MonoBehaviour
     private void Start()
     {
         AutoFindReferences();
+        if (bossAgent == null && bossHealth == null)
+        {
+            // Trong Scene không có Ice Golem -> Tắt arena này để tránh quét liên tục và tránh xung đột
+            Debug.Log("<color=gray>[IceGolemBattleArena]</color> Không tìm thấy Ice Golem trong Scene này. Tự động tắt để tránh xung đột.");
+            enabled = false;
+            return;
+        }
+
         if (playerStats != null)
         {
             playerStats.RefillSpiritToFull();
@@ -63,7 +71,7 @@ public class IceGolemBattleArena : MonoBehaviour
 
     private void AutoFindReferences()
     {
-        if (bossAgent == null) bossAgent = FindFirstObjectByType<IceGolemAgent>();
+        if (bossAgent == null) bossAgent = FindAnyObjectByType<IceGolemAgent>();
         if (bossAgent != null)
         {
             bossAgent.SetRespawnOnDeath(respawnBossOnDeath);

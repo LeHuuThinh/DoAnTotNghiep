@@ -1907,6 +1907,7 @@ MonoBehaviour:
   bossTransform: {fileID: 0}
   bossController: {fileID: 0}
   ignisController: {fileID: 0}
+  darknessIgnisController: {fileID: 0}
   bossHealth: {fileID: 0}
   playerHealth: {fileID: 0}
   playerController: {fileID: 0}

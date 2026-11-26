@@ -39,8 +39,8 @@ public class IgnisSwordTrail : MonoBehaviour
     [SerializeField] private Vector3 tipOffset = new Vector3(0f, 0f, 1.45f);
 
     [Header("=== CẤU HÌNH VỆT KIẾM (TRAIL SETTINGS) ===")]
-    [Tooltip("Thời gian tồn tại của vệt kiếm trong không khí trước khi biến mất (giây). Mặc định: 0.16s cho độ biến mất nhanh và gọn")]
-    [Range(0.05f, 0.60f)]
+    [Tooltip("Thời gian tồn tại của vệt kiếm trong không khí trước khi biến mất (giây). Mặc định: 0.16s cho chém nhanh, có thể chỉnh cao hơn cho vệt kiếm kéo dài")]
+    [Range(0.05f, 2.0f)]
     [SerializeField] private float trailDuration = 0.16f;
 
     [Tooltip("Khoảng cách di chuyển tối thiểu giữa 2 điểm lấy mẫu (mét)")]
@@ -96,7 +96,7 @@ public class IgnisSwordTrail : MonoBehaviour
     private readonly List<int> triangles = new List<int>(1024);
 
     public bool IsEmitting => isEmitting;
-    public float TrailDuration { get => trailDuration; set => trailDuration = Mathf.Clamp(value, 0.05f, 0.6f); }
+    public float TrailDuration { get => trailDuration; set => trailDuration = Mathf.Clamp(value, 0.05f, 2.0f); }
     public float MotionSmoothing { get => motionSmoothing; set => motionSmoothing = Mathf.Clamp01(value); }
     public float VerticalJitterDamping { get => verticalJitterDamping; set => verticalJitterDamping = Mathf.Clamp01(value); }
 

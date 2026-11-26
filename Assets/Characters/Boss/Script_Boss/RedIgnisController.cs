@@ -131,7 +131,7 @@ public class RedIgnisController : MonoBehaviour
     [Tooltip("Tốc độ bay của sóng kiếm dọc (m/s)")]
     [SerializeField] private float attackSlashProjectileSpeed = 22f;
     [Tooltip("Khoảng cách bay tối đa của sóng kiếm dọc (m)")]
-    [SerializeField] private float attackSlashMaxDistance = 18.0f;
+    [SerializeField] private float attackSlashMaxDistance = 35.0f;
     [Tooltip("Góc nghiêng sóng kiếm (độ): 90 = chém dọc đứng (có thể chỉnh 90 hoặc -90, 0 = ngang)")]
     [SerializeField] private float attackSlashTiltAngle = 90f;
     [Tooltip("Bù độ cao xuất phát của sóng kiếm dọc (mét: + là nâng cao lên, - là hạ thấp xuống)")]
@@ -156,7 +156,7 @@ public class RedIgnisController : MonoBehaviour
     [Tooltip("Tốc độ bay của sóng kiếm ngang (m/s)")]
     [SerializeField] private float horizontalSlashProjectileSpeed = 20f;
     [Tooltip("Khoảng cách bay tối đa của sóng kiếm ngang (m)")]
-    [SerializeField] private float horizontalSlashMaxDistance = 16.0f;
+    [SerializeField] private float horizontalSlashMaxDistance = 32.0f;
     [Tooltip("Góc nghiêng sóng kiếm (độ): 0 = chém ngang")]
     [SerializeField] private float horizontalSlashTiltAngle = 0f;
     [Tooltip("Bù độ cao xuất phát của sóng kiếm ngang (mét: + là nâng cao lên, - là hạ thấp xuống)")]
@@ -176,10 +176,12 @@ public class RedIgnisController : MonoBehaviour
     [SerializeField] private float jumpAttackWindupDelay = 0.25f;
     [Tooltip("Thời gian bay tối thiểu trên không (giây). Mặc định: 0.85s")]
     [SerializeField] private float jumpAttackLeapDuration = 0.85f;
-    [Tooltip("Tốc độ bay khi nhảy tới áp sát Player (m/s). Số nhỏ hơn giúp Boss bay chậm, dễ quan sát và né")]
-    [SerializeField] private float jumpLeapSpeed = 12.0f;
+    [Tooltip("Tốc độ bay khi nhảy tới áp sát Player (m/s). Mặc định 17.5 m/s giúp cú nhảy bay nhanh, dứt khoát")]
+    [SerializeField] private float jumpLeapSpeed = 17.5f;
     [Tooltip("Khoảng cách nhảy tới tối đa (m)")]
     [SerializeField] private float jumpLeapDistance = 25.0f;
+    [Tooltip("Khoảng cách tối thiểu với Player để được phép dùng Chiêu 3 Jump Attack (mét). Nếu ở gần dưới cự ly này, Boss sẽ không được dùng chiêu 3 để tránh hoạt ảnh diễn ra quá nhanh. Mặc định: 7.0m")]
+    [SerializeField] private float jumpAttackMinDistance = 7.0f;
     [Tooltip("Khoảng dừng ngay trước mặt Player khi tiếp đất (m)")]
     [SerializeField] private float jumpStopOffset = 1.3f;
     [Tooltip("Độ cao nhấc bổng nhảy parabol (m). Đã cân chỉnh cho boss scale 2.0")]
@@ -216,6 +218,7 @@ public class RedIgnisController : MonoBehaviour
     [SerializeField] private float attackPacingInterval = 5.0f;
 
     private float nextAttackAllowedTime = 0f;
+    public float NextAttackAllowedTime => nextAttackAllowedTime;
     private int lastUsedSkillIndex = -1; // Chống lặp chiêu: Lưu chiêu vừa sử dụng để không dùng 2 lần liên tiếp
 
     [Header("=== PHẢN HỒI NHẬN ĐÒN & CHỚP ĐỎ ===")]
@@ -275,6 +278,7 @@ public class RedIgnisController : MonoBehaviour
     public float AttackSlashMaxDistance => attackSlashMaxDistance;
     public float HorizontalSlashMaxDistance => horizontalSlashMaxDistance;
     public float JumpLeapDistance => jumpLeapDistance;
+    public float JumpAttackMinDistance => jumpAttackMinDistance;
     public float JumpStopOffset => jumpStopOffset;
 
     private void Awake()
@@ -334,6 +338,10 @@ public class RedIgnisController : MonoBehaviour
     {
         if (attackSlashImpactVfxPrefab == null && slashImpactVfxPrefab != null) attackSlashImpactVfxPrefab = slashImpactVfxPrefab;
         if (horizontalSlashImpactVfxPrefab == null && slashImpactVfxPrefab != null) horizontalSlashImpactVfxPrefab = slashImpactVfxPrefab;
+        if (attackSlashMaxDistance < 25f) attackSlashMaxDistance = 35f;
+        if (horizontalSlashMaxDistance < 25f) horizontalSlashMaxDistance = 32f;
+        if (jumpLeapSpeed < 15f) jumpLeapSpeed = 17.5f;
+        if (jumpAttackMinDistance < 3.5f) jumpAttackMinDistance = 7.0f;
         AutoFindWeaponSocket();
         AutoFindWeaponFlame();
         AutoFindWeaponTrail();
@@ -903,8 +911,8 @@ public class RedIgnisController : MonoBehaviour
     /// </summary>
     public bool ShouldApplyTimingMixup(int attackIndex)
     {
-        // Loại trừ hoàn toàn Chiêu 1 (Attack Slash - index 0) theo yêu cầu!
-        if (attackIndex == 0) return false;
+        // Loại trừ hoàn toàn Chiêu 1 (Attack Slash - index 0) và Chiêu 3 (Jump Attack - index 2) chuẩn Ice Golem
+        if (attackIndex == 0 || attackIndex == 2) return false;
         if (!enableTimingMixup) return false;
         if (timingMixupChance <= 0f) return false;
 
@@ -1093,6 +1101,7 @@ public class RedIgnisController : MonoBehaviour
         {
             slash.Damage = slashDmg;
             if (impactPrefab != null) slash.HitVfxPrefab = impactPrefab;
+            slash.PierceTargets = true; // Sóng kiếm bay xuyên qua mục tiêu gây sát thương, chỉ biến mất khi đụng tường
             slash.Launch(transform, fireDirection, projSpeed, tiltAngle, maxDistance);
         }
     }
@@ -1117,17 +1126,11 @@ public class RedIgnisController : MonoBehaviour
         // 1. NGAY TỪ ĐẦU CHIÊU NHẢY: BẬT VỆT KIẾM TỨC THÌ
         SetSwordTrailActive(true);
 
-        // Timing Mixup (Khựng thế nhún chân trên sàn 0.5s - 0.8s cho Chiêu 3 trước khi bật nhảy)
-        float jumpHold = GetRandomHoldDuration(2);
-        if (jumpHold > 0f)
-        {
-            yield return StartCoroutine(HoldWindupRoutine(jumpHold));
-        }
-
-        // Giai đoạn nhún người lấy đà (Windup): Boss liên tục xoay mặt theo sát hướng Player
+        // Giai đoạn nhún người lấy đà (Windup) trên sàn: Boss liên tục xoay mặt theo sát hướng Player
+        // Hoạt cảnh JumpAttackRI nhún chân chuẩn bị bật nhảy trong 0.30s đầu clip
+        float takeoffDelay = Mathf.Max(0.1f, jumpAttackWindupDelay);
         float windupTimer = 0f;
-        float remainingWindup = Mathf.Max(0f, jumpAttackWindupDelay - (jumpHold > 0f ? windupWaitTime : 0f));
-        while (windupTimer < remainingWindup)
+        while (windupTimer < takeoffDelay)
         {
             windupTimer += Time.deltaTime;
             Transform p = GetPlayerTarget();
@@ -1163,32 +1166,50 @@ public class RedIgnisController : MonoBehaviour
         // Tạm thời tắt CharacterController để chuyển động parabol bay mượt mà, không va cấn Player trên không
         if (characterController != null) characterController.enabled = false;
 
-        // Tính thời gian bay theo tốc độ jumpLeapSpeed (m/s) và tối thiểu jumpAttackLeapDuration để bay đầm hơn, dễ quan sát né
+        // Tính thời gian bay theo tốc độ jumpLeapSpeed (m/s) và tối thiểu jumpAttackLeapDuration
         float horizontalFlightDist = Vector2.Distance(
             new Vector2(startPos.x, startPos.z),
             new Vector2(targetLandingPos.x, targetLandingPos.z));
         float speedDuration = (jumpLeapSpeed > 0.1f) ? (horizontalFlightDist / jumpLeapSpeed) : jumpAttackLeapDuration;
-        float leapDuration = Mathf.Max(0.1f, jumpAttackLeapDuration, speedDuration);
-        float leapTimer = 0f;
-        while (leapTimer < leapDuration)
+        float leapDuration = Mathf.Max(0.65f, speedDuration);
+
+        // ĐỒNG BỘ HOẠT ẢNH & ĐÁP ĐẤT:
+        // Trong clip JumpAttackRI: cất cánh lúc 0.30s và cắm kiếm tiếp đất lúc 1.05s (quãng bay trong clip = 0.75s).
+        // Tự động điều chỉnh anim.speed trong lúc bay để nhát chém chạm đất ĐÚNG VÀO THỜI ĐIỂM TIẾP ĐẤT,
+        // triệt tiêu hoàn toàn lỗi vung chém trên không trước khi chạm sàn!
+        // Giới hạn max 1.25x để hoạt ảnh luôn giữ được độ đầm chắc, uy lực chuẩn Souls-like, không bao giờ bị tua nhanh quá mức.
+        float flightAnimLength = 0.75f;
+        float dynamicAnimSpeed = Mathf.Clamp(flightAnimLength / leapDuration, 0.45f, 1.25f);
+        if (anim != null) anim.speed = dynamicAnimSpeed;
+
+        try
         {
-            leapTimer += Time.deltaTime;
-            float t = Mathf.Clamp01(leapTimer / leapDuration);
-            Vector3 currentPos = Vector3.Lerp(startPos, targetLandingPos, t);
+            float leapTimer = 0f;
+            while (leapTimer < leapDuration)
+            {
+                leapTimer += Time.deltaTime;
+                float t = Mathf.Clamp01(leapTimer / leapDuration);
+                Vector3 currentPos = Vector3.Lerp(startPos, targetLandingPos, t);
 
-            // Đường cong nhảy parabol nhấc bổng theo jumpAttackApexHeight
-            float arcHeight = Mathf.Sin(t * Mathf.PI) * jumpAttackApexHeight;
-            currentPos.y = Mathf.Lerp(startPos.y, targetLandingPos.y, t) + arcHeight;
+                // Đường cong nhảy parabol nhấc bổng theo jumpAttackApexHeight
+                float arcHeight = Mathf.Sin(t * Mathf.PI) * jumpAttackApexHeight;
+                currentPos.y = Mathf.Lerp(startPos.y, targetLandingPos.y, t) + arcHeight;
 
-            transform.position = currentPos;
-            yield return null;
+                transform.position = currentPos;
+                yield return null;
+            }
+        }
+        finally
+        {
+            // Luôn hoàn trả tốc độ hoạt cảnh về 1.0f bình thường khi đáp đất hoặc bị ngắt chiêu
+            if (anim != null) anim.speed = 1.0f;
+            if (characterController != null) characterController.enabled = true;
         }
 
-        // Chạm đất dậm kiếm: Đặt đúng vị trí mặt sàn và bật lại CharacterController
+        // Chạm đất dậm kiếm: Đặt đúng vị trí mặt sàn
         transform.position = targetLandingPos;
         if (characterController != null)
         {
-            characterController.enabled = true;
             characterController.Move(Vector3.down * 0.15f);
         }
         verticalVelocity = groundedGravity;
@@ -1802,7 +1823,17 @@ public class RedIgnisController : MonoBehaviour
         if (Time.time < nextAttackAllowedTime) return false;
         // 2. Chống lặp chiêu: Tuyệt đối không được dùng cùng 1 chiêu 2 lần liên tiếp
         if (index == lastUsedSkillIndex) return false;
-        // 3. Kiểm tra Cooldown riêng của chiêu
+        // 3. Kiểm tra cự ly tối thiểu cho Kỹ năng 3: Jump Attack chỉ được dùng khi ở xa Player
+        if (index == 2)
+        {
+            Transform p = GetPlayerTarget();
+            if (p != null)
+            {
+                float dist = Vector3.Distance(transform.position, p.position);
+                if (dist < jumpAttackMinDistance) return false;
+            }
+        }
+        // 4. Kiểm tra Cooldown riêng của chiêu
         return skillCooldownTimers[index] <= 0.01f;
     }
 
@@ -1975,6 +2006,10 @@ public class RedIgnisController : MonoBehaviour
         // 2. Kỹ năng 3: JumpAttack (Đường nhảy Vàng & Vòng nổ AoE Đỏ)
         float maxLeap = Mathf.Max(0f, jumpLeapDistance);
         float stopOffset = Mathf.Max(0.5f, jumpStopOffset);
+
+        // Vòng cự ly tối thiểu của JumpAttack (Màu Vàng Cam): Ở trong vòng này sẽ bị cấm dùng Chiêu 3
+        Gizmos.color = new Color(1f, 0.75f, 0.1f, 0.65f);
+        DrawGroundCircle(groundCenter, jumpAttackMinDistance);
 
         Gizmos.color = Color.yellow;
         Vector3 jumpLandingMax = start + transform.forward * maxLeap;

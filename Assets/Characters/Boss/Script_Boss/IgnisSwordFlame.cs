@@ -25,7 +25,37 @@ public class IgnisSwordFlame : MonoBehaviour
     [SerializeField] private float lightTransitionDuration = 0.3f;
 
     [Tooltip("Tự động bốc cháy liên tục ngay khi game bắt đầu để xem trước hiệu ứng (Tắt để giữ kiếm thường trước 50% máu)")]
-    [SerializeField] private bool autoIgniteOnStart = false;
+    [SerializeField] private bool autoIgniteOnStart = true;
+
+    [Header("=== ĐIỀU CHỈNH ĐỘ DÀY & BAO PHỦ LUỒNG KHÍ (INSPECTOR) ===")]
+    [Tooltip("Hệ số mật độ luồng khí (Emission Rate). Mặc định: 1.35")]
+    [Range(0.2f, 3.5f)]
+    [SerializeField] private float auraDensityMultiplier = 1.35f;
+
+    [Tooltip("Hệ số kích thước hạt khí (Particle Size). Mặc định: 1.25 (ôm trọn lưỡi kiếm)")]
+    [Range(0.2f, 3.5f)]
+    [SerializeField] private float auraSizeMultiplier = 1.25f;
+
+    [Tooltip("Độ đậm / độ trong suốt của luồng khí tím và đen (Alpha / Opacity). Mặc định: 1.20")]
+    [Range(0.2f, 3.5f)]
+    [SerializeField] private float auraAlphaMultiplier = 1.20f;
+
+    [System.Serializable]
+    public class ParticleSnapshot
+    {
+        public ParticleSystem ps;
+        public float baseRateOverTime = 25f;
+        public float baseStartSizeMin = 0.3f;
+        public float baseStartSizeMax = 0.5f;
+        public ParticleSystemCurveMode sizeMode = ParticleSystemCurveMode.TwoConstants;
+        public Color baseColorMin = Color.white;
+        public Color baseColorMax = Color.white;
+        public ParticleSystemGradientMode colorMode = ParticleSystemGradientMode.Color;
+        public int baseMaxParticles = 80;
+    }
+
+    [System.NonSerialized]
+    private List<ParticleSnapshot> snapshots = new List<ParticleSnapshot>();
 
     private bool isIgnited = false;
     private Coroutine lightFadeRoutine;
@@ -33,6 +63,8 @@ public class IgnisSwordFlame : MonoBehaviour
     private void Awake()
     {
         CacheComponents();
+        CaptureSnapshotsIfEmpty();
+        ApplyAuraSettings();
 
         if (autoIgniteOnStart)
         {
@@ -43,6 +75,179 @@ public class IgnisSwordFlame : MonoBehaviour
             SetFlame(false, instant: true);
         }
     }
+
+    private void OnEnable()
+    {
+        if (autoIgniteOnStart)
+        {
+            SetFlame(true, instant: true);
+        }
+    }
+
+    private void Start()
+    {
+        if (autoIgniteOnStart && !isIgnited)
+        {
+            SetFlame(true, instant: true);
+        }
+    }
+
+    private void OnValidate()
+    {
+        CacheComponents();
+        CaptureSnapshotsIfEmpty();
+        ApplyAuraSettings();
+    }
+
+    /// <summary>
+    /// Chụp lại thông số gốc của các Particle System trên kiếm để làm mốc nhân tỷ lệ
+    /// </summary>
+    public void CaptureSnapshotsIfEmpty()
+    {
+        CacheComponents();
+        if (particleSystems == null || particleSystems.Length == 0) return;
+
+        bool needsCapture = (snapshots == null || snapshots.Count != particleSystems.Length);
+        if (!needsCapture && snapshots != null)
+        {
+            for (int i = 0; i < snapshots.Count; i++)
+            {
+                if (snapshots[i] == null || snapshots[i].ps == null)
+                {
+                    needsCapture = true;
+                    break;
+                }
+            }
+        }
+
+        if (needsCapture)
+        {
+            snapshots = new List<ParticleSnapshot>();
+            foreach (var ps in particleSystems)
+            {
+                if (ps == null) continue;
+                var snap = new ParticleSnapshot();
+                snap.ps = ps;
+
+                var main = ps.main;
+                snap.sizeMode = main.startSize.mode;
+                snap.colorMode = ParticleSystemGradientMode.Color;
+                snap.baseColorMin = Color.white;
+                snap.baseColorMax = Color.white;
+
+                // Chuẩn hóa thông số gốc chuẩn luồng khí huyền ảo tím đen đẹp mắt
+                if (ps.name == "Blade_Ethereal_Mist")
+                {
+                    snap.baseRateOverTime = 32f;
+                    snap.baseStartSizeMin = 0.28f;
+                    snap.baseStartSizeMax = 0.42f;
+                    snap.baseMaxParticles = 80;
+                    snap.sizeMode = ParticleSystemCurveMode.TwoConstants;
+                }
+                else if (ps.name == "Blade_Dark_Tendrils")
+                {
+                    snap.baseRateOverTime = 26f;
+                    snap.baseStartSizeMin = 0.26f;
+                    snap.baseStartSizeMax = 0.40f;
+                    snap.baseMaxParticles = 70;
+                    snap.sizeMode = ParticleSystemCurveMode.TwoConstants;
+                }
+                else if (ps.name == "Blade_Shadow_Vapor")
+                {
+                    snap.baseRateOverTime = 16f;
+                    snap.baseStartSizeMin = 0.35f;
+                    snap.baseStartSizeMax = 0.52f;
+                    snap.baseMaxParticles = 50;
+                    snap.sizeMode = ParticleSystemCurveMode.TwoConstants;
+                }
+                else
+                {
+                    var em = ps.emission;
+                    float curRate = em.rateOverTime.constant;
+                    if (curRate <= 0.001f && em.rateOverTime.constantMax > 0.001f) curRate = em.rateOverTime.constantMax;
+                    if (curRate <= 0.001f) curRate = 25f;
+                    snap.baseRateOverTime = curRate / Mathf.Max(0.1f, auraDensityMultiplier);
+
+                    float minS = main.startSize.constantMin;
+                    float maxS = main.startSize.constantMax;
+                    if (maxS <= 0.001f) maxS = main.startSize.constant;
+                    if (maxS <= 0.001f) maxS = 0.35f;
+                    snap.baseStartSizeMin = minS / Mathf.Max(0.1f, auraSizeMultiplier);
+                    snap.baseStartSizeMax = maxS / Mathf.Max(0.1f, auraSizeMultiplier);
+                    snap.baseMaxParticles = Mathf.RoundToInt(main.maxParticles / Mathf.Max(0.1f, auraDensityMultiplier));
+                }
+
+                snapshots.Add(snap);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Áp dụng hệ số điều chỉnh độ dày (Density), độ lớn (Size) và độ đậm (Alpha) trực tiếp vào các ParticleSystem
+    /// </summary>
+    public void ApplyAuraSettings()
+    {
+        if (snapshots == null || snapshots.Count == 0)
+        {
+            CaptureSnapshotsIfEmpty();
+        }
+
+        if (snapshots == null) return;
+
+        foreach (var snap in snapshots)
+        {
+            if (snap == null || snap.ps == null) continue;
+
+            // 1. Mật độ sinh hạt & Giới hạn tối đa
+            var em = snap.ps.emission;
+            em.rateOverTime = new ParticleSystem.MinMaxCurve(snap.baseRateOverTime * auraDensityMultiplier);
+
+            var main = snap.ps.main;
+            main.maxParticles = Mathf.Max(10, Mathf.RoundToInt(snap.baseMaxParticles * auraDensityMultiplier));
+
+            // 2. Kích thước hạt ôm quanh kiếm
+            if (snap.sizeMode == ParticleSystemCurveMode.TwoConstants)
+            {
+                main.startSize = new ParticleSystem.MinMaxCurve(
+                    snap.baseStartSizeMin * auraSizeMultiplier,
+                    snap.baseStartSizeMax * auraSizeMultiplier
+                );
+            }
+            else
+            {
+                main.startSize = new ParticleSystem.MinMaxCurve(snap.baseStartSizeMax * auraSizeMultiplier);
+            }
+
+            // 3. Độ đậm / độ trong suốt (Alpha)
+            // Luôn giữ RGB = 1 (trắng) để giữ nguyên vẹn 100% màu tím và đen huyền ảo từ ColorModule (Color over Lifetime) và Shaders
+            Color c = Color.white;
+            c.a = Mathf.Clamp01(auraAlphaMultiplier);
+            main.startColor = new ParticleSystem.MinMaxGradient(c);
+        }
+    }
+
+    /// <summary>
+    /// Thiết lập hệ số nhân trực tiếp từ bên ngoài (ví dụ DarknessIgnisController hoặc UI/Inspector)
+    /// </summary>
+    public void SetAuraMultipliers(float density, float size, float alpha)
+    {
+        auraDensityMultiplier = Mathf.Max(0.1f, density);
+        auraSizeMultiplier = Mathf.Max(0.1f, size);
+        auraAlphaMultiplier = Mathf.Max(0.1f, alpha);
+        ApplyAuraSettings();
+    }
+
+    [ContextMenu("Reset Base Aura Snapshots")]
+    public void ResetBaseSnapshots()
+    {
+        if (snapshots != null) snapshots.Clear();
+        CaptureSnapshotsIfEmpty();
+        ApplyAuraSettings();
+    }
+
+    public float AuraDensityMultiplier => auraDensityMultiplier;
+    public float AuraSizeMultiplier => auraSizeMultiplier;
+    public float AuraAlphaMultiplier => auraAlphaMultiplier;
 
     /// <summary>
     /// Thu thập các component cần thiết nếu chưa được gán thủ công trong Inspector
@@ -69,6 +274,10 @@ public class IgnisSwordFlame : MonoBehaviour
     {
         isIgnited = active;
         CacheComponents();
+        if (active)
+        {
+            ApplyAuraSettings();
+        }
 
         if (particleSystems != null)
         {
@@ -151,11 +360,21 @@ public class IgnisSwordFlame : MonoBehaviour
         SetFlame(true, false);
     }
 
+    public void Ignite(bool instant)
+    {
+        SetFlame(true, instant);
+    }
+
     /// <summary>
     /// Tắt ngọn lửa trên kiếm
     /// </summary>
     [ContextMenu("Test Extinguish (Tắt lửa)")]
-    public void Extinguish(bool instant = false)
+    public void Extinguish()
+    {
+        SetFlame(false, false);
+    }
+
+    public void Extinguish(bool instant)
     {
         SetFlame(false, instant);
     }

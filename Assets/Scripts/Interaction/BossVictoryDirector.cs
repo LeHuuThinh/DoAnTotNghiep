@@ -255,6 +255,17 @@ namespace InfiniteLabyrinth.Interaction
     private void HandleBossDefeated()
     {
       if (hasTriggeredVictory || isVictorySequenceActive) return;
+
+      // Nếu đang trong chế độ huấn luyện ML-Agents (Scene có BattleArena hoặc Agent mà không có DungeonManager) -> Bỏ qua cutscene để vòng lặp train diễn ra liên tục
+      if ((FindFirstObjectByType<DungeonManager>() == null && (FindFirstObjectByType<RedIgnisAgent>() != null || FindFirstObjectByType<IceGolemAgent>() != null)) ||
+          FindFirstObjectByType<RedIgnisBattleArena>() != null ||
+          FindFirstObjectByType<IceGolemBattleArena>() != null ||
+          FindFirstObjectByType<DarknessIgnisBattleArena>() != null)
+      {
+        Debug.Log("<color=gray>[BossVictoryDirector]</color> Đang trong chế độ huấn luyện ML-Agents BattleArena. Bỏ qua Cutscene chiến thắng.");
+        return;
+      }
+
       StartCoroutine(VictorySequenceRoutine());
     }
 
