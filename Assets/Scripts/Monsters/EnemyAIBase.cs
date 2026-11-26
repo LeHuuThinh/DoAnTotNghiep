@@ -93,6 +93,7 @@ public abstract class EnemyAIBase : MonoBehaviour
   protected float individualPreferredDistance;
   protected float distanceReshuffleTimer = 0f;
   protected float attackStateTimer = 0f;
+  protected float defaultStoppingDistance = 0.2f;
 
   // Animator Hashes
   protected static readonly int SpeedHash = Animator.StringToHash("Speed");
@@ -136,6 +137,7 @@ public abstract class EnemyAIBase : MonoBehaviour
   protected virtual void Awake()
   {
     agent = GetComponent<NavMeshAgent>();
+    if (agent != null) defaultStoppingDistance = agent.stoppingDistance;
     health = GetComponent<Health>();
     if (animator == null) animator = GetComponentInChildren<Animator>();
 
@@ -492,6 +494,9 @@ public abstract class EnemyAIBase : MonoBehaviour
     DetermineState(distanceToPlayer);
     CheckAndReportAggro();
 
+    // Khi đang vờn quanh / giữ cự ly / phản ứng tầm gần cần stoppingDistance nhỏ để không bị phanh chết ở bước di chuyển ngắn
+    agent.stoppingDistance = (currentState == AIState.Circling) ? 0.1f : defaultStoppingDistance;
+
     // Thực thi hành vi
     switch (currentState)
     {
@@ -583,6 +588,29 @@ public abstract class EnemyAIBase : MonoBehaviour
       if (AttackTokenDirector.HasInstance)
       {
         AttackTokenDirector.Instance.ReleaseAttackToken(this);
+      }
+    }
+  }
+
+  /// <summary>
+  /// Tích lũy thời gian vờn quanh và xin Attack Token ngay khi hết cooldown.
+  /// Chạy liên tục trong Circling để không bị các hành vi phản ứng tầm gần hoặc thả diều chặn mất lượt đánh.
+  /// </summary>
+  protected void UpdateCirclingTokenTimer()
+  {
+    if (hasAttackToken) return;
+
+    circleTimer += Time.deltaTime;
+
+    float requiredCircleTime = (lastAttackTime >= 0f)
+      ? Mathf.Min(circleDuration, Mathf.Max(0.8f, attackCooldown - 1.2f))
+      : circleDuration;
+
+    if (circleTimer >= requiredCircleTime && Time.time >= lastAttackTime + attackCooldown)
+    {
+      if (AttackTokenDirector.Instance != null && AttackTokenDirector.Instance.RequestAttackToken(this))
+      {
+        hasAttackToken = true;
       }
     }
   }

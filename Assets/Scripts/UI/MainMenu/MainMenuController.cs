@@ -20,6 +20,7 @@ namespace InfiniteLabyrinth.UI
     [SerializeField] private GameObject newgameUI;
     [SerializeField] private GameObject newgameModeSelectedUI;
     [SerializeField] private SettingsUIController settingUI;
+    [SerializeField] private NewGameStoryComicController storyComicController;
 
     [Header("=== MAIN MENU BUTTONS ===")]
     [SerializeField] private Button btnContinue;
@@ -114,6 +115,15 @@ namespace InfiniteLabyrinth.UI
       if (settingT != null && settingUI == null)
       {
         settingUI = settingT.GetComponent<SettingsUIController>();
+      }
+
+      if (storyComicController == null)
+      {
+        Transform storyT = transform.Find("NewGameStoryComicLayoutUI");
+        if (storyT != null)
+        {
+          storyComicController = storyT.GetComponent<NewGameStoryComicController>();
+        }
       }
 
       // 2. Main Menu Buttons
@@ -286,8 +296,16 @@ namespace InfiniteLabyrinth.UI
       // 3. Khởi tạo file save mới cho chuyến đi
       InfiniteLabyrinth.Save.SaveManager.SaveGame();
 
-      // 4. Bắt đầu chuyến phiêu lưu tại Làng Haven
-      LoadGameplayScene();
+      // 4. Chạy truyện tranh mở đầu trước khi vào Làng Haven
+      if (storyComicController != null)
+      {
+        ShowOnlyPanel(storyComicController.gameObject);
+        storyComicController.BeginStory(LoadGameplayScene);
+      }
+      else
+      {
+        LoadGameplayScene();
+      }
     }
 
     private void OnCoopClick()
@@ -323,6 +341,11 @@ namespace InfiniteLabyrinth.UI
 
     private void HandleEscapeKey()
     {
+      if (storyComicController != null && storyComicController.IsStoryActive)
+      {
+        return;
+      }
+
       if (settingUI != null && settingUI.IsOpen)
       {
         settingUI.Close();
@@ -360,6 +383,11 @@ namespace InfiniteLabyrinth.UI
       if (continueUI != null) continueUI.SetActive(continueUI == target);
       if (newgameUI != null) newgameUI.SetActive(newgameUI == target);
       if (newgameModeSelectedUI != null) newgameModeSelectedUI.SetActive(newgameModeSelectedUI == target);
+
+      if (storyComicController != null && storyComicController.gameObject != target)
+      {
+        storyComicController.HideImmediate();
+      }
 
       // MainMenuUI luôn hiển thị phía sau các modal popup mờ
       if (mainMenuUI != null)

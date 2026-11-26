@@ -18,6 +18,7 @@ public class AudioManagerEditor : Editor
     private static bool foldoutMonsters = true;
     private static bool foldoutEnv = true;
     private static bool foldoutUI = true;
+    private static bool foldoutStory = true;
     private static bool foldoutClips = false;
 
     // Serialized Properties
@@ -226,6 +227,24 @@ public class AudioManagerEditor : Editor
             DrawVolumeSlider("volUIInteract3", "Menu / Tab / Đóng UI (UIInteract 3)");
             DrawVolumeSlider("volUIQuestReceived", "Nhận Nhiệm Vụ (Quest Received)");
             DrawVolumeSlider("volUIQuestCompleted", "Trả / Hoàn Thành Nhiệm Vụ (Quest Completed)");
+            DrawVolumeSlider("volUIVictory", "Chiến Thắng Boss (VictorySFX)");
+            EditorGUI.indentLevel--;
+            EditorGUILayout.Space(4);
+        }
+
+        // =====================================================================
+        // 8. TRUYỆN TRANH MỞ ĐẦU (STORY COMIC - NHÓM SFX)
+        // =====================================================================
+        DrawSectionHeader(ref foldoutStory, "📖 8. TRUYỆN TRANH MỞ ĐẦU (STORY COMIC SFX)", new Color(0.95f, 0.68f, 0.35f));
+        if (foldoutStory)
+        {
+            EditorGUI.indentLevel++;
+            DrawVolumeSlider("volStoryPanel1", "Panel 1: Qua Đường Nhật Bản (Hums1)");
+            DrawVolumeSlider("volStoryPanel2", "Panel 2: Bước Chân Trên Đường (~1s)");
+            DrawVolumeSlider("volStoryPanel3", "Panel 3: Xe Bán Tải Lao Tới (TruckHorn)");
+            DrawVolumeSlider("volStoryPanel4", "Panel 4: Va Chạm Baam! (Baam)");
+            DrawVolumeSlider("volStoryPanel5", "Panel 5: Nằm Dưới Đất Choáng (Dizzy)");
+            DrawVolumeSlider("volStoryPanel9", "Panel 9: Chống Tay Đứng Dậy (Confused)");
             EditorGUI.indentLevel--;
             EditorGUILayout.Space(4);
         }

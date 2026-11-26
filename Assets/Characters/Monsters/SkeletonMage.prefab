@@ -85,7 +85,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   minKiteDistance: 4
-  kiteSpeed: 0.8
+  kiteSpeed: 2.2
 --- !u!114 &3843217370492012473
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -70,15 +70,19 @@ public class SkeletonWarriorAI : EnemyAIBase
   {
     RotateTowards(playerTransform.position);
 
+    // Luôn tích lũy thời gian vờn & xin vé ngay khi hết CD (không bị retreat hay close-reaction chặn)
+    UpdateCirclingTokenTimer();
+
     // 1. GIAI ĐOẠN LÙI TÁI LẬP CỰ LY SAU KHI CHÉM (Post-Attack Retreat)
-    if (isPostAttackRetreating)
+    if (isPostAttackRetreating && !hasAttackToken)
     {
       postAttackRetreatTimeout -= Time.deltaTime;
       bool isAllyAttackingNow = AttackTokenDirector.Instance != null && AttackTokenDirector.Instance.ActiveMeleeTokens > 0;
       float targetPreferredDist = isAllyAttackingNow ? individualPreferredDistance + 0.6f : individualPreferredDistance;
 
       bool reachedRetreatDist = distanceToPlayer >= targetPreferredDist - 0.3f;
-      bool isStuckAgainstWall = !agent.pathPending && agent.hasPath && agent.remainingDistance <= 0.3f && postAttackRetreatTimeout < 2.0f;
+      bool isStuckAgainstWall = postAttackRetreatTimeout < 2.1f && !agent.pathPending &&
+                                ((agent.hasPath && agent.remainingDistance <= 0.25f) || agent.velocity.sqrMagnitude < 0.04f);
 
       if (reachedRetreatDist || postAttackRetreatTimeout <= 0f || isStuckAgainstWall)
       {
@@ -90,7 +94,9 @@ public class SkeletonWarriorAI : EnemyAIBase
       {
         agent.isStopped = false;
         agent.speed = postAttackRetreatSpeed;
-        Vector3 awayDir = (transform.position - playerTransform.position).normalized;
+        Vector3 awayDir = (transform.position - playerTransform.position);
+        awayDir.y = 0f;
+        awayDir = awayDir.sqrMagnitude > 0.001f ? awayDir.normalized : -transform.forward;
         Vector3 tangentDir = Vector3.Cross(Vector3.up, awayDir) * strafeDirection;
         Vector3 retreatSeparation = CalculateSeparationOffset(awayDir, ref tangentDir);
         Vector3 targetRetreatPos = playerTransform.position + (awayDir + retreatSeparation * 0.4f).normalized * targetPreferredDist;
@@ -103,32 +109,31 @@ public class SkeletonWarriorAI : EnemyAIBase
       }
     }
 
-    // 2. PHẢN CÔNG TỨC THÌ: Nếu Player áp sát vào tầm chém và quái đã hồi chiêu -> Chém ngay!
-    if (counterAttackIfReady && distanceToPlayer <= attackRange && Time.time >= lastAttackTime + attackCooldown)
+    // 2. PHẢN CÔNG TỨC THÌ: Nếu Player áp sát vào tầm chém và quái đã hồi chiêu -> Xin vé chém ngay!
+    if (!hasAttackToken && counterAttackIfReady && distanceToPlayer <= attackRange && Time.time >= lastAttackTime + attackCooldown)
     {
       if (AttackTokenDirector.Instance == null || AttackTokenDirector.Instance.RequestAttackToken(this))
       {
         hasAttackToken = true;
-        currentState = AIState.Attack;
-        currentReaction = CloseReaction.None;
-        circleTimer = 0f;
-        ExecuteAttack();
-        return;
       }
     }
 
-    // 3. ĐANG CẦM VÉ CẬN CHIẾN: Lao thẳng vào cự ly chém!
+    // 3. ĐANG CẦM VÉ CẬN CHIẾN: Hủy lùi/thủ thế, lao thẳng vào cự ly chém!
     if (hasAttackToken)
     {
+      isPostAttackRetreating = false;
+      currentReaction = CloseReaction.None;
+      reactionTimer = 0f;
+
       agent.isStopped = false;
       agent.speed = runSpeed;
       agent.SetDestination(playerTransform.position);
 
       if (distanceToPlayer <= attackRange)
       {
+        currentState = AIState.Attack;
         ExecuteAttack();
         circleTimer = 0f;
-        currentReaction = CloseReaction.None;
       }
       return;
     }
@@ -164,7 +169,9 @@ public class SkeletonWarriorAI : EnemyAIBase
     bool isAllyAttacking = AttackTokenDirector.Instance != null && AttackTokenDirector.Instance.ActiveMeleeTokens > 0;
     float currentPreferredDist = isAllyAttacking ? individualPreferredDistance + 0.6f : individualPreferredDistance;
 
-    Vector3 directionToMonster = (transform.position - playerTransform.position).normalized;
+    Vector3 directionToMonster = (transform.position - playerTransform.position);
+    directionToMonster.y = 0f;
+    directionToMonster = directionToMonster.sqrMagnitude > 0.001f ? directionToMonster.normalized : -transform.forward;
     Vector3 tangentDirection = Vector3.Cross(Vector3.up, directionToMonster) * strafeDirection;
     Vector3 separationOffset = CalculateSeparationOffset(directionToMonster, ref tangentDirection);
 
@@ -172,7 +179,8 @@ public class SkeletonWarriorAI : EnemyAIBase
     if (distanceToPlayer < currentPreferredDist - 0.4f)
     {
       agent.speed = retreatSpeed;
-      targetOrbitPosition = playerTransform.position + (directionToMonster + separationOffset * 0.5f).normalized * currentPreferredDist;
+      Vector3 backAndSide = (directionToMonster + tangentDirection * 0.35f + separationOffset * 0.5f).normalized;
+      targetOrbitPosition = playerTransform.position + backAndSide * currentPreferredDist;
     }
     else
     {
@@ -184,16 +192,6 @@ public class SkeletonWarriorAI : EnemyAIBase
     if (NavMesh.SamplePosition(targetOrbitPosition, out NavMeshHit hit, 2f, NavMesh.AllAreas))
     {
       agent.SetDestination(hit.position);
-    }
-
-    // 7. Vờn đủ thời gian -> Xin vé Cận chiến
-    circleTimer += Time.deltaTime;
-    if (circleTimer >= circleDuration && Time.time >= lastAttackTime + attackCooldown)
-    {
-      if (AttackTokenDirector.Instance != null && AttackTokenDirector.Instance.RequestAttackToken(this))
-      {
-        hasAttackToken = true;
-      }
     }
   }
 
@@ -211,34 +209,41 @@ public class SkeletonWarriorAI : EnemyAIBase
         if (roll < standGuardChance)
         {
           currentReaction = CloseReaction.StandGuard;
+          reactionTimer = Mathf.Min(reactionDuration, 0.85f);
         }
         else if (roll < standGuardChance + sidestepChance)
         {
           currentReaction = CloseReaction.Sidestep;
           strafeDirection = Random.value > 0.5f ? 1 : -1;
+          reactionTimer = reactionDuration;
         }
         else
         {
           currentReaction = CloseReaction.StepBackOnce;
           isStepBackDone = false;
-          Vector3 awayDir = (transform.position - playerTransform.position).normalized;
+          Vector3 awayDir = (transform.position - playerTransform.position);
+          awayDir.y = 0f;
+          awayDir = awayDir.sqrMagnitude > 0.001f ? awayDir.normalized : -transform.forward;
           Vector3 desiredStepPos = transform.position + awayDir * stepBackDistance;
-          if (NavMesh.SamplePosition(desiredStepPos, out NavMeshHit stepHit, 1.5f, NavMesh.AllAreas))
+          if (NavMesh.SamplePosition(desiredStepPos, out NavMeshHit stepHit, 1.5f, NavMesh.AllAreas) &&
+              Vector3.Distance(transform.position, stepHit.position) > 0.25f)
           {
             stepBackTargetPosition = stepHit.position;
+            reactionTimer = reactionDuration;
           }
           else
           {
-            stepBackTargetPosition = transform.position;
-            isStepBackDone = true;
+            // Bị tường phía sau chặn -> Chuyển sang dạt ngang thay vì đứng đơ
+            currentReaction = CloseReaction.Sidestep;
+            strafeDirection = Random.value > 0.5f ? 1 : -1;
+            reactionTimer = reactionDuration;
           }
         }
-
-        reactionTimer = reactionDuration;
       }
       else
       {
-        agent.isStopped = true;
+        // Giữa các nhịp phản ứng: dạt ngang nhẹ thay vì đứng chết trân
+        PerformCloseSidestep(distanceToPlayer, 0.85f);
         return;
       }
     }
@@ -250,15 +255,7 @@ public class SkeletonWarriorAI : EnemyAIBase
         break;
 
       case CloseReaction.Sidestep:
-        agent.isStopped = false;
-        agent.speed = strafeSpeed * 1.15f;
-        Vector3 dirToMe = (transform.position - playerTransform.position).normalized;
-        Vector3 lateralDir = Vector3.Cross(Vector3.up, dirToMe) * strafeDirection;
-        Vector3 sideTarget = playerTransform.position + (dirToMe + lateralDir * 0.8f).normalized * distanceToPlayer;
-        if (NavMesh.SamplePosition(sideTarget, out NavMeshHit sideHit, 1.5f, NavMesh.AllAreas))
-        {
-          agent.SetDestination(sideHit.position);
-        }
+        PerformCloseSidestep(distanceToPlayer, 1.15f);
         break;
 
       case CloseReaction.StepBackOnce:
@@ -271,12 +268,10 @@ public class SkeletonWarriorAI : EnemyAIBase
           if (!agent.pathPending && agent.remainingDistance <= 0.25f)
           {
             isStepBackDone = true;
-            agent.isStopped = true;
+            currentReaction = CloseReaction.None;
+            reactionCooldownTimer = 0.25f;
+            return;
           }
-        }
-        else
-        {
-          agent.isStopped = true;
         }
         break;
     }
@@ -285,7 +280,22 @@ public class SkeletonWarriorAI : EnemyAIBase
     if (reactionTimer <= 0f)
     {
       currentReaction = CloseReaction.None;
-      reactionCooldownTimer = 0.5f;
+      reactionCooldownTimer = 0.35f;
+    }
+  }
+
+  private void PerformCloseSidestep(float distanceToPlayer, float speedMultiplier)
+  {
+    agent.isStopped = false;
+    agent.speed = strafeSpeed * speedMultiplier;
+    Vector3 dirToMe = (transform.position - playerTransform.position);
+    dirToMe.y = 0f;
+    dirToMe = dirToMe.sqrMagnitude > 0.001f ? dirToMe.normalized : -transform.forward;
+    Vector3 lateralDir = Vector3.Cross(Vector3.up, dirToMe) * strafeDirection;
+    Vector3 sideTarget = playerTransform.position + (dirToMe + lateralDir * 0.8f).normalized * Mathf.Max(distanceToPlayer, 1.5f);
+    if (NavMesh.SamplePosition(sideTarget, out NavMeshHit sideHit, 1.5f, NavMesh.AllAreas))
+    {
+      agent.SetDestination(sideHit.position);
     }
   }
 

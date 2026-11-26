@@ -27,6 +27,8 @@ public class PlayerHUD : MonoBehaviour
   [SerializeField] private float ghostShrinkDelay = 0.5f;
   [Tooltip("Tốc độ tụt của thanh Ghost bar (đơn vị fraction/giây)")]
   [SerializeField] private float ghostShrinkSpeed = 0.85f;
+  [Tooltip("Tốc độ chạy tăng dần của thanh máu chính khi hồi máu (đơn vị fraction/giây)")]
+  [SerializeField] private float healthHealSmoothSpeed = 0.6f;
 
   [Header("=== STAMINA BAR ===")]
   [Tooltip("Thanh thể lực (Fill - Màu cam/vàng, Fill Method = Horizontal)")]
@@ -382,17 +384,24 @@ public class PlayerHUD : MonoBehaviour
     }
     else
     {
-      // HỒI MÁU: Cả 2 thanh cùng tăng ngay lập tức
+      // HỒI MÁU: Cập nhật mục tiêu để thanh máu chính chạy mượt mà tăng dần lên
       targetHealthPct = newPct;
-      if (healthMainFill != null) healthMainFill.fillAmount = targetHealthPct;
-      if (healthGhostFill != null) healthGhostFill.fillAmount = targetHealthPct;
-      ghostDelayTimer = 0f;
     }
   }
 
   private void UpdateHealthBarVisual()
   {
     if (healthMainFill == null || healthGhostFill == null) return;
+
+    // Khi hồi máu: thanh chính tăng từ từ tới targetHealthPct
+    if (healthMainFill.fillAmount < targetHealthPct)
+    {
+      healthMainFill.fillAmount = Mathf.MoveTowards(
+          healthMainFill.fillAmount,
+          targetHealthPct,
+          healthHealSmoothSpeed * Time.deltaTime
+      );
+    }
 
     // Sau khi hết thời gian trễ -> Thanh Ghost mượt mà tụt đuổi theo thanh chính
     if (ghostDelayTimer > 0f)
@@ -403,16 +412,21 @@ public class PlayerHUD : MonoBehaviour
     {
       if (healthGhostFill.fillAmount > healthMainFill.fillAmount)
       {
-        healthGhostFill.fillAmount = Mathf.MoveTowards(
-            healthGhostFill.fillAmount,
-            healthMainFill.fillAmount,
-            ghostShrinkSpeed * Time.deltaTime
-        );
+        float floorTarget = Mathf.Max(healthMainFill.fillAmount, targetHealthPct);
+        if (healthGhostFill.fillAmount > floorTarget)
+        {
+          healthGhostFill.fillAmount = Mathf.MoveTowards(
+              healthGhostFill.fillAmount,
+              floorTarget,
+              ghostShrinkSpeed * Time.deltaTime
+          );
+        }
       }
-      else
-      {
-        healthGhostFill.fillAmount = healthMainFill.fillAmount;
-      }
+    }
+
+    if (healthGhostFill.fillAmount < healthMainFill.fillAmount)
+    {
+      healthGhostFill.fillAmount = healthMainFill.fillAmount;
     }
   }
 

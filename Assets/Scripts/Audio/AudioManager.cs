@@ -27,6 +27,7 @@ public class AudioManager : MonoBehaviour
 
     private static AudioManager instance;
     private static bool isApplicationQuitting = false;
+    private static bool menuUsesDungeonBgm = false;
 
     public static bool IsApplicationQuitting => isApplicationQuitting;
 
@@ -35,6 +36,7 @@ public class AudioManager : MonoBehaviour
     {
         isApplicationQuitting = false;
         instance = null;
+        menuUsesDungeonBgm = false;
     }
 
     public static AudioManager Instance
@@ -219,6 +221,22 @@ public class AudioManager : MonoBehaviour
     [Range(0f, 2f)] [SerializeField] private float volUIQuestReceived = 0.9f;
     [Tooltip("Âm thanh khi hoàn thành / trả nhiệm vụ")]
     [Range(0f, 2f)] [SerializeField] private float volUIQuestCompleted = 0.95f;
+    [Tooltip("Âm thanh chiến thắng Boss (VictorySFX)")]
+    [Range(0f, 2f)] [SerializeField] private float volUIVictory = 1.0f;
+
+    [Header("=== MA TRẬN CÂN BẰNG - STORY COMIC (NEW GAME INTRO - SFX) ===")]
+    [Tooltip("Panel 1: NV qua đường thành phố Nhật Bản (Hums1)")]
+    [Range(0f, 2f)] [SerializeField] private float volStoryPanel1 = 1.0f;
+    [Tooltip("Panel 2: Bước chân đi trên đường (~1s)")]
+    [Range(0f, 2f)] [SerializeField] private float volStoryPanel2 = 0.85f;
+    [Tooltip("Panel 3: Xe bán tải lao tới (TruckHorn)")]
+    [Range(0f, 2f)] [SerializeField] private float volStoryPanel3 = 0.95f;
+    [Tooltip("Panel 4: Hiệu ứng va chạm Baam! (Baam)")]
+    [Range(0f, 2f)] [SerializeField] private float volStoryPanel4 = 1.0f;
+    [Tooltip("Panel 5: NV nằm dưới đất choáng váng (Dizzy)")]
+    [Range(0f, 2f)] [SerializeField] private float volStoryPanel5 = 0.95f;
+    [Tooltip("Panel 9: NV chống tay đứng dậy bối rối (Confused)")]
+    [Range(0f, 2f)] [SerializeField] private float volStoryPanel9 = 0.95f;
 
     [Header("=== DANH SÁCH NHẠC NỀN (BGM TRACKS) ===")]
     [Tooltip("Nhạc nền Làng Haven & MainMenu")]
@@ -363,6 +381,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip questReceivedClip;
     [Tooltip("Âm thanh khi hoàn thành / trả nhiệm vụ (QuestCompletedSFX)")]
     [SerializeField] private AudioClip questCompletedClip;
+    [Tooltip("Âm thanh chiến thắng Boss (VictorySFX)")]
+    [SerializeField] private AudioClip victoryClip;
 
     // AudioSources phục vụ BGM
     private AudioSource exploreSource;
@@ -485,6 +505,31 @@ public class AudioManager : MonoBehaviour
     public float VolUIInteract3 => volUIInteract3;
     public float VolUIQuestReceived => volUIQuestReceived;
     public float VolUIQuestCompleted => volUIQuestCompleted;
+    public float VolUIVictory => volUIVictory;
+
+    public float VolStoryPanel1 => volStoryPanel1;
+    public float VolStoryPanel2 => volStoryPanel2;
+    public float VolStoryPanel3 => volStoryPanel3;
+    public float VolStoryPanel4 => volStoryPanel4;
+    public float VolStoryPanel5 => volStoryPanel5;
+    public float VolStoryPanel9 => volStoryPanel9;
+
+    /// <summary>
+    /// Lấy âm lượng cân bằng cho từng tấm Story Comic theo chỉ số 0-based (Panel 1 = 0 .. Panel 10 = 9).
+    /// </summary>
+    public float GetStoryPanelVolume(int panelIndexZeroBased)
+    {
+        switch (panelIndexZeroBased)
+        {
+            case 0: return volStoryPanel1;
+            case 1: return volStoryPanel2;
+            case 2: return volStoryPanel3;
+            case 3: return volStoryPanel4;
+            case 4: return volStoryPanel5;
+            case 8: return volStoryPanel9;
+            default: return 1.0f;
+        }
+    }
 
     /// <summary>
     /// Khôi phục toàn bộ Ma trận cân bằng âm lượng (38 thanh trượt) về giá trị chuẩn mặc định.
@@ -556,6 +601,14 @@ public class AudioManager : MonoBehaviour
         volUIInteract3 = 0.85f;
         volUIQuestReceived = 0.9f;
         volUIQuestCompleted = 0.95f;
+        volUIVictory = 1.0f;
+
+        volStoryPanel1 = 1.0f;
+        volStoryPanel2 = 0.85f;
+        volStoryPanel3 = 0.95f;
+        volStoryPanel4 = 1.0f;
+        volStoryPanel5 = 0.95f;
+        volStoryPanel9 = 0.95f;
     }
 
     /// <summary>
@@ -635,6 +688,14 @@ public class AudioManager : MonoBehaviour
         volUIInteract3 = other.volUIInteract3;
         volUIQuestReceived = other.volUIQuestReceived;
         volUIQuestCompleted = other.volUIQuestCompleted;
+        volUIVictory = other.volUIVictory;
+
+        volStoryPanel1 = other.volStoryPanel1;
+        volStoryPanel2 = other.volStoryPanel2;
+        volStoryPanel3 = other.volStoryPanel3;
+        volStoryPanel4 = other.volStoryPanel4;
+        volStoryPanel5 = other.volStoryPanel5;
+        volStoryPanel9 = other.volStoryPanel9;
     }
 
     /// <summary>
@@ -1077,13 +1138,57 @@ public class AudioManager : MonoBehaviour
     // =========================================================================
 
     /// <summary>
-    /// Phát BGM Menu Chính (Shuffle bài từ landBgmTracks + 5-10s khoảng lặng)
+    /// Đặt chủ đề nhạc nền cho MainMenu (Land hoặc Dungeon) trước khi AudioManager.Start() chạy,
+    /// hoặc chuyển ngay lập tức nếu đang ở MainMenu.
+    /// </summary>
+    public static void SetPendingMenuBgmTheme(bool useDungeonBgm)
+    {
+        bool changed = menuUsesDungeonBgm != useDungeonBgm;
+        menuUsesDungeonBgm = useDungeonBgm;
+
+        if (changed && instance != null && instance.currentBgmMode == BgmMode.Menu)
+        {
+            instance.SwitchMenuBgmPlaylistNow();
+        }
+    }
+
+    public void SetMenuBgmTheme(bool useDungeonBgm)
+    {
+        SetPendingMenuBgmTheme(useDungeonBgm);
+    }
+
+    private void SwitchMenuBgmPlaylistNow()
+    {
+        if (exploreRoutine != null)
+        {
+            StopCoroutine(exploreRoutine);
+            exploreRoutine = null;
+        }
+        if (exploreFadeRoutine != null)
+        {
+            StopCoroutine(exploreFadeRoutine);
+            exploreFadeRoutine = null;
+        }
+        if (exploreSource != null)
+        {
+            exploreSource.Stop();
+            exploreSource.volume = 0f;
+        }
+        currentBgmMode = BgmMode.None;
+        PlayMenuBGM();
+    }
+
+    /// <summary>
+    /// Phát BGM Menu Chính theo chủ đề nền đang hiển thị (Land hoặc 2 bài thám hiểm Dungeon + 5-10s khoảng lặng)
     /// </summary>
     public void PlayMenuBGM()
     {
         lastExploreMode = BgmMode.Menu;
         if (currentBgmMode == BgmMode.Combat || currentBgmMode == BgmMode.Boss) return;
-        StartExploreBgm(BgmMode.Menu, landBgmTracks);
+        AudioClip[] playlist = (menuUsesDungeonBgm && dungeonBgmTracks != null && dungeonBgmTracks.Length > 0)
+            ? dungeonBgmTracks
+            : landBgmTracks;
+        StartExploreBgm(BgmMode.Menu, playlist);
     }
 
     /// <summary>
@@ -1947,6 +2052,10 @@ public class AudioManager : MonoBehaviour
     public void PlayUIInteract3() => Play2D(uiInteract3Clip != null ? uiInteract3Clip : uiInteractClip, volume: volUIInteract3, category: AudioCategory.UI);
     public void PlayUIQuestReceived() => Play2D(questReceivedClip != null ? questReceivedClip : uiInteract2Clip, volume: volUIQuestReceived, category: AudioCategory.UI);
     public void PlayUIQuestCompleted() => Play2D(questCompletedClip != null ? questCompletedClip : uiInteract2Clip, volume: volUIQuestCompleted, category: AudioCategory.UI);
+    public void PlayUIVictory()
+    {
+        if (victoryClip != null) Play2D(victoryClip, volume: volUIVictory, category: AudioCategory.UI);
+    }
 
     // =========================================================================
     // TIỆN ÍCH CORE PHÁT 2D VÀ 3D (GENERIC AUDIO CORE)

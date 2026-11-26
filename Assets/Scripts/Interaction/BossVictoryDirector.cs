@@ -360,7 +360,18 @@ namespace InfiniteLabyrinth.Interaction
         // Âm thanh chiến thắng
         if (victorySound != null)
         {
-          AudioSource.PlayClipAtPoint(victorySound, mainCam != null ? mainCam.transform.position : transform.position);
+          if (AudioManager.HasInstance)
+          {
+            AudioManager.Instance.Play2D(victorySound, volume: AudioManager.Instance.VolUIVictory, category: AudioManager.AudioCategory.UI);
+          }
+          else
+          {
+            AudioSource.PlayClipAtPoint(victorySound, mainCam != null ? mainCam.transform.position : transform.position);
+          }
+        }
+        else if (AudioManager.HasInstance)
+        {
+          AudioManager.Instance.PlayUIVictory();
         }
 
         OnVictoryBannerShown?.Invoke();

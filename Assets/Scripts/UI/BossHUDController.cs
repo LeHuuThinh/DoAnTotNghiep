@@ -22,6 +22,10 @@ namespace InfiniteLabyrinth.UI
     [SerializeField] private RectTransform bossHPRoot;
     [Tooltip("Thanh Fill máu của Boss")]
     [SerializeField] private Image hpFillImage;
+    [Tooltip("Thanh bóng mờ máu Boss (GhostFill) tụt đuổi theo sau khi dính đòn")]
+    [SerializeField] private Image hpGhostFillImage;
+    [Tooltip("Thanh Poise chịu đòn của Boss bên dưới thanh máu")]
+    [SerializeField] private Image poiseFillImage;
     [Tooltip("Vạch chia 50% máu")]
     [SerializeField] private GameObject divide50Marker;
     [Tooltip("Khung viền trang trí thanh máu")]
@@ -70,6 +74,16 @@ namespace InfiniteLabyrinth.UI
     [Header("=== THỜI LƯỢNG THANH MÁU ===")]
     [SerializeField] private float barFadeInDuration = 0.8f;
 
+    [Header("=== HIỆU ỨNG GHOST BAR & POISE ===")]
+    [Tooltip("Tốc độ trượt của thanh máu chính khi Boss nhận sát thương / hồi máu")]
+    [SerializeField] private float hpFillSmoothSpeed = 3.5f;
+    [Tooltip("Thời gian trễ (giây) trước khi thanh Ghost máu Boss bắt đầu tụt")]
+    [SerializeField] private float ghostShrinkDelay = 0.45f;
+    [Tooltip("Tốc độ tụt của thanh Ghost máu Boss (fraction/giây)")]
+    [SerializeField] private float ghostShrinkSpeed = 0.65f;
+    [Tooltip("Tốc độ chuyển động mượt của thanh Poise Boss")]
+    [SerializeField] private float poiseSmoothSpeed = 8f;
+
     private CanvasGroup bossHPCanvasGroup;
     private CanvasGroup nameGroupCanvasGroup;
     private CanvasGroup bannerCanvasGroup;
@@ -79,6 +93,11 @@ namespace InfiniteLabyrinth.UI
     private Vector3 originalTextLocalScale;
 
     private Health targetBossHealth;
+    private IceGolemController targetIceGolem;
+    private RedIgnisController targetRedIgnis;
+    private float targetHpPct = 1f;
+    private float targetPoisePct = 1f;
+    private float ghostDelayTimer = 0f;
     private bool isNameAnchoredOnBar = false;
     private bool isNameSequencePlaying = false;
 
@@ -129,6 +148,16 @@ namespace InfiniteLabyrinth.UI
         {
           Transform fill = bossHPRoot.Find("Fill");
           if (fill != null) hpFillImage = fill.GetComponent<Image>();
+        }
+        if (hpGhostFillImage == null)
+        {
+          Transform ghost = bossHPRoot.Find("GhostFill");
+          if (ghost != null) hpGhostFillImage = ghost.GetComponent<Image>();
+        }
+        if (poiseFillImage == null)
+        {
+          Transform poise = bossHPRoot.Find("PoiseFill") ?? bossHPRoot.Find("Fill (1)");
+          if (poise != null) poiseFillImage = poise.GetComponent<Image>();
         }
         if (divide50Marker == null)
         {
@@ -235,6 +264,20 @@ namespace InfiniteLabyrinth.UI
         hpFillImage.color = frostHpColor;
         hpFillImage.fillAmount = 1.0f;
       }
+
+      if (hpGhostFillImage != null)
+      {
+        hpGhostFillImage.fillAmount = 1.0f;
+      }
+
+      if (poiseFillImage != null)
+      {
+        poiseFillImage.fillAmount = 1.0f;
+      }
+
+      targetHpPct = 1f;
+      targetPoisePct = 1f;
+      ghostDelayTimer = 0f;
 
       if (bleedIcon != null)
       {
@@ -364,16 +407,11 @@ namespace InfiniteLabyrinth.UI
     }
 
     /// <summary>
-    /// Liên kết thanh máu với Boss Health để cập nhật sát thương thời gian thực
+    /// Liên kết thanh máu và thanh Poise với Boss
     /// </summary>
     public void BindBossHealth(Health bossHealth)
     {
-      if (targetBossHealth != null)
-      {
-        targetBossHealth.onHealthChanged.RemoveListener(OnBossHealthChanged);
-        targetBossHealth.onDeath.RemoveListener(OnBossDefeated);
-        targetBossHealth.onBleedStateChanged.RemoveListener(OnBossBleedStateChanged);
-      }
+      UnbindCurrentBoss();
 
       targetBossHealth = bossHealth;
 
@@ -388,9 +426,100 @@ namespace InfiniteLabyrinth.UI
           OnBossBleedStateChanged(true);
         }
 
-        OnBossHealthChanged(targetBossHealth.CurrentHealth, targetBossHealth.MaxHealth);
-        Debug.Log($"<color=cyan>[BossHUDController]</color> 🩸 Đã liên kết Boss Health ({targetBossHealth.CurrentHealth}/{targetBossHealth.MaxHealth} HP)");
+        float initHpRatio = targetBossHealth.MaxHealth > 0f
+          ? Mathf.Clamp01(targetBossHealth.CurrentHealth / targetBossHealth.MaxHealth)
+          : 1f;
+        targetHpPct = initHpRatio;
+        ghostDelayTimer = 0f;
+        if (hpFillImage != null) hpFillImage.fillAmount = initHpRatio;
+        if (hpGhostFillImage != null) hpGhostFillImage.fillAmount = initHpRatio;
+
+        // Tự động dò và nối sự kiện Poise từ IceGolemController hoặc RedIgnisController
+        targetIceGolem = targetBossHealth.GetComponent<IceGolemController>() ?? targetBossHealth.GetComponentInParent<IceGolemController>();
+        targetRedIgnis = targetBossHealth.GetComponent<RedIgnisController>() ?? targetBossHealth.GetComponentInParent<RedIgnisController>();
+
+        float initPoiseRatio = 1f;
+        if (targetIceGolem != null)
+        {
+          targetIceGolem.onPoiseChanged.AddListener(OnBossPoiseChanged);
+          initPoiseRatio = targetIceGolem.MaxPoise > 0f ? Mathf.Clamp01(targetIceGolem.CurrentPoise / targetIceGolem.MaxPoise) : 1f;
+        }
+        else if (targetRedIgnis != null)
+        {
+          targetRedIgnis.onPoiseChanged.AddListener(OnBossPoiseChanged);
+          initPoiseRatio = targetRedIgnis.MaxPoise > 0f ? Mathf.Clamp01(targetRedIgnis.CurrentPoise / targetRedIgnis.MaxPoise) : 1f;
+        }
+
+        targetPoisePct = initPoiseRatio;
+        if (poiseFillImage != null) poiseFillImage.fillAmount = initPoiseRatio;
+
+        Debug.Log($"<color=cyan>[BossHUDController]</color> 🩸 Đã liên kết Boss Health ({targetBossHealth.CurrentHealth}/{targetBossHealth.MaxHealth} HP) & Poise ({initPoiseRatio * 100f:0}%)");
       }
+    }
+
+    private void UnbindCurrentBoss()
+    {
+      if (targetBossHealth != null)
+      {
+        targetBossHealth.onHealthChanged.RemoveListener(OnBossHealthChanged);
+        targetBossHealth.onDeath.RemoveListener(OnBossDefeated);
+        targetBossHealth.onBleedStateChanged.RemoveListener(OnBossBleedStateChanged);
+      }
+      if (targetIceGolem != null)
+      {
+        targetIceGolem.onPoiseChanged.RemoveListener(OnBossPoiseChanged);
+        targetIceGolem = null;
+      }
+      if (targetRedIgnis != null)
+      {
+        targetRedIgnis.onPoiseChanged.RemoveListener(OnBossPoiseChanged);
+        targetRedIgnis = null;
+      }
+    }
+
+    private void Update()
+    {
+      UpdateBossHealthVisual();
+      UpdateBossPoiseVisual();
+    }
+
+    private void UpdateBossHealthVisual()
+    {
+      if (hpFillImage != null && Mathf.Abs(hpFillImage.fillAmount - targetHpPct) > 0.0001f)
+      {
+        hpFillImage.fillAmount = Mathf.MoveTowards(hpFillImage.fillAmount, targetHpPct, hpFillSmoothSpeed * Time.deltaTime);
+      }
+
+      if (hpGhostFillImage == null) return;
+
+      if (ghostDelayTimer > 0f)
+      {
+        ghostDelayTimer -= Time.deltaTime;
+      }
+      else if (hpGhostFillImage.fillAmount > targetHpPct)
+      {
+        float floorTarget = hpFillImage != null ? Mathf.Max(targetHpPct, hpFillImage.fillAmount) : targetHpPct;
+        hpGhostFillImage.fillAmount = Mathf.MoveTowards(hpGhostFillImage.fillAmount, floorTarget, ghostShrinkSpeed * Time.deltaTime);
+      }
+      else
+      {
+        hpGhostFillImage.fillAmount = hpFillImage != null ? hpFillImage.fillAmount : targetHpPct;
+      }
+    }
+
+    private void UpdateBossPoiseVisual()
+    {
+      if (poiseFillImage == null) return;
+
+      if (Mathf.Abs(poiseFillImage.fillAmount - targetPoisePct) > 0.0001f)
+      {
+        poiseFillImage.fillAmount = Mathf.MoveTowards(poiseFillImage.fillAmount, targetPoisePct, poiseSmoothSpeed * Time.deltaTime);
+      }
+    }
+
+    public void OnBossPoiseChanged(float current, float max)
+    {
+      targetPoisePct = max > 0f ? Mathf.Clamp01(current / max) : 0f;
     }
 
     private void OnBossBleedStateChanged(bool isBleeding)
@@ -433,25 +562,16 @@ namespace InfiniteLabyrinth.UI
     {
       if (hpFillImage == null || max <= 0f) return;
 
-      float ratio = Mathf.Clamp01(current / max);
-      StopCoroutine("SmoothFillRoutine");
-      StartCoroutine(SmoothFillRoutine(ratio));
-    }
-
-    private IEnumerator SmoothFillRoutine(float targetRatio)
-    {
-      float startRatio = hpFillImage.fillAmount;
-      float timer = 0f;
-      float duration = 0.25f;
-
-      while (timer < duration)
+      float newPct = Mathf.Clamp01(current / max);
+      if (newPct < targetHpPct)
       {
-        timer += Time.deltaTime;
-        hpFillImage.fillAmount = Mathf.Lerp(startRatio, targetRatio, timer / duration);
-        yield return null;
+        ghostDelayTimer = ghostShrinkDelay;
       }
-
-      hpFillImage.fillAmount = targetRatio;
+      else
+      {
+        ghostDelayTimer = 0f;
+      }
+      targetHpPct = newPct;
     }
 
     private void OnBossDefeated()
@@ -495,12 +615,7 @@ namespace InfiniteLabyrinth.UI
         StopCoroutine(bleedPulseRoutine);
         bleedPulseRoutine = null;
       }
-      if (targetBossHealth != null)
-      {
-        targetBossHealth.onHealthChanged.RemoveListener(OnBossHealthChanged);
-        targetBossHealth.onDeath.RemoveListener(OnBossDefeated);
-        targetBossHealth.onBleedStateChanged.RemoveListener(OnBossBleedStateChanged);
-      }
+      UnbindCurrentBoss();
     }
   }
 }

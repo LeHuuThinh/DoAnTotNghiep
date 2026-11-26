@@ -234,3 +234,4 @@ MonoBehaviour:
   uiInteractClip: {fileID: 8300000, guid: 30c507d7d69da3543a96b8502f97edd8, type: 3}
   uiInteract2Clip: {fileID: 0}
   uiInteract3Clip: {fileID: 0}
+  victoryClip: {fileID: 8300000, guid: 983008509bc2c0f4da84ec07b3c582bf, type: 3}

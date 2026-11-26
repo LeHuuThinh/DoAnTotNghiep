@@ -305,6 +305,13 @@ MonoBehaviour:
   volUIInteract3: 0.15
   volUIQuestReceived: 0.1
   volUIQuestCompleted: 0.1
+  volUIVictory: 0.3
+  volStoryPanel1: 0.8
+  volStoryPanel2: 1
+  volStoryPanel3: 0.75
+  volStoryPanel4: 0.8
+  volStoryPanel5: 0.95
+  volStoryPanel9: 0.95
   landBgmTracks:
   - {fileID: 8300000, guid: 34019e332ada5f242a4fb44a1cf4507b, type: 3}
   - {fileID: 8300000, guid: 60cf0194b31a6df4bb7917dcc5fcc6c6, type: 3}
@@ -436,6 +443,7 @@ MonoBehaviour:
   uiInteract3Clip: {fileID: 0}
   questReceivedClip: {fileID: 8300000, guid: 6beba7fdfefc65b41b5b4aec9381195d, type: 3}
   questCompletedClip: {fileID: 8300000, guid: 9bfc4eec8a14beb4c94dd5d78e0a8043, type: 3}
+  victoryClip: {fileID: 8300000, guid: 983008509bc2c0f4da84ec07b3c582bf, type: 3}
 --- !u!1 &757606854585258083
 GameObject:
   m_ObjectHideFlags: 0
@@ -4192,6 +4200,8 @@ MonoBehaviour:
   hasSavedHealth: 0
   villageBellObjectName: bell
   respawnBellOffset: 2.5
+  villagePortalObjectName: Portal
+  returnPortalOffset: 4.5
   playTimeSeconds: 0
 --- !u!1 &3573286498613687599
 GameObject:

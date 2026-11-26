@@ -74,27 +74,16 @@ public class SkeletonRogueAI : EnemyAIBase
   {
     RotateTowards(playerTransform.position);
 
-    // 1. CƠ CHẾ THẢ DIỀU (KITING): Player áp sát quá gần -> Chạy lùi lại ngay
-    if (distanceToPlayer <= minKiteDistance)
-    {
-      agent.isStopped = false;
-      agent.speed = kiteSpeed;
-      Vector3 awayDir = (transform.position - playerTransform.position).normalized;
-      Vector3 targetPos = transform.position + awayDir * 3.5f;
+    // 1. Luôn đếm giờ vờn và xin vé Tầm xa kể cả khi đang thả diều ở cự ly sát
+    UpdateCirclingTokenTimer();
 
-      if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
-      {
-        agent.SetDestination(hit.position);
-      }
-      return;
-    }
-
-    // 2. ĐANG CẦM VÉ TẦM XA:
+    // 2. ĐANG CẦM VÉ TẦM XA: Ưu tiên dừng lại bắn ngay nếu có tầm ngắm (kể cả khi Player đứng sát!)
     if (hasAttackToken)
     {
       if (distanceToPlayer <= attackRange && HasLineOfSightToPlayer())
       {
         agent.isStopped = true;
+        currentState = AIState.Attack;
         ExecuteAttack();
         circleTimer = 0f;
       }
@@ -107,7 +96,29 @@ public class SkeletonRogueAI : EnemyAIBase
       return;
     }
 
-    // 3. ĐỊNH KỲ ĐỔI HƯỚNG BƯỚC NGANG & CỰ LY
+    // 3. CƠ CHẾ THẢ DIỀU (KITING): Khi chưa có vé / đang hồi CD mà Player áp sát -> Lùi giữ cự ly
+    if (distanceToPlayer <= minKiteDistance)
+    {
+      agent.isStopped = false;
+      agent.speed = kiteSpeed;
+      Vector3 awayDir = (transform.position - playerTransform.position);
+      awayDir.y = 0f;
+      awayDir = awayDir.sqrMagnitude > 0.001f ? awayDir.normalized : -transform.forward;
+      Vector3 tangentDir = Vector3.Cross(Vector3.up, awayDir) * strafeDirection;
+
+      // Nếu phía sau vướng tường thì trượt ngang thay vì ghì lưng vào tường
+      bool wallBehind = NavMesh.Raycast(transform.position, transform.position + awayDir * 1.5f, out _, NavMesh.AllAreas);
+      Vector3 kiteDir = wallBehind ? (tangentDir + awayDir * 0.25f).normalized : (awayDir + tangentDir * 0.3f).normalized;
+      Vector3 targetPos = transform.position + kiteDir * 3.5f;
+
+      if (NavMesh.SamplePosition(targetPos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+      {
+        agent.SetDestination(hit.position);
+      }
+      return;
+    }
+
+    // 4. ĐỊNH KỲ ĐỔI HƯỚNG BƯỚC NGANG & CỰ LY
     directionTimer += Time.deltaTime;
     if (directionTimer >= directionChangeInterval)
     {
@@ -123,9 +134,11 @@ public class SkeletonRogueAI : EnemyAIBase
       distanceReshuffleTimer = 0f;
     }
 
-    // 4. VỜN QUANH Ở CỰ LY XA (Tầm ngắm bắn)
+    // 5. VỜN QUANH Ở CỰ LY XA (Tầm ngắm bắn)
     agent.isStopped = false;
-    Vector3 directionToMonster = (transform.position - playerTransform.position).normalized;
+    Vector3 directionToMonster = (transform.position - playerTransform.position);
+    directionToMonster.y = 0f;
+    directionToMonster = directionToMonster.sqrMagnitude > 0.001f ? directionToMonster.normalized : -transform.forward;
     Vector3 tangentDirection = Vector3.Cross(Vector3.up, directionToMonster) * strafeDirection;
     Vector3 separationOffset = CalculateSeparationOffset(directionToMonster, ref tangentDirection);
 
@@ -133,7 +146,7 @@ public class SkeletonRogueAI : EnemyAIBase
     if (distanceToPlayer < individualPreferredDistance - 0.5f)
     {
       agent.speed = kiteSpeed;
-      targetOrbitPosition = playerTransform.position + (directionToMonster + separationOffset * 0.5f).normalized * individualPreferredDistance;
+      targetOrbitPosition = playerTransform.position + (directionToMonster + tangentDirection * 0.3f + separationOffset * 0.5f).normalized * individualPreferredDistance;
     }
     else
     {
@@ -145,16 +158,6 @@ public class SkeletonRogueAI : EnemyAIBase
     if (NavMesh.SamplePosition(targetOrbitPosition, out NavMeshHit orbitHit, 2f, NavMesh.AllAreas))
     {
       agent.SetDestination(orbitHit.position);
-    }
-
-    // 5. Xin vé Tầm xa khi hết thời gian vờn
-    circleTimer += Time.deltaTime;
-    if (circleTimer >= circleDuration && Time.time >= lastAttackTime + attackCooldown)
-    {
-      if (AttackTokenDirector.Instance != null && AttackTokenDirector.Instance.RequestAttackToken(this))
-      {
-        hasAttackToken = true;
-      }
     }
   }
 
@@ -208,8 +211,9 @@ public class SkeletonRogueAI : EnemyAIBase
     Vector3 targetPos = playerTransform.position + Vector3.up * 1.0f;
     Vector3 toTarget = targetPos - eyePos;
     float dist = toTarget.magnitude;
+    if (dist < 0.25f) return true;
 
-    if (Physics.Raycast(eyePos, toTarget.normalized, out RaycastHit hit, dist, obstacleLayerMask))
+    if (Physics.Raycast(eyePos, toTarget / dist, out RaycastHit hit, dist, obstacleLayerMask, QueryTriggerInteraction.Ignore))
     {
       if (hit.transform.root != playerTransform.root)
       {
