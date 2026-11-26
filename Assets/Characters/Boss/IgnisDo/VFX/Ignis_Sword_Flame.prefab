@@ -19724,9 +19724,9 @@ MonoBehaviour:
   maxLightIntensity: 3
   lightTransitionDuration: 0.3
   autoIgniteOnStart: 0
-  auraDensityMultiplier: 0.75
-  auraSizeMultiplier: 0.75
-  auraAlphaMultiplier: 0.7
+  auraDensityMultiplier: 1
+  auraSizeMultiplier: 1
+  auraAlphaMultiplier: 1
 --- !u!1 &7801609069110292281
 GameObject:
   m_ObjectHideFlags: 0

@@ -30,7 +30,8 @@ namespace InfiniteLabyrinth.Quest
     SkeletonMage,
     AnyBoss,
     IceGolem,
-    RedIgnis
+    RedIgnis,
+    DarknessIgnis
   }
 
   /// <summary>
@@ -230,6 +231,7 @@ namespace InfiniteLabyrinth.Quest
         case QuestEnemyType.AnyBoss:
           return killedType == QuestEnemyType.IceGolem ||
                  killedType == QuestEnemyType.RedIgnis ||
+                 killedType == QuestEnemyType.DarknessIgnis ||
                  killedType == QuestEnemyType.AnyBoss;
 
         default:

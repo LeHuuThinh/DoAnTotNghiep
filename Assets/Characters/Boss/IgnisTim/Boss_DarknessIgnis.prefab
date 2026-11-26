@@ -132,15 +132,15 @@ MonoBehaviour:
   swordFlameAlpha: 1.2
   weaponTrail: {fileID: 1473833674738101021}
   enableTimingMixup: 1
-  timingMixupChance: 0.5
+  timingMixupChance: 1
   windupWaitTime: 0.2
   minHoldDuration: 0.5
-  maxHoldDuration: 0.8
-  holdAnimationSpeed: 0.02
+  maxHoldDuration: 1
+  holdAnimationSpeed: 0.2
   horizontalSlashPrefab: {fileID: 3020920808754819069, guid: c15ca65556c95c8479b49be1a46215d7, type: 3}
   horizontalSlashImpactVfxPrefab: {fileID: 0}
-  horizontalSlashDamage: 50
-  horizontalSlashCooldown: 6
+  horizontalSlashDamage: 21
+  horizontalSlashCooldown: 10
   horizontalSlashDelay: 1.4
   horizontalSlashProjectileSpeed: 20
   horizontalSlashMaxDistance: 20
@@ -148,8 +148,8 @@ MonoBehaviour:
   horizontalSlashHeightOffset: 1
   horizontalSlashTotalDuration: 1.6
   jumpImpactVfxPrefab: {fileID: 3432958286849152088, guid: 1b9373aad324493c8d86f10019999259, type: 3}
-  jumpAttackDamage: 80
-  jumpAttackCooldown: 9
+  jumpAttackDamage: 24
+  jumpAttackCooldown: 20
   jumpAttackWindupDelay: 0.25
   jumpAttackLeapDuration: 0.85
   jumpLeapSpeed: 12
@@ -159,7 +159,7 @@ MonoBehaviour:
   jumpAttackRadius: 2.4
   jumpImpactHeightOffset: 0
   jumpAttackRecoveryDuration: 0.85
-  comboHitDamage: 35
+  comboHitDamage: 11
   comboAttackCooldown: 10
   comboHitTimers:
   - 0.4
@@ -171,14 +171,14 @@ MonoBehaviour:
   comboRecoveryDuration: 0.9
   teleportVfxPrefab: {fileID: 1013519736820673030, guid: 7ec363c8df426644ea85f8d6d570561c, type: 3}
   teleportImpactVfxPrefab: {fileID: 3432958286849152088, guid: 1b9373aad324493c8d86f10019999259, type: 3}
-  teleportSlashDamage: 85
-  teleportSlashCooldown: 12
+  teleportSlashDamage: 27
+  teleportSlashCooldown: 20
   teleportOffsetDistance: 1.8
   teleportSlamOffset: 1.5
   teleportSlashRadius: 3
   teleportRecoveryDuration: 0.9
-  attackSlashDamage: 65
-  attackSlashCooldown: 4
+  attackSlashDamage: 12
+  attackSlashCooldown: 8
   attackSlashDelay: 0.55
   attackSlashLungeDistance: 1.2
   attackSlashReach: 3.5
@@ -192,9 +192,12 @@ MonoBehaviour:
   attackSlashFacingOffset: 68
   comboAttackReach: 2.4
   comboAttackMaxAngle: 65
-  attackPacingInterval: 4.5
+  attackPacingInterval: 5
   hitFlashDuration: 0.12
-  hitFlashColor: {r: 1, g: 0.8584906, b: 0.8584906, a: 1}
+  hitFlashColor: {r: 1, g: 1, b: 1, a: 1}
+  hitFlashEmissionIntensity: 2.5
+  isCinematicStandby: 0
+  introWalkSpeed: 2.6
 --- !u!114 &4693721257989699828
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -138,9 +138,10 @@
 * 3.2.2. **Thiết kế phân tích đồ thị & kiến trúc đa tầng (`DungeonRoomAnalyzer`):**
   * Quy trình BFS xác định khoảng cách đồ thị (`graphDistance`), lựa chọn phòng Key Shrine (ưu tiên nhánh cụt xa nhất), các phòng Treasure ($\ge 75\%$ nhánh cụt còn lại, tối thiểu 3 phòng), phòng tiền sảnh Boss (`bossPrevRoom`), và phân loại phòng Mezzanine / Normal.
   * Thiết kế gác lửng tầng 2 (cao độ sàn `8.0m`, trần `16.0m`) với 3 hình thái (`Rectangle`, `L-Shape`, `U-Shape`) và thuật toán đặt cầu thang né cửa (`GetMinDoorDistance`, `isFreestanding`).
-* 3.2.3. **Thiết kế hệ thống trang trí & vật thể tương tác (`DungeonPropDecorator`):**
+* 3.2.3. **Thiết kế hệ thống trang trí, bố trí Boss ngẫu nhiên & vật thể tương tác (`DungeonPropDecorator`):**
   * Mô hình **Facade Orchestrator** tách 7 sub-modules (`Spatial`, `Templates`, `Lighting`, `Mezzanine`, `Furniture`, `DungeonStaticPropCombiner`).
   * Hệ thống 6 chủ đề phòng (`RoomTheme`: *Barracks, ArmoryStorage, LibraryStudy, RuinsAbandoned, GrandHall, DiningQuarters*), 8 cụm tường tàn tích & 5 cụm tiểu cảnh có Bounding Box + `forbiddenTiles` chống đè, gắn Socket sinh thùng/rương (`[Loot_Barrel_Socket]`, `[Loot_Chest_Socket]`), và gộp Mesh tĩnh theo Material.
+  * Cơ chế **xoay vòng ngẫu nhiên Bộ ba Boss (`SelectRandomBossPrefab`)**: chọn ngẫu nhiên 1 trong 3 Boss (`Ice Golem`, `Red Ignis`, `Darkness Ignis`) từ bể `bossCharacterPrefabs` có cờ `avoidConsecutiveDuplicateBoss` chống trùng lặp giữa các tầng liên tiếp, định vị theo loại Boss trên `BossPedestal` (`[Boss_Socket]` cho Ice Golem; `[Ignis_Start_Socket]` / `[Ignis_Landing_Socket]` cho hai biến thể Ignis).
 * 3.2.4. **Thiết kế sinh quái theo biệt đội & điều phối lượt đánh:**
   * `ProceduralEnemySpawner`: Đội hình 4 cấp (`Solo`, `Duo`, `Trio`, `Quad`) phối hợp 4 loại quái Skeleton (`Warrior`, `Minion`, `Rogue`, `Mage`); định vị cụm (`squadClusterRadius = 3.0m`, `minDistanceBetweenSquads = 8.5m`); giữ trống Start Room & Boss Room.
   * `AttackTokenDirector`: Cơ chế bể vé kép (`Melee Token Pool` & `Ranged Token Pool`) kèm `tokenHoldTimeout` chống spam hội đồng và chống kẹt vé.
@@ -148,27 +149,27 @@
 **3.3. Thiết kế hệ thống AI Trùm ứng dụng Học máy (ML-Agents Boss AI)**
 * 3.3.1. **Triết lý thiết kế hành vi Souls-like (5 nguyên lý):**
   * Báo hiệu đòn đánh (Wind-up $\to$ Active $\to$ Recovery window `0.8s – 1.5s`), Vờn giữ cự ly (Pacing & Strafing `3.5m – 6.5m`), Bắt nhịp lộn (Roll-Catching bằng Timing Mixup `0.35s`), Trừng phạt hồi máu (Heal-Punish window `1.5s`), và Chuyển pha thức tỉnh Phase 2 tại $\le 50\%$ HP (`Ice Golem` & `Red Ignis`).
-* 3.3.2. **Kiến trúc Body – Brain tách biệt & Read-Only Player Observation:**
-  * Tầng **Body (`*Controller`)**: Quản lý Animator, Locomotion 4 hướng, Hitbox, VFX, Poise, và cung cấp API sạch (`Move`, `CastAttack`, `CanCastAttack`, `GetCooldownNormalized`, `IsBusy`).
-  * Tầng **Brain (`*Agent`)**: Thu thập quan sát chỉ đọc từ Player (không chỉnh sửa mã nguồn Player), quyết định hành động qua PPO và áp dụng bộ lọc làm mượt di chuyển (Move Persistence & Strafe Commitment).
+* 3.3.2. **Kiến trúc Body – Brain tách biệt, giao diện `IBossEncounter` & Read-Only Player Observation:**
+  * Tầng **Body (`*Controller`)**: Quản lý Animator, Locomotion 4 hướng, Hitbox, VFX, Poise, đồng bộ chuẩn giao diện thống nhất **`IBossEncounter`** (`BossEncounterEvents`, `BossArenaBoundsHelper`) và cung cấp API sạch (`Move`, `CastAttack`, `CanCastAttack`, `GetCooldownNormalized`, `IsBusy`).
+  * Tầng **Brain (`*Agent`)**: Thu thập quan sát chỉ đọc từ Player (không chỉnh sửa mã nguồn Player), cô lập vòng lặp reset chiến đấu khi chạy trong chiến dịch hầm ngục (`HasDungeonCampaign()`), quyết định hành động qua PPO và áp dụng bộ lọc làm mượt di chuyển (Move Persistence & Strafe Commitment).
 * 3.3.3. **Đặc tả không gian quan sát, hành động và hàm thưởng cho bộ ba Trùm:**
   * Bảng so sánh chi tiết 3 Boss:
     * **Ice Golem (`IceGolemAgent`):** 29 Vector Obs, Discrete `[5, 8, 2]` (7 kỹ năng + Timing Mixup).
     * **Red Ignis (`RedIgnisAgent`):** 27 Vector Obs, Discrete `[5, 5, 2]` (4 kỹ năng, có cờ `IsPhase2`, khóa tiến `< 3.5m` & khóa lùi `> 6.5m`).
-    * **Darkness Ignis (`DarknessIgnisAgent`):** 29 Vector Obs (bổ sung `isPlayerHealingWindow` và `lastUsedSkillIndex` chống spam chiêu), Discrete `[5, 5, 2]` (4 kỹ năng gồm `TeleportSlashDI`).
+    * **Darkness Ignis (`DarknessIgnisAgent`):** 29 Vector Obs (bổ sung `isPlayerHealingWindow` và `lastUsedSkillIndex` chống spam chiêu), Discrete `[5, 6, 2]` (5 kỹ năng gồm `HorizontalSlashDI`, `JumpAttackDI`, `ComboAttackDI`, `TeleportSlashDI`, `AttackSlashDI`).
   * Thiết kế bảng hàm thưởng (Reward Shaping) và Action Masking theo tầm đánh từng kỹ năng.
 * 3.3.4. **Thiết kế Bot đối luyện (`PlayerBotAI`) và Đấu trường liên hoàn (`*BattleArena`):**
   * Thiết kế FSM 9 trạng thái giao tiếp với Player qua Reflection (Zero Code Modification) hỗ trợ cả 3 Boss.
   * Trọng tài Arena tự động hồi phục tài nguyên, reset vị trí không reload scene, hỗ trợ nhân bản nhiều Arena song song.
 
 **3.4. Thiết kế các phân hệ RPG, Chiến đấu, Tối ưu hóa & Đa nền tảng**
-* 3.4.1. **Hệ thống chiến đấu Souls-like:** Thanh HP (kèm Ghost Bar), Stamina, 4 Spirit Stars (`E`, `Q`, `R`), thanh chịu đòn Poise (Super Armor & Stagger), công thức giảm sát thương ARPG $\text{Damage} = \text{Attack} \times \frac{100}{100 + \text{DEF}}$, số sát thương bay 3D.
+* 3.4.1. **Hệ thống chiến đấu Souls-like:** Thanh HP Player (kèm Ghost Bar), Stamina, 4 Spirit Stars (`E`, `Q`, `R`), thanh chịu đòn Poise (Super Armor & Stagger), công thức giảm sát thương ARPG $\text{Damage} = \text{Attack} \times \frac{100}{100 + \text{DEF}}$, số sát thương bay 3D, cùng `BossHUDController` tự thích ứng màu thanh máu (`Frost Cyan` / `Inferno Red` / `Void Purple`), banner tên riêng (`IceGolemName` / `RedIgnisName` / `DarknessIgnisName`), vạch Phase 2 và thanh Poise theo từng Boss.
 * 3.4.2. **Hệ thống Vật phẩm (62 ScriptableObjects), Procedural Affixes & Kinh tế Làng Haven:**
   * Phân cấp 62 vật phẩm (20 Vũ khí, 8 Giáp, 11 Trang sức, 15 Nguyên liệu/Đá quý/Lõi Boss, 6 Dược phẩm, Vàng & Chìa khóa Boss).
-  * Thiết kế `EquipmentAffixGenerator` (Weighted Random Substats theo Tier S/A/B/C và 10 Phù phép thức tỉnh tại mốc cường hóa `+1, +3, +5`), ma trận rơi đồ phân tầng (`Floor-Based Tiered Loot`), `BlacksmithUpgradeConfig` công thức động 3 chiều (`ItemType × Rarity × Level`) và Shop NPC.
+  * Thiết kế `EquipmentAffixGenerator` (Weighted Random Substats theo Tier S/A/B/C và 10 Phù phép thức tỉnh tại mốc cường hóa `+1, +3, +5`), ma trận rơi đồ phân tầng (`Floor-Based Tiered Loot`), Rương Boss ánh xạ nguyên liệu đặc thù theo Boss vừa bị hạ (`ConfigureBossSpecificLoot`: Ice Core/Rune, Fire Core/Crest, Void Eye/Essence), `BlacksmithUpgradeConfig` công thức động 3 chiều (`ItemType × Rarity × Level`) và Shop NPC.
 * 3.4.3. **Hệ thống cân bằng độ khó, Nhiệm vụ, Bản đồ, Âm thanh & Lưu trữ:**
-  * `DungeonDifficultyScaler`: Quy luật tăng tiến HP/ATK/DEF/EXP của Quái, Boss và tỷ lệ xuất hiện Quái Tinh Nhuệ (Elite) từ Tầng 2.
-  * `QuestManager` (3 Main Quests, 15 Side Quests), `Dual Map System` (`DungeonMapManager` Fog of War 3 trạng thái & `VillageMapManager`), `AudioManager` (3 kênh BGM + Silence Gap 5–10s + SFX 2D/3D pools), `SaveManager` (JSON `savegame.json`).
+  * `DungeonDifficultyScaler`: Quy luật tăng tiến HP/ATK/DEF/EXP của Quái, Boss (mở rộng đều cả 3 Boss gồm `DarknessIgnisController`) và tỷ lệ xuất hiện Quái Tinh Nhuệ (Elite) từ Tầng 2.
+  * `QuestManager` (3 Main Quests, 15 Side Quests hỗ trợ mục tiêu `IceGolem`, `RedIgnis`, `DarknessIgnis`), `Dual Map System` (`DungeonMapManager` Fog of War 3 trạng thái & `VillageMapManager`), `AudioManager` (3 kênh BGM + Silence Gap 5–10s + `PlayBossMusic(BossKind)` + SFX 2D/3D pools), `SaveManager` (JSON `savegame.json`).
 * 3.4.4. **Thiết kế thích ứng đa nền tảng (PC & Android):** Tầng trừu tượng hóa input (`MobileControlsManager`, `FloatingJoystick`, `MobileCameraTouchZone`), `SafeAreaFitter` xử lý màn hình tai thỏ và khóa tỷ lệ 16:9 Pillarbox chống biến dạng UI trên màn hình 20:9.
 
 ---
@@ -181,7 +182,7 @@
 * 4.1.1. Phiên bản công cụ & thư viện thực tế (`Unity 6000.5.8f1`, `URP 17.5.0`, `com.unity.ml-agents 4.1.0`, `com.unity.ai.inference 2.6.1`, `com.unity.ai.navigation 2.0.14`, Python 3.10 + `mlagents 1.1.0` + `torch 2.2.2+cpu`).
 * 4.1.2. Tổ chức mã nguồn theo phân hệ (`Assets/Scripts/`, `Assets/Characters/Boss/Script_Boss/`) và các quy chuẩn kỹ thuật:
   * **Non-Destructive Editor Tooling:** Loại bỏ `[InitializeOnLoadMethod]` ghi đè dữ liệu Inspector; xây dựng `ProjectDashboardEditor` (`Ctrl + Alt + D`).
-  * **Build Data Integrity:** Giải quyết lỗi mất 80+ Prefabs trong bản Standalone Build (do `AssetDatabase` không tồn tại ngoài Editor) bằng `DungeonPropSetupEditor` kế thừa `IPreprocessBuildWithReport` và serialize `itemDatabase` lên prefab Lò rèn.
+  * **Build Data Integrity:** Giải quyết lỗi mất 80+ Prefabs trong bản Standalone Build (do `AssetDatabase` không tồn tại ngoài Editor) bằng `DungeonPropSetupEditor` kế thừa `IPreprocessBuildWithReport` — khóa cứng toàn bộ pool 3 Boss trên `DungeonPropDecorator`, bộ nguyên liệu Boss trên `BossVictoryDirector` vào `DungeonScene.unity`, và serialize `itemDatabase` lên prefab Lò rèn.
 
 **4.2. Cài đặt phân hệ PCG Hầm ngục, Đạo cụ và Sinh quái**
 * 4.2.1. Hiện thực `BSPGenerator.cs` & `DungeonRoomAnalyzer.cs`:
@@ -191,13 +192,14 @@
   * Dựng sàn bằng `Mathf.PerlinNoise`, dựng trần tường theo cao độ từng phòng (8m / 16m / 24m) và bịt đáy trên vòm cửa (`IsWallAtHeight`).
   * Quy trình bắt buộc: Sinh & gộp Mesh Props (`DungeonStaticPropCombiner`) và gắn `NavMeshModifier (Not Walkable)` cho thùng/rương/bục Boss **trước khi** gọi `BakeAndValidateNavMesh()`, khắc phục hoàn toàn lỗi quái đi xuyên vật cản.
   * Tách nhóm `Interactables` không gộp mesh để giữ nguyên tương tác phá thùng (`BreakableProp`) và mở rương 3 cấp (`ChestInteractable`).
+  * Điều phối vòng đời Boss ngẫu nhiên tại Đấu trường Bắc (`SpawnBossArenaEntities` + `BossIntroDirector`): chọn 1 trong 3 Boss không lặp lại Boss tầng trước, tách hai kịch bản cắt cảnh mở màn (`JumpDown` lao dốc từ bục 12m cho Ice Golem và bước xuống cầu thang từ đỉnh bục `WalkDownStairsRoutine` cho Red/Darkness Ignis), đồng bộ nhạc, HUD và rương thưởng `BossVictoryDirector` theo `IBossEncounter`.
 * 4.2.3. Hiện thực `ProceduralEnemySpawner.cs` & `AttackTokenDirector.cs`:
   * Sinh đội hình quái tầng 1 & tầng 2 theo coroutine phân mảnh thời gian (`SpawnEnemiesRoutine`), nắn vị trí bằng `NavMesh.SamplePosition`.
   * Điều phối bể vé kép Melee/Ranged và tự thu hồi vé quá hạn (`tokenHoldTimeout = 4.0s`).
 
 **4.3. Cài đặt và huấn luyện Bộ ba Boss AI với ML-Agents**
 * 4.3.1. Hiện thực các lớp Body (`IceGolemController`, `RedIgnisController`, `DarknessIgnisController`):
-  * Hệ thống kỹ năng đặc thù: `Ice Golem` (7 kỹ năng, JumpDown intro lao dốc, `ClampToArenaSafeBounds` + `SphereCast` 1.2m chống xuyên Đại Môn); `Red Ignis` (4 kỹ năng, kiếm lửa Phase 2 +10 DMG, vệt kiếm dynamic ribbon Catmull-Rom `IgnisSwordTrail`); `Darkness Ignis` (4 kỹ năng gồm `TeleportSlashDI` 5 pha tránh tường).
+  * Hệ thống kỹ năng đặc thù: `Ice Golem` (7 kỹ năng, JumpDown intro lao dốc, `ClampToArenaSafeBounds` + `SphereCast` 1.2m chống xuyên Đại Môn); `Red Ignis` (4 kỹ năng, kiếm lửa Phase 2 +10 DMG, vệt kiếm dynamic ribbon Catmull-Rom `IgnisSwordTrail`); `Darkness Ignis` (5 kỹ năng gồm `HorizontalSlashDI`, `JumpAttackDI`, `ComboAttackDI`, `TeleportSlashDI` 5 pha tránh tường, `AttackSlashDI`).
   * Mô phỏng vật lý áo choàng & đuôi tóc (`RedIgnisClothMotion`, `DarknessIgnisClothMotion`, `IgnisClothMotionBase`) với 11–14 `SpringBone` và 16 collider giải phẫu chống xuyên thân ở bước cố định 60Hz.
 * 4.3.2. Hiện thực các lớp Brain (`IceGolemAgent`, `RedIgnisAgent`, `DarknessIgnisAgent`) & `PlayerBotAI`:
   * Cài đặt `CollectObservations`, `WriteDiscreteActionMask` (đồng bộ tầm đánh từ Controller, khóa lùi chống câu giờ), `OnActionReceived` (bộ lọc `movePersistenceTime`, `minStrafeDistance`, `DelayedAttack` 0.35s) và `OnTakeDamage` / `OnDeath` tính điểm thưởng phạt.
@@ -249,14 +251,13 @@
   * So sánh FPS, thời gian khung hình (Frame Time), Draw Calls, Shadow Pass ở `DungeonScene` (từ ~40 FPS trước tối ưu lên **110+ FPS** sau khi áp dụng `DungeonStaticPropCombiner`, `DungeonLightOptimizer` và `DungeonEnemyOptimizer`) và `LandScene` (từ ~65 FPS lên **110+ FPS**).
   * *(Khuyến nghị chụp ảnh Unity Profiler / Mini Debug Overlay ở cả `DungeonScene`, `LandScene` và đo FPS trên điện thoại Android thực tế để đưa bảng số liệu đối chứng cụ thể).*
 * 5.4.2. **Kiểm thử chức năng toàn vòng lặp (End-to-End Functional Testing):**
-  * Kiểm thử luồng New Game $\to$ Làng Haven (Quest, Shop, Blacksmith +1..+5, Save/Load JSON) $\to$ Hầm ngục (Key Shrine, Boss Gate, Đấu Boss, Victory Portal về làng / xuống Tầng 2, Death Loop).
+  * Kiểm thử luồng New Game $\to$ Làng Haven (Quest, Shop, Blacksmith +1..+5, Save/Load JSON) $\to$ Hầm ngục (Key Shrine, Boss Gate, xoay vòng ngẫu nhiên 3 Boss kèm Intro/HUD/Nhạc/Loot riêng theo từng Boss và giữ nguyên HP/Spirit Player giữa các tầng nhờ cô lập `HasDungeonCampaign()`, Victory Portal về làng / xuống Tầng 2, Death Loop).
   * Kiểm thử Build độc lập Windows `.exe` (`IPreprocessBuildWithReport` nhúng đầy đủ 80+ prefabs & item database) và Android `.apk` (Joystick, Tap/Hold interaction, SafeArea, tỷ lệ 16:9 trên màn hình 20:9).
 
 **5.5. Thảo luận ưu điểm và hạn chế**
-* **Ưu điểm nổi bật:** Pipeline PCG 3D đa tầng chặt chẽ không lỗi lối đi; Boss AI ML-Agents mang phong cách Souls-like tự nhiên; hệ thống RPG & tối ưu hóa hiệu năng đồng bộ đa nền tảng.
+* **Ưu điểm nổi bật:** Pipeline PCG 3D đa tầng chặt chẽ không lỗi lối đi; cơ chế xoay vòng ngẫu nhiên Bộ ba Boss (`Ice Golem`, `Red Ignis`, `Darkness Ignis`) thống nhất qua `IBossEncounter`; Boss AI ML-Agents mang phong cách Souls-like tự nhiên; hệ thống RPG & tối ưu hóa hiệu năng đồng bộ đa nền tảng.
 * **Hạn chế còn tồn tại:**
-  * Cơ chế sinh boss mặc định trong `DungeonScene` hiện tại gọi `Boss_IceGolem` (trong khi `Red Ignis` và `Darkness Ignis` chạy tại các đấu trường chuyên biệt `IceGolem.unity` / `CombatTest.unity`, chưa tự động xoay vòng theo tầng hầm ngục).
-  * Một số thuật toán huấn luyện Boss mới dừng ở huấn luyện đối đầu với `PlayerBotAI` (chưa đa dạng hóa đối thủ bằng Self-Play hoặc nhiều phong cách bot khác nhau).
+  * Thuật toán huấn luyện Boss mới dừng ở huấn luyện đối đầu với `PlayerBotAI` (chưa đa dạng hóa đối thủ bằng Self-Play hoặc nhiều phong cách bot khác nhau).
   * Phân hệ chơi chung 4 người (Co-op Multiplayer - Giai đoạn 9) mới hoàn thành ở mức thiết kế kiến trúc, chưa triển khai mã nguồn thực tế.
 
 ---
@@ -277,8 +278,8 @@
 1. **Triển khai hệ thống Chơi chung 4 người (4-Player Co-op Multiplayer — Giai đoạn 9):**
    * Tích hợp *Unity Netcode for GameObjects (NGO)* theo mô hình 1 Host – 3 Clients (LAN / Relay).
    * Áp dụng **Seed-based PCG Replication** (đồng bộ hạt giống `dungeonSeed` để 4 máy tái lập hầm ngục giống nhau 100% với băng thông tối thiểu) và **Host-Authoritative AI** (máy Host điều phối suy luận ML-Agents cho Boss & quái, hỗ trợ Instanced Loot và Team Revive).
-2. **Tích hợp luân chuyển Bộ ba Boss theo tầng và mở rộng chủ đề (Biomes) PCG:**
-   * Cho phép `DungeonPropDecorator` luân chuyển linh hoạt giữa `Ice Golem`, `Red Ignis` và `Darkness Ignis` theo độ sâu tầng hầm ngục; mở rộng bộ vật liệu/mô hình theo chủ đề Băng, Lửa, Hư Không.
+2. **Mở rộng Archetype Boss mới và đồng bộ chủ đề môi trường (Biomes) PCG:**
+   * Kế thừa hạ tầng xoay vòng ngẫu nhiên Bộ ba Boss (`Ice Golem`, `Red Ignis`, `Darkness Ignis`) qua `IBossEncounter` đã hoàn thiện trong `DungeonPropDecorator` để bổ sung thêm các Archetype Boss mới, đồng thời biến đổi đồng bộ vật liệu, ánh sáng và bẫy môi trường theo chủ đề (Băng, Lửa, Hư Không) tương ứng với Boss xuất hiện tại mỗi tầng.
 3. **Nâng cấp phương pháp huấn luyện Học máy:**
    * Áp dụng **Curriculum Learning** (tăng dần độ khó đối thủ) và **Multi-Style Bot / Self-Play** để Boss thích nghi với nhiều lối chơi khác nhau (cận chiến, cấu rỉa phép, né tránh liên hoàn).
    * Nghiên cứu thêm **Dynamic Difficulty Adjustment (DDA)** tự điều chỉnh hành vi quái vật dựa trên kỹ năng thực tế của người chơi.

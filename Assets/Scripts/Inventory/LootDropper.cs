@@ -54,18 +54,89 @@ namespace InfiniteLabyrinth.Inventory
     [Tooltip("Tự động đăng ký với Health.onDeath nếu có component Health trên đối tượng")]
     [SerializeField] private bool autoDropOnDeath = true;
 
+    [Header("=== BỘ LỌC BOSS (RƯƠNG BOSS) ===")]
+    [Tooltip("Bật để lọc lootTable theo targetBossKind (dùng cho Interactive_Chest_Boss).")]
+    [SerializeField] private bool filterLootByBossKind = false;
+    [Tooltip("Boss đang được áp dụng cho bảng rơi đồ (BossVictoryDirector tự gán khi spawn rương).")]
+    [SerializeField] private BossKind targetBossKind = BossKind.IceGolem;
+
     [Header("=== ELITE MODIFIER ===")]
     [Tooltip("Quái Tinh Nhuệ (Elite) rơi nhiều Vàng hơn x2 và tăng tỷ lệ rơi nguyên liệu")]
     [SerializeField] private bool isEliteDrop = false;
 
-    [Header("=== ELITE GEAR DROPS (TẦNG 2+) ===")]
-    [Tooltip("Danh sách trang bị ngẫu nhiên có thể rơi khi tiêu diệt Quái Tinh Nhuệ (Elite từ Tầng 2+)")]
+    [Header("=== ELITE BONUS LOOT (TẦNG 2+ PHÂN CẤP) ===")]
+    [Tooltip("Bảng rơi đồ riêng cho Quái Tinh Nhuệ hỗ trợ lọc tầng và exclusiveGroup. Nếu có dữ liệu sẽ ưu tiên dùng thay eliteGearPool.")]
+    [SerializeField] private List<LootEntry> eliteBonusLootTable = new List<LootEntry>();
+
+    [Header("=== ELITE GEAR DROPS (FALLBACK CŨ TẦNG 2+) ===")]
+    [Tooltip("Danh sách trang bị ngẫu nhiên dự phòng nếu eliteBonusLootTable đang trống")]
     [SerializeField] private List<ItemData> eliteGearPool = new List<ItemData>();
     [Range(0f, 1f)]
-    [Tooltip("Tỷ lệ rơi trang bị từ Quái Tinh Nhuệ (mặc định 25%)")]
+    [Tooltip("Tỷ lệ rơi trang bị dự phòng từ Quái Tinh Nhuệ")]
     [SerializeField] private float eliteGearDropChance = 0.25f;
 
     public void SetEliteDrop(bool elite) => isEliteDrop = elite;
+
+    /// <summary>
+    /// Điều chỉnh bộ lọc Boss và vật phẩm Lõi Boss / Nguyên liệu Epic trong bảng rơi đồ Rương Boss theo đúng Boss vừa bị tiêu diệt.
+    /// Sao chép runtime LootEntry để bảo toàn Prefab gốc.
+    /// </summary>
+    public void ConfigureBossSpecificLoot(
+      BossKind bossKind,
+      ItemData iceCore,
+      ItemData iceRune,
+      ItemData fireCore,
+      ItemData fireCrest,
+      ItemData voidEye,
+      ItemData voidEssence)
+    {
+      filterLootByBossKind = true;
+      targetBossKind = bossKind;
+
+      if (lootTable == null || lootTable.Count == 0) return;
+
+      ItemData targetCore = iceCore;
+      ItemData targetSecondary = iceRune;
+
+      switch (bossKind)
+      {
+        case BossKind.RedIgnis:
+          targetCore = fireCore != null ? fireCore : iceCore;
+          targetSecondary = fireCrest != null ? fireCrest : iceRune;
+          break;
+        case BossKind.DarknessIgnis:
+          targetCore = voidEye != null ? voidEye : iceCore;
+          targetSecondary = voidEssence != null ? voidEssence : iceRune;
+          break;
+      }
+
+      var clonedTable = new List<LootEntry>(lootTable.Count);
+      for (int i = 0; i < lootTable.Count; i++)
+      {
+        LootEntry src = lootTable[i];
+        if (src == null) continue;
+
+        LootEntry copy = src.Clone();
+
+        // Tương thích ngược nếu entry được cấu hình kiểu cũ (bossFilter == Any cho lõi Băng)
+        if (copy.bossFilter == BossLootFilter.Any && copy.item != null)
+        {
+          string itemId = copy.item.Id;
+          if ((itemId == "mat_boss_ice_core" || itemId == "mat_boss_fire_core" || itemId == "mat_boss_void_eye") && targetCore != null)
+          {
+            copy.item = targetCore;
+          }
+          else if ((itemId == "mat_boss_ice_rune" || itemId == "mat_boss_fire_crest" || itemId == "mat_boss_void_essence") && targetSecondary != null)
+          {
+            copy.item = targetSecondary;
+          }
+        }
+
+        clonedTable.Add(copy);
+      }
+
+      lootTable = clonedTable;
+    }
 
     private static GoldDropVisualConfig cachedDefaultConfig;
     private Health cachedHealth;
@@ -162,45 +233,26 @@ namespace InfiniteLabyrinth.Inventory
         }
       }
 
-      // 2. Tính toán rơi từng vật phẩm trong bảng Loot (Lọc theo Tầng minFloor / maxFloor)
-      if (lootTable != null)
-      {
-        for (int i = 0; i < lootTable.Count; i++)
-        {
-          var entry = lootTable[i];
-          if (entry != null)
-          {
-            // Kiểm tra giới hạn tầng của mục này
-            if (entry.minFloor > 0 && currentFloor < entry.minFloor) continue;
-            if (entry.maxFloor > 0 && currentFloor > entry.maxFloor) continue;
+      // 2. Tính toán rơi từng vật phẩm trong bảng Loot (Lọc theo Tầng, theo Boss và hỗ trợ Exclusive Group)
+      EvaluateLootEntries(lootTable, currentFloor, isEliteDrop, requests);
 
-            float chance = isEliteDrop ? Mathf.Min(1.0f, entry.dropChance * 1.5f) : entry.dropChance;
-            if (Random.value <= chance)
-            {
-              ItemData resolvedItem = entry.ResolveItem();
-              if (resolvedItem != null)
-              {
-                int count = entry.EvaluateQuantity();
-                if (count > 0)
-                {
-                  requests.Add(new DropRequest { Item = resolvedItem, Count = count, Prefab = worldPickupPrefab });
-                }
-              }
-            }
-          }
+      // 3. Cơ chế rơi thưởng & trang bị từ Quái Tinh Nhuệ (Elite Monsters từ Tầng 2+)
+      if (isEliteDrop && currentFloor >= 2)
+      {
+        if (eliteBonusLootTable != null && eliteBonusLootTable.Count > 0)
+        {
+          EvaluateLootEntries(eliteBonusLootTable, currentFloor, applyEliteMultiplier: false, requests);
         }
-      }
-
-      // 3. Cơ chế rơi trang bị từ Quái Tinh Nhuệ (Elite Monsters từ Tầng 2+)
-      if (isEliteDrop && currentFloor >= 2 && eliteGearPool != null && eliteGearPool.Count > 0)
-      {
-        if (Random.value <= eliteGearDropChance)
+        else if (eliteGearPool != null && eliteGearPool.Count > 0)
         {
-          var validGear = eliteGearPool.FindAll(x => x != null);
-          if (validGear.Count > 0)
+          if (Random.value <= eliteGearDropChance)
           {
-            ItemData pickedGear = validGear[Random.Range(0, validGear.Count)];
-            requests.Add(new DropRequest { Item = pickedGear, Count = 1, Prefab = worldPickupPrefab });
+            var validGear = eliteGearPool.FindAll(x => x != null);
+            if (validGear.Count > 0)
+            {
+              ItemData pickedGear = validGear[Random.Range(0, validGear.Count)];
+              requests.Add(new DropRequest { Item = pickedGear, Count = 1, Prefab = worldPickupPrefab });
+            }
           }
         }
       }
@@ -213,6 +265,89 @@ namespace InfiniteLabyrinth.Inventory
       for (int i = 0; i < requests.Count; i++)
       {
         SpawnSinglePickup(requests[i].Item, requests[i].Count, requests[i].Prefab, i, requests.Count, isChest);
+      }
+    }
+
+    private void EvaluateLootEntries(List<LootEntry> entries, int currentFloor, bool applyEliteMultiplier, List<DropRequest> requests)
+    {
+      if (entries == null || entries.Count == 0) return;
+
+      Dictionary<string, List<LootEntry>> exclusiveGroups = null;
+      List<string> groupOrder = null;
+
+      for (int i = 0; i < entries.Count; i++)
+      {
+        var entry = entries[i];
+        if (entry == null) continue;
+        if (!entry.MatchesFloor(currentFloor)) continue;
+        if (filterLootByBossKind && !entry.MatchesBoss(targetBossKind)) continue;
+
+        if (!string.IsNullOrEmpty(entry.exclusiveGroup))
+        {
+          if (exclusiveGroups == null)
+          {
+            exclusiveGroups = new Dictionary<string, List<LootEntry>>();
+            groupOrder = new List<string>();
+          }
+
+          if (!exclusiveGroups.TryGetValue(entry.exclusiveGroup, out var list))
+          {
+            list = new List<LootEntry>();
+            exclusiveGroups[entry.exclusiveGroup] = list;
+            groupOrder.Add(entry.exclusiveGroup);
+          }
+          list.Add(entry);
+          continue;
+        }
+
+        float chance = (applyEliteMultiplier && !entry.ignoreEliteDropBonus)
+          ? Mathf.Min(1.0f, entry.dropChance * 1.5f)
+          : entry.dropChance;
+
+        if (Random.value <= chance)
+        {
+          TryEnqueueEntryDrop(entry, requests);
+        }
+      }
+
+      if (exclusiveGroups == null) return;
+
+      for (int g = 0; g < groupOrder.Count; g++)
+      {
+        List<LootEntry> group = exclusiveGroups[groupOrder[g]];
+        float totalChance = 0f;
+        for (int i = 0; i < group.Count; i++)
+        {
+          totalChance += Mathf.Max(0f, group[i].dropChance);
+        }
+        if (totalChance <= 0f) continue;
+
+        float rollMax = Mathf.Max(1.0f, totalChance);
+        float roll = Random.Range(0f, rollMax);
+        float cumulative = 0f;
+
+        for (int i = 0; i < group.Count; i++)
+        {
+          float entryWeight = Mathf.Max(0f, group[i].dropChance);
+          cumulative += entryWeight;
+          if (roll < cumulative)
+          {
+            TryEnqueueEntryDrop(group[i], requests);
+            break;
+          }
+        }
+      }
+    }
+
+    private void TryEnqueueEntryDrop(LootEntry entry, List<DropRequest> requests)
+    {
+      ItemData resolvedItem = entry.ResolveItem();
+      if (resolvedItem == null) return;
+
+      int count = entry.EvaluateQuantity();
+      if (count > 0)
+      {
+        requests.Add(new DropRequest { Item = resolvedItem, Count = count, Prefab = worldPickupPrefab });
       }
     }
 
@@ -469,6 +604,34 @@ namespace InfiniteLabyrinth.Inventory
     {
       eliteGearPool = gearPool != null ? new List<ItemData>(gearPool) : new List<ItemData>();
       eliteGearDropChance = Mathf.Clamp01(chance);
+    }
+
+    /// <summary>
+    /// API cấu hình bảng rơi đồ phân tầng cho Quái Tinh Nhuệ (Elite)
+    /// </summary>
+    public void ConfigureEliteBonusLoot(List<LootEntry> entries)
+    {
+      eliteBonusLootTable = entries != null ? new List<LootEntry>(entries) : new List<LootEntry>();
+    }
+
+    /// <summary>
+    /// API cấu hình bộ lọc Boss cho Rương Boss
+    /// </summary>
+    public void ConfigureBossFilter(bool enableFilter, BossKind defaultBoss = BossKind.IceGolem)
+    {
+      filterLootByBossKind = enableFilter;
+      targetBossKind = defaultBoss;
+    }
+
+    /// <summary>
+    /// API đồng bộ góc quạt và bán kính văng đồ
+    /// </summary>
+    public void ConfigureDropScatter(bool forwardCone, float coneAngle, float minRadius, float maxRadius)
+    {
+      useForwardCone = forwardCone;
+      dropConeAngle = Mathf.Clamp(coneAngle, 30f, 360f);
+      minDropRadius = Mathf.Max(0.2f, minRadius);
+      maxDropRadius = Mathf.Max(minDropRadius, maxRadius);
     }
 
     public List<LootEntry> GetLootTable() => lootTable;

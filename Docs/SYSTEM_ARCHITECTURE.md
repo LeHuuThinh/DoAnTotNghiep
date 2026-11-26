@@ -45,7 +45,7 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
    * `Spatial`: Thuật toán lưới, tính toán `forbiddenTiles` chống đè đồ.
    * `DungeonStaticPropCombiner.cs`: Gộp toàn bộ đồ tĩnh trong mỗi phòng theo Material thành 1 Draw Call duy nhất, lọc bỏ MeshCollider thừa.
 5. **Tối ưu hóa Ánh sáng & Hiệu ứng Hạt (`DungeonLightOptimizer.cs`):** Culling kép cả Light và ParticleSystem của đuốc theo cự ly người chơi, có đệm 6m Hysteresis chống chớp nháy. Triệt tiêu Shadow Caster của Directional Light cường độ 0 (duy trì 110+ FPS).
-6. **Khóa cứng Prefabs Build Preprocessing (`DungeonPropSetupEditor.cs`):** `IPreprocessBuildWithReport` tự động nhúng 80+ Prefabs vào `DungeonScene.unity` trước khi build Player, đảm bảo bản build hoạt động đồng nhất 100% với Editor.
+6. **Khóa cứng Prefabs Build Preprocessing (`DungeonPropSetupEditor.cs`):** `IPreprocessBuildWithReport` tự động nhúng 80+ Prefabs, Pool 3 Boss (`DungeonPropDecorator`) và 6 nguyên liệu phần thưởng Boss (`BossVictoryDirector`) vào `DungeonScene.unity` trước khi build Player, đảm bảo bản build hoạt động đồng nhất 100% với Editor.
 
 ---
 
@@ -105,14 +105,17 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
   * Mô phỏng vật lý tóc & áo choàng 3 dải bằng 14 `SpringBone` + 16 Colliders giải phẫu chống xuyên thân (`RedIgnisClothMotion.cs`).
 * **Trùm Bóng Tối: Darkness Ignis (`Boss_DarknessIgnis.prefab`, `DarknessIgnisController.cs`, `IgnisTim`):**
   * 1200 HP, giáp 25 DEF, sử dụng bộ xương `IgnisTim` cùng vũ khí `KiemTim` và Animator `DarkNightAnimator.controller`.
-  * 4 Kỹ năng chiến đấu: `HorizontalSlashDI` (phóng sóng kiếm ngang xuyên mục tiêu), `JumpAttackDI` (nhảy dậm đất AoE bán kính 2.4m), `ComboAttackDI` (combo 4 nhát bám sát Player), `TeleportSlashDI` (dịch chuyển áp sát 1.8m trước mặt Player và cắm kiếm nổ AoE bán kính 3.0m).
+  * 5 Kỹ năng chiến đấu: `HorizontalSlashDI` (phóng sóng kiếm ngang xuyên mục tiêu), `JumpAttackDI` (nhảy dậm đất AoE bán kính 2.4m), `ComboAttackDI` (combo 4 nhát bám sát Player), `TeleportSlashDI` (dịch chuyển áp sát 1.8m trước mặt Player và cắm kiếm nổ AoE bán kính 3.0m), và `AttackSlashDI` (chém ngang tạo vệt kiếm).
   * Áp dụng cơ chế Timing Mixup (loại trừ `JumpAttackDI` & `TeleportSlashDI`), giãn cách nhịp đòn `4.5s`, **không** hóa cuồng Phase 2 ở 50% HP.
   * Mô phỏng vật lý áo choàng & đuôi tóc với 11 `SpringBone` + 16 Colliders giải phẫu (`DarknessIgnisClothMotion.cs`).
 
-#### 3. Triết Lý AI Souls-like & Huấn Luyện ML-Agents
+#### 3. Điều Phối Ngẫu Nhiên 3 Boss Trong Hầm Ngục (`IBossEncounter`), Triết Lý AI & Huấn Luyện ML-Agents
+* **Hệ thống xoay vòng ngẫu nhiên 3 Boss (`DungeonPropDecorator.cs`, `BossEncounterTypes.cs`):**
+  * Mỗi tầng hầm ngục chọn ngẫu nhiên 1 trong 3 Boss (`Ice Golem`, `Red Ignis`, `Darkness Ignis`) từ `bossCharacterPrefabs` kèm `avoidConsecutiveDuplicateBoss` chống lặp tầng liền kề, tách vị trí khởi đầu (`[Boss_Socket]` cho Ice Golem; `[Ignis_Start_Socket]`/`[Ignis_Landing_Socket]` trên `BossPedestal` cho hai Ignis).
+  * Giao diện thống nhất `IBossEncounter` + `BossEncounterEvents` + `BossArenaBoundsHelper` liên kết đồng bộ: 2 kịch bản cắt cảnh mở màn (`BossIntroDirector.cs`: JumpDown cho Ice Golem vs đi bộ xuống cầu thang từ bục 6m cho Ignis), nhạc chiến đấu riêng (`AudioManager.PlayBossMusic`), thanh máu/Poise/tên thích ứng (`BossHUDController.cs`), nhiệm vụ (`QuestEnemyType`), và rương thưởng nguyên liệu đặc thù theo Boss (`LootDropper.ConfigureBossSpecificLoot` do `BossVictoryDirector.cs` cấp phát).
 * **5 Nguyên lý cốt lõi:** Báo hiệu đòn đánh (Telegraphing) $\to$ Vờn đối thủ (Pacing & Strafing) $\to$ Bắt nhịp lộn (Roll-Catching bằng Timing Mixup 0.35s) $\to$ Trừng phạt dùng bình thuốc (Heal-Punish) $\to$ Thức tỉnh Phase 2 tại 50% HP (Ice Golem & Red Ignis).
-* **Đấu Trường Hiệp Đấu Liên Hoàn (`IceGolemBattleArena`, `RedIgnisBattleArena`, `DarknessIgnisBattleArena`):** Trọng tài tự động hồi phục máu/stamina và reset vị trí giữa các hiệp đấu mà không cần reload scene; `BossVictoryDirector.cs` tự bỏ qua cutscene chiến thắng khi phát hiện đang ở chế độ `BattleArena`.
-* **Giao Diện Boss (`BossHUDController.cs`):** Hiển thị thanh Máu và thanh chịu đòn Poise của Boss trên `BossCanvas.prefab`.
+* **Đấu Trường Hiệp Đấu Liên Hoàn (`IceGolemBattleArena`, `RedIgnisBattleArena`, `DarknessIgnisBattleArena`):** Trọng tài tự động hồi phục máu/stamina và reset vị trí giữa các hiệp đấu mà không cần reload scene (trong chế độ Chiến dịch hầm ngục `HasDungeonCampaign()`, Agent tự động bỏ qua bước hồi phục Player khi khởi tạo); `BossVictoryDirector.cs` tự bỏ qua cutscene chiến thắng khi phát hiện đang ở chế độ `BattleArena`.
+* **Giao Diện Boss (`BossHUDController.cs`):** Hiển thị thanh Máu (tự đổi màu Frost Cyan / Inferno Red / Void Purple), banner tên riêng (`IceGolemName` / `RedIgnisName` / `DarknessIgnisName`) và thanh chịu đòn Poise của Boss trên `BossCanvas.prefab`.
 * **Bot Đối Luyện & Mô Hình ONNX Xuất Xưởng:** `PlayerBotAI.cs` (FSM 9 trạng thái qua Reflection) hỗ trợ huấn luyện cả 3 Boss. Bộ ba Boss đều đã hoàn tất huấn luyện PPO và gắn file `.onnx` chạy Inference Only (`IceGolemSoulsAI.onnx`, `RedIgnisSoulsAI.onnx`, `DarknessIgnisSoulsAI.onnx`).
 * *(Xem toàn bộ bảng Vector Observations, Discrete Branches và công thức Reward tại [Docs/ML_AGENTS_SPECIFICATION.md](file:///c:/2.tapcodedienloan/Đồ%20án%20tốt%20nghiệp/Infinite%20Labyrinth/Docs/ML_AGENTS_SPECIFICATION.md))*.
 
@@ -130,7 +133,7 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
    * Level 1-50, vòng tròn EXP chữ C trên HUD, thưởng 3 điểm/cấp cộng vào ATK, HP, Stamina. Nút Tẩy Điểm (Reset Stats) tiêu tốn Vàng.
 4. **Làng Haven, Lò Rèn, Nhiệm Vụ & Bia Tập Đánh:**
    * **Chuông Thánh Haven:** Điểm linh hồn hồi phục 100% máu và Respawn sau khi tử trận.
-   * **Cường Hóa $+1\dots+5$ (`BlacksmithUIController.cs`):** Công thức lai (Flat + %) tăng ATK, DEF, HP và mở khóa 10 Phù Phép Thần Binh thức tỉnh tại mốc +1, +3, +5; 6 công thức chế tạo từ Lõi Boss.
+   * **Cường Hóa $+1\dots+5$ (`BlacksmithUIController.cs`):** Công thức lai (Flat + %) tăng ATK, DEF, HP và mở khóa 10 Phù Phép Thần Binh thức tỉnh tại mốc +1, +3, +5; 18 công thức chế tạo (từ nguyên liệu quái thường đến bộ trang bị Lõi của cả 3 Boss).
    * **Cửa Hàng (Shop NPC):** Mua/bán trang bị, dược phẩm hồi máu, thể lực và nguyên liệu.
    * **Hệ Thống Nhiệm Vụ & Bia Tập Đánh (`QuestManager.cs`, `QuestData.cs`):** NPC giao/trả nhiệm vụ (`QuestGiverInteractable.cs`), HUD chi tiết (`QuestListUI.cs`), Waypoint dẫn đường (`QuestWaypointMarkerUI.cs`) và bia tập đánh (`training_dummy.prefab`) tại Làng Haven.
    * **Tối Ưu Hóa Làng Haven:** Distance LOD & Hibernation cho 61+ NPC (>48m ngủ đông 0% CPU), gộp 94 viên sỏi thành 1 Draw Call, Static batching 214 đối tượng.

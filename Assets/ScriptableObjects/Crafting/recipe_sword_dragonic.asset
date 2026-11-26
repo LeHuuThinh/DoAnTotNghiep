@@ -15,14 +15,15 @@ MonoBehaviour:
   recipeId: recipe_sword_dragonic
   recipeName: Draconic Flameblade
   description: Peerless greatsword forged with the blazing flame core of Red Ignis.
-    Burns with inextinguishable fury.
   resultItem: {fileID: 11400000, guid: a813f13f33a7e7c4498c6e81b631c709, type: 2}
   resultQuantity: 1
-  goldCost: 800
+  goldCost: 1200
   requiredMaterials:
   - materialItem: {fileID: 11400000, guid: 00b2634565da50441b55b21ca7682f65, type: 2}
     quantity: 1
   - materialItem: {fileID: 11400000, guid: 86f1c7eb22a49284b9686f872800e3cc, type: 2}
-    quantity: 2
+    quantity: 3
   - materialItem: {fileID: 11400000, guid: c8e4a6db4e421654787fae0a632deb8f, type: 2}
-    quantity: 2
+    quantity: 3
+  - materialItem: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8002, type: 2}
+    quantity: 1

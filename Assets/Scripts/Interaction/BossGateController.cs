@@ -144,15 +144,15 @@ namespace InfiniteLabyrinth.Interaction
         InteractableRegistry.Register(this);
       }
 
-      // Lắng nghe sự kiện tiêu diệt Boss để tự động mở lại cửa
-      IceGolemController.OnBossDefeated -= HandleBossDefeated;
-      IceGolemController.OnBossDefeated += HandleBossDefeated;
+      // Lắng nghe sự kiện tiêu diệt Boss (cả 3 Boss) để tự động mở lại cửa
+      BossEncounterEvents.OnAnyBossDefeated -= HandleAnyBossDefeated;
+      BossEncounterEvents.OnAnyBossDefeated += HandleAnyBossDefeated;
     }
 
     private void OnDisable()
     {
       InteractableRegistry.Unregister(this);
-      IceGolemController.OnBossDefeated -= HandleBossDefeated;
+      BossEncounterEvents.OnAnyBossDefeated -= HandleAnyBossDefeated;
     }
 
     public bool HasKey()
@@ -327,7 +327,7 @@ namespace InfiniteLabyrinth.Interaction
       OnBossArenaLocked?.Invoke();
     }
 
-    private void HandleBossDefeated()
+    private void HandleAnyBossDefeated(IBossEncounter defeatedBoss)
     {
       OpenGateOnBossDefeated();
     }

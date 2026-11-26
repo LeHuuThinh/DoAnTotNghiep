@@ -15,13 +15,13 @@ MonoBehaviour:
   recipeId: recipe_acc_berserker
   recipeName: Berserker Rage Ring
   description: Forged from hardened monster bones and glowing monster gems. Awakens
-    latent bloodlust and lethal precision.
+    lethal precision.
   resultItem: {fileID: 11400000, guid: 5c918308f5254e16a15f37eacacb6144, type: 2}
   resultQuantity: 1
-  goldCost: 220
+  goldCost: 280
   requiredMaterials:
   - materialItem: {fileID: 11400000, guid: b09c634f9d2eec04692a983380c66236, type: 2}
-    quantity: 4
+    quantity: 5
   - materialItem: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8001, type: 2}
     quantity: 1
   - materialItem: {fileID: 11400000, guid: 078ecae869069834aa0e5e7a79433edd, type: 2}

@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Events;
 
-public class RedIgnisController : MonoBehaviour
+public class RedIgnisController : MonoBehaviour, IBossEncounter
 {
     public static event System.Action OnBossDefeated;
 
@@ -74,7 +74,7 @@ public class RedIgnisController : MonoBehaviour
     [Tooltip("Hiệu ứng vệt chém kéo dài từ thân đại kiếm (IgnisSwordTrail) - chỉ kích hoạt khi xuất chiêu, tắt khi đứng yên/di chuyển")]
     [SerializeField] private IgnisSwordTrail weaponTrail;
     [Tooltip("Tự động bốc cháy kiếm khi ra chiêu (1, 2, 3, 4) và tắt khi xong chiêu")]
-    [SerializeField] private bool autoIgniteSwordOnAttack = false;
+    [SerializeField] private bool autoIgniteSwordOnAttack = true;
     [Tooltip("Bật lửa kiếm liên tục để xem trước hiệu ứng ngay cả khi đứng yên / đi bộ (không làm gì)")]
     [SerializeField] private bool previewFlameAlwaysOn = false;
 
@@ -221,9 +221,10 @@ public class RedIgnisController : MonoBehaviour
     public float NextAttackAllowedTime => nextAttackAllowedTime;
     private int lastUsedSkillIndex = -1; // Chống lặp chiêu: Lưu chiêu vừa sử dụng để không dùng 2 lần liên tiếp
 
-    [Header("=== PHẢN HỒI NHẬN ĐÒN & CHỚP ĐỎ ===")]
+    [Header("=== PHẢN HỒI NHẬN ĐÒN & CHỚP TRẮNG ===")]
     [SerializeField] private float hitFlashDuration = 0.12f;
-    [SerializeField] private Color hitFlashColor = new Color(1f, 0.25f, 0.25f, 1f);
+    [SerializeField] private Color hitFlashColor = Color.white;
+    [SerializeField] private float hitFlashEmissionIntensity = 2.5f;
 
     // Private runtime state
     private Animator anim;
@@ -231,8 +232,6 @@ public class RedIgnisController : MonoBehaviour
     private Health health;
     private RedIgnisClothMotion clothMotion;
     private Renderer[] allRenderers;
-    private List<Material> flashMaterials = new List<Material>();
-    private List<Color> originalColors = new List<Color>();
     private Coroutine flashCoroutine;
 
     private Vector2 desiredMoveInput = Vector2.zero;
@@ -280,6 +279,23 @@ public class RedIgnisController : MonoBehaviour
     public float JumpLeapDistance => jumpLeapDistance;
     public float JumpAttackMinDistance => jumpAttackMinDistance;
     public float JumpStopOffset => jumpStopOffset;
+
+    [Header("=== STANDBY & INTRO HẦM NGỤC ===")]
+    [SerializeField] private bool isCinematicStandby = false;
+    [Tooltip("Tốc độ bước đi bộ xuống cầu thang trong Cutscene Intro (m/s)")]
+    [SerializeField] private float introWalkSpeed = 2.6f;
+    private bool isOpeningSequence = false;
+    private Coroutine openingSequenceCoroutine = null;
+
+    public bool IsCinematicStandby => isCinematicStandby;
+    public bool IsOpeningSequence => isOpeningSequence;
+    public BossKind Kind => BossKind.RedIgnis;
+    public string BossDisplayName => "RED IGNIS";
+    public bool HasPoiseSystem => true;
+    public bool HasPhase2Marker => true;
+    public UnityEvent<float, float> OnPoiseChangedEvent => onPoiseChanged;
+    public Health BossHealthComponent => health;
+    public Transform BossTransform => transform;
 
     private void Awake()
     {
@@ -375,6 +391,7 @@ public class RedIgnisController : MonoBehaviour
 
     private void OnDisable()
     {
+        BossHitFlashHelper.ResetFlash(allRenderers);
         if (health != null)
         {
             health.onTakeDamage.RemoveListener(HandleOnTakeDamage);
@@ -389,6 +406,11 @@ public class RedIgnisController : MonoBehaviour
         int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
         ApplyFloorScaling(currentFloor);
 
+        if (isCinematicStandby && !BossArenaBoundsHelper.HasDungeonCampaign())
+        {
+            SetStandbyOnPedestal(false);
+        }
+
         if (autoFindPlayer && playerTarget == null)
         {
             FindPlayerTarget();
@@ -397,27 +419,7 @@ public class RedIgnisController : MonoBehaviour
 
     private void CacheRenderers()
     {
-        allRenderers = GetComponentsInChildren<Renderer>(true);
-        flashMaterials.Clear();
-        originalColors.Clear();
-
-        foreach (var r in allRenderers)
-        {
-            if (r == null || r is ParticleSystemRenderer) continue;
-            foreach (var mat in r.materials)
-            {
-                if (mat != null && mat.HasProperty("_BaseColor"))
-                {
-                    flashMaterials.Add(mat);
-                    originalColors.Add(mat.GetColor("_BaseColor"));
-                }
-                else if (mat != null && mat.HasProperty("_Color"))
-                {
-                    flashMaterials.Add(mat);
-                    originalColors.Add(mat.GetColor("_Color"));
-                }
-            }
-        }
+        allRenderers = BossHitFlashHelper.CollectFlashRenderers(transform);
     }
 
     private void AutoFindWeaponSocket()
@@ -605,15 +607,21 @@ public class RedIgnisController : MonoBehaviour
 
     private void Update()
     {
-        if (isDead) return;
+        if (isDead || isCinematicStandby || isOpeningSequence) return;
 
         // Tự động kiểm tra ngưỡng 50% máu để kích hoạt SwordCastingRI thức tỉnh kiếm lửa
-        if (!hasTriggeredSwordCasting && health != null)
+        if (!hasTriggeredSwordCasting && health != null && health.MaxHealth > 0f)
         {
             if (health.CurrentHealth <= health.MaxHealth * swordCastingHealthThreshold)
             {
                 TriggerSwordCasting();
             }
+        }
+
+        // Bảo đảm sau khi kích hoạt 50% máu (Phase 2), aura kiếm luôn duy trì phát sáng liên tục
+        if ((isSwordBuffActive || previewFlameAlwaysOn) && weaponFlame != null && !weaponFlame.IsIgnited)
+        {
+            weaponFlame.Ignite();
         }
 
         UpdateCooldowns(Time.deltaTime);
@@ -858,12 +866,20 @@ public class RedIgnisController : MonoBehaviour
             Vector3 totalMove = horizontalVelocity;
             totalMove.y = verticalVelocity;
             characterController.Move(totalMove * dt);
+            Vector3 clamped = BossArenaBoundsHelper.ClampToArenaSafeBounds(transform.position, transform, 2.0f);
+            if ((clamped - transform.position).sqrMagnitude > 0.0001f)
+            {
+                characterController.enabled = false;
+                transform.position = clamped;
+                characterController.enabled = true;
+            }
         }
         else
         {
             Vector3 nextPos = transform.position + horizontalVelocity * dt;
             Vector3 groundPos = GetGroundPosition(nextPos);
             nextPos.y = groundPos.y;
+            nextPos = BossArenaBoundsHelper.ClampToArenaSafeBounds(nextPos, transform, 2.0f);
             transform.position = nextPos;
         }
     }
@@ -979,7 +995,7 @@ public class RedIgnisController : MonoBehaviour
     {
         isAttacking = true;
         desiredMoveInput = Vector2.zero;
-        if ((isSwordBuffActive || previewFlameAlwaysOn) && weaponFlame != null) weaponFlame.Ignite();
+        if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
         if (anim != null) anim.SetTrigger(AttackSlashHash);
 
         // 1. NGAY TỪ ĐẦU CHIÊU: BẬT VỆT KIẾM TỨC THÌ (lấy đà & vung kiếm đều có vệt)
@@ -1020,7 +1036,7 @@ public class RedIgnisController : MonoBehaviour
     {
         isAttacking = true;
         desiredMoveInput = Vector2.zero;
-        if ((isSwordBuffActive || previewFlameAlwaysOn) && weaponFlame != null) weaponFlame.Ignite();
+        if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
         if (anim != null) anim.SetTrigger(HorizontalSlashHash);
 
         // 1. NGAY TỪ ĐẦU CHIÊU: BẬT VỆT KIẾM TỨC THÌ
@@ -1120,7 +1136,7 @@ public class RedIgnisController : MonoBehaviour
     {
         isAttacking = true;
         desiredMoveInput = Vector2.zero;
-        if ((isSwordBuffActive || previewFlameAlwaysOn) && weaponFlame != null) weaponFlame.Ignite();
+        if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
         if (anim != null) anim.SetTrigger(JumpAttackHash);
 
         // 1. NGAY TỪ ĐẦU CHIÊU NHẢY: BẬT VỆT KIẾM TỨC THÌ
@@ -1159,8 +1175,9 @@ public class RedIgnisController : MonoBehaviour
             }
         }
 
-        // Lấy cao độ mặt sàn thực tế tại điểm rơi và điểm xuất phát
+        // Lấy cao độ mặt sàn thực tế tại điểm rơi và điểm xuất phát (kèm khóa an toàn chống vượt Đại Môn)
         targetLandingPos = GetGroundPosition(targetLandingPos);
+        targetLandingPos = BossArenaBoundsHelper.ClampToArenaSafeBounds(targetLandingPos, transform, 2.0f);
         startPos = GetGroundPosition(startPos);
 
         // Tạm thời tắt CharacterController để chuyển động parabol bay mượt mà, không va cấn Player trên không
@@ -1242,7 +1259,7 @@ public class RedIgnisController : MonoBehaviour
     {
         isAttacking = true;
         desiredMoveInput = Vector2.zero;
-        if ((isSwordBuffActive || previewFlameAlwaysOn) && weaponFlame != null) weaponFlame.Ignite();
+        if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
 
         // 1. NGAY LẬP TỨC XOAY THẲNG MẶT VỀ PHÍA PLAYER
         Transform target = GetPlayerTarget();
@@ -1301,10 +1318,18 @@ public class RedIgnisController : MonoBehaviour
                 if (characterController != null && characterController.enabled)
                 {
                     characterController.Move(moveVelocity * dt);
+                    Vector3 clamped = BossArenaBoundsHelper.ClampToArenaSafeBounds(transform.position, transform, 2.0f);
+                    if ((clamped - transform.position).sqrMagnitude > 0.0001f)
+                    {
+                        characterController.enabled = false;
+                        transform.position = clamped;
+                        characterController.enabled = true;
+                    }
                 }
                 else
                 {
-                    transform.position = GetGroundPosition(transform.position + moveVelocity * dt);
+                    Vector3 nextPos = GetGroundPosition(transform.position + moveVelocity * dt);
+                    transform.position = BossArenaBoundsHelper.ClampToArenaSafeBounds(nextPos, transform, 2.0f);
                 }
 
                 yield return null;
@@ -1559,6 +1584,7 @@ public class RedIgnisController : MonoBehaviour
         currentActiveMoveType = 0;
 
         // Dừng đòn tấn công hoặc trạng thái suy yếu nếu đang diễn ra
+        SetSwordTrailActive(false);
         if (currentAttackRoutine != null)
         {
             StopCoroutine(currentAttackRoutine);
@@ -1593,34 +1619,48 @@ public class RedIgnisController : MonoBehaviour
             SmoothFaceTarget(target, facePlayerSpeed * 1.5f);
         }
 
-        // Chờ đến thời điểm bốc cháy ngọn lửa
-        float elapsed = 0f;
-        while (elapsed < swordCastingIgniteDelay)
+        try
         {
-            elapsed += Time.deltaTime;
-            yield return null;
+            // Chờ đến thời điểm bốc cháy ngọn lửa
+            float elapsed = 0f;
+            while (elapsed < swordCastingIgniteDelay && !isDead)
+            {
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+
+            if (!isDead)
+            {
+                // BỐC CHÁY NGỌN LỬA VÀ KÍCH HOẠT BUFF +10 SÁT THƯƠNG VĨNH VIỄN
+                isSwordBuffActive = true;
+                if (weaponFlame != null)
+                {
+                    weaponFlame.Ignite();
+                    Debug.Log("<color=orange><b>[Red Ignis] THANH KIẾM BỐC LỬA CUỒN CUỘN! Từ nay TẤT CẢ các đợt gây sát thương của Boss tăng thêm +10 sát thương!</b></color>");
+                }
+
+                // Chờ hoàn tất thời lượng động tác
+                float remaining = Mathf.Max(0.1f, swordCastingTotalDuration - elapsed);
+                yield return new WaitForSeconds(remaining);
+            }
+        }
+        finally
+        {
+            if (!isDead && hasTriggeredSwordCasting && !isSwordBuffActive)
+            {
+                isSwordBuffActive = true;
+                if (weaponFlame != null) weaponFlame.Ignite();
+            }
+            isCastingSword = false;
+            isAttacking = false;
+            swordCastingRoutine = null;
         }
 
-        // BỐC CHÁY NGỌN LỬA VÀ KÍCH HOẠT BUFF +10 SÁT THƯƠNG VĨNH VIỄN
-        isSwordBuffActive = true;
-        if (weaponFlame != null)
-        {
-            weaponFlame.Ignite();
-            Debug.Log("<color=orange><b>[Red Ignis] THANH KIẾM BỐC LỬA CUỒN CUỘN! Từ nay TẤT CẢ các đợt gây sát thương của Boss tăng thêm +10 sát thương!</b></color>");
-        }
-
-        // Chờ hoàn tất thời lượng động tác
-        float remaining = Mathf.Max(0.1f, swordCastingTotalDuration - elapsed);
-        yield return new WaitForSeconds(remaining);
-
-        isCastingSword = false;
-        isAttacking = false;
-        swordCastingRoutine = null;
         Debug.Log("<color=green>[Red Ignis] Đã hoàn tất SwordCastingRI! Tiếp tục chiến đấu với thanh kiếm rực lửa và +10 sát thương.</color>");
     }
 
     // ==========================================
-    // SÁT THƯƠNG & CHỚP ĐỎ
+    // SÁT THƯƠNG & CHỚP TRẮNG
     // ==========================================
     private void HandleOnTakeDamage(Vector3 hitPoint, Vector3 hitDirection, float knockback)
     {
@@ -1650,31 +1690,19 @@ public class RedIgnisController : MonoBehaviour
 
     private void TriggerHitFlash()
     {
-        if (flashMaterials.Count == 0) return;
+        if (allRenderers == null || allRenderers.Length == 0) CacheRenderers();
+        if (allRenderers == null || allRenderers.Length == 0) return;
         if (flashCoroutine != null) StopCoroutine(flashCoroutine);
         flashCoroutine = StartCoroutine(HitFlashRoutine());
     }
 
     private IEnumerator HitFlashRoutine()
     {
-        for (int i = 0; i < flashMaterials.Count; i++)
-        {
-            var mat = flashMaterials[i];
-            if (mat == null) continue;
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", hitFlashColor);
-            else if (mat.HasProperty("_Color")) mat.SetColor("_Color", hitFlashColor);
-        }
+        BossHitFlashHelper.ApplyFlash(allRenderers, hitFlashColor, hitFlashEmissionIntensity);
 
         yield return new WaitForSeconds(hitFlashDuration);
 
-        for (int i = 0; i < flashMaterials.Count; i++)
-        {
-            var mat = flashMaterials[i];
-            if (mat == null) continue;
-            Color orig = originalColors[i];
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", orig);
-            else if (mat.HasProperty("_Color")) mat.SetColor("_Color", orig);
-        }
+        BossHitFlashHelper.ResetFlash(allRenderers);
         flashCoroutine = null;
     }
 
@@ -1688,6 +1716,19 @@ public class RedIgnisController : MonoBehaviour
         isAttacking = false;
         isWeakened = false;
         isCastingSword = false;
+        isOpeningSequence = false;
+        isCinematicStandby = false;
+        if (openingSequenceCoroutine != null)
+        {
+            StopCoroutine(openingSequenceCoroutine);
+            openingSequenceCoroutine = null;
+        }
+        if (flashCoroutine != null)
+        {
+            StopCoroutine(flashCoroutine);
+            flashCoroutine = null;
+        }
+        BossHitFlashHelper.ResetFlash(allRenderers);
         if (swordCastingRoutine != null) StopCoroutine(swordCastingRoutine);
         if (weaponFlame != null) weaponFlame.Extinguish(instant: true);
         SetSwordTrailActive(false);
@@ -1703,6 +1744,7 @@ public class RedIgnisController : MonoBehaviour
         if (col != null) col.enabled = false;
 
         OnBossDefeated?.Invoke();
+        BossEncounterEvents.RaiseBossDefeated(this);
 
         // Thưởng EXP cho Player khi hạ gục Boss (Scale theo độ sâu tầng)
         int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
@@ -1725,6 +1767,12 @@ public class RedIgnisController : MonoBehaviour
         isCastingSword = false;
         hasTriggeredSwordCasting = false;
         isSwordBuffActive = false;
+        if (flashCoroutine != null)
+        {
+            StopCoroutine(flashCoroutine);
+            flashCoroutine = null;
+        }
+        BossHitFlashHelper.ResetFlash(allRenderers);
 
         if (currentAttackRoutine != null)
         {
@@ -1813,7 +1861,7 @@ public class RedIgnisController : MonoBehaviour
     // ==========================================
     public bool IsBusy()
     {
-        return isAttacking || isWeakened || isDead || isCastingSword;
+        return isAttacking || isWeakened || isDead || isCastingSword || isCinematicStandby || isOpeningSequence;
     }
 
     public bool CanCastAttack(int index)
@@ -2051,5 +2099,103 @@ public class RedIgnisController : MonoBehaviour
             Vector3 hitCenter = start + transform.forward * (lungePerHit * (i + 1) + 1.5f) + Vector3.up * 1.0f;
             Gizmos.DrawWireSphere(hitCenter, comboHitRadius);
         }
+    }
+
+    // =========================================================================
+    // HỆ THỐNG STANDBY & INTRO ĐI BỘ XUỐNG CẦU THANG TRONG HẦM NGỤC
+    // =========================================================================
+
+    public void SetStandbyOnPedestal(bool standby)
+    {
+        isCinematicStandby = standby;
+        if (standby)
+        {
+            isOpeningSequence = false;
+            desiredMoveInput = Vector2.zero;
+            currentSmoothMoveInput = Vector2.zero;
+            currentSmoothSpeed = 0f;
+            currentActiveMoveType = 0;
+
+            if (characterController != null) characterController.enabled = false;
+            if (anim != null)
+            {
+                anim.applyRootMotion = false;
+                anim.SetInteger(MoveTypeHash, 0);
+                anim.SetFloat(SpeedHash, 0f);
+                anim.SetFloat(MoveXHash, 0f);
+                anim.SetFloat(MoveZHash, 0f);
+                anim.SetFloat(WalkSpeedHash, 1f);
+                anim.Play("IdleRI", 0, 0f);
+            }
+        }
+        else
+        {
+            if (characterController != null && !isDead) characterController.enabled = true;
+            nextAttackAllowedTime = Time.time + 0.5f;
+        }
+    }
+
+    public void SetFrozenForDebug(bool frozen)
+    {
+        enabled = !frozen;
+        var nav = GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (nav != null && nav.isOnNavMesh) nav.isStopped = frozen;
+        var agent = GetComponent<RedIgnisAgent>();
+        if (agent != null) agent.enabled = !frozen;
+        var req = GetComponent<Unity.MLAgents.DecisionRequester>();
+        if (req != null) req.enabled = !frozen;
+    }
+
+    public void PlayDungeonIntro(Vector3 landingPos, System.Action onArrived = null)
+    {
+        PlayIntroWalkDownStairs(landingPos, onArrived);
+    }
+
+    public void PlayIntroWalkDownStairs(Vector3 landingPos, System.Action onArrived = null)
+    {
+        if (isOpeningSequence || isDead) return;
+        if (openingSequenceCoroutine != null) StopCoroutine(openingSequenceCoroutine);
+        openingSequenceCoroutine = StartCoroutine(OpeningWalkDownStairsRoutine(landingPos, onArrived));
+    }
+
+    private IEnumerator OpeningWalkDownStairsRoutine(Vector3 landingPos, System.Action onArrived)
+    {
+        isOpeningSequence = true;
+        isCinematicStandby = true;
+
+        Vector3 startPos = transform.position;
+        Vector3 finalGroundPos = GetGroundPosition(landingPos);
+        if (Mathf.Abs(finalGroundPos.y - landingPos.y) > 2.0f) finalGroundPos = landingPos;
+
+        yield return StartCoroutine(BossArenaBoundsHelper.WalkDownStairsRoutine(
+            transform,
+            anim,
+            characterController,
+            startPos,
+            finalGroundPos,
+            introWalkSpeed,
+            3.8f,
+            SpeedHash,
+            WalkSpeedHash,
+            MoveTypeHash,
+            MoveXHash,
+            MoveZHash,
+            _ =>
+            {
+                verticalVelocity = groundedGravity;
+                if (characterController != null && !isDead) characterController.enabled = true;
+            }));
+
+        isOpeningSequence = false;
+        openingSequenceCoroutine = null;
+
+        bool isDirectorPlaying = InfiniteLabyrinth.Interaction.BossIntroDirector.Instance != null
+                              && InfiniteLabyrinth.Interaction.BossIntroDirector.Instance.IsPlayingCutscene;
+        if (!isDirectorPlaying)
+        {
+            SetStandbyOnPedestal(false);
+        }
+
+        onArrived?.Invoke();
     }
 }

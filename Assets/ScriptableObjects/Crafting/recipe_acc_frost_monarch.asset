@@ -14,15 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: InfiniteLabyrinth.Blacksmith::InfiniteLabyrinth.Blacksmith.CraftingRecipe
   recipeId: recipe_acc_frost_monarch
   recipeName: Frost Monarch Signet
-  description: Peerless ice signet that condenses frosty aura into a protective shield,
-    drastically reducing skill stamina consumption (-12% Stamina Cost).
+  description: Peerless ice signet that condenses frosty aura to amplify spirit gain.
   resultItem: {fileID: 11400000, guid: 4214e3c285b14ffd9aa0ad746ffb0694, type: 2}
   resultQuantity: 1
-  goldCost: 450
+  goldCost: 500
   requiredMaterials:
   - materialItem: {fileID: 11400000, guid: d607f6844e69096449d100f1442f234d, type: 2}
     quantity: 1
   - materialItem: {fileID: 11400000, guid: 0600cc650835ff64f9d30e08d9b7b7e1, type: 2}
     quantity: 2
   - materialItem: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8001, type: 2}
-    quantity: 1
+    quantity: 2

@@ -101,18 +101,37 @@ namespace InfiniteLabyrinth.Interaction
     [Tooltip("Âm thanh thần thánh khi Rương & Cổng giáng thế")]
     [SerializeField] private AudioClip pedestalSpawnSound;
 
+    [Header("=== NGUYÊN LIỆU RƠI RIÊNG THEO TỪNG BOSS (ICE / RED / DARKNESS) ===")]
+    [SerializeField] private InfiniteLabyrinth.Inventory.ItemData iceCoreItem;
+    [SerializeField] private InfiniteLabyrinth.Inventory.ItemData iceRuneItem;
+    [SerializeField] private InfiniteLabyrinth.Inventory.ItemData fireCoreItem;
+    [SerializeField] private InfiniteLabyrinth.Inventory.ItemData fireCrestItem;
+    [SerializeField] private InfiniteLabyrinth.Inventory.ItemData voidEyeItem;
+    [SerializeField] private InfiniteLabyrinth.Inventory.ItemData voidEssenceItem;
+
     [Header("=== PHA 5: KHÔI PHỤC CAMERA & ĐIỀU KHIỂN PLAYER ===")]
     [Tooltip("Thời gian camera lia mượt mà quay về sau lưng Player (giây)")]
     [SerializeField] private float returnToPlayerDuration = 1.5f;
     [Tooltip("Tự động khôi phục camera & player sau khi chuỗi chiến thắng hoàn tất")]
     [SerializeField] private bool autoReturnToPlayer = true;
 
-    // Tham chiếu runtime của rương, cổng và VFX đã sinh
+    // Tham chiếu runtime của rương, cổng, VFX và boss vừa bị hạ
     private GameObject spawnedBossChestInstance;
     private GameObject spawnedVictoryPortalInstance;
     private GameObject spawnedLootVfxInstance;
+    private IBossEncounter defeatedBossEncounter;
 
     public bool IsVictorySequenceActive => isVictorySequenceActive;
+    public bool HasAllPedestalAndLootRefs =>
+      bossChestPrefab != null &&
+      victoryPortalPrefab != null &&
+      bossLootSpawnVfxPrefab != null &&
+      iceCoreItem != null &&
+      iceRuneItem != null &&
+      fireCoreItem != null &&
+      fireCrestItem != null &&
+      voidEyeItem != null &&
+      voidEssenceItem != null;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void EnsureDirectorInstance()
@@ -162,6 +181,18 @@ namespace InfiniteLabyrinth.Interaction
       {
         pedestalSpawnSound = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Enviromemt/PortalAppearSFX.mp3");
       }
+      if (iceCoreItem == null)
+        iceCoreItem = UnityEditor.AssetDatabase.LoadAssetAtPath<InfiniteLabyrinth.Inventory.ItemData>("Assets/ScriptableObjects/Items/Item_Mat_Ice_Core.asset");
+      if (iceRuneItem == null)
+        iceRuneItem = UnityEditor.AssetDatabase.LoadAssetAtPath<InfiniteLabyrinth.Inventory.ItemData>("Assets/ScriptableObjects/Items/Item_Mat_Ice_Rune.asset");
+      if (fireCoreItem == null)
+        fireCoreItem = UnityEditor.AssetDatabase.LoadAssetAtPath<InfiniteLabyrinth.Inventory.ItemData>("Assets/ScriptableObjects/Items/Item_Mat_Fire_Core.asset");
+      if (fireCrestItem == null)
+        fireCrestItem = UnityEditor.AssetDatabase.LoadAssetAtPath<InfiniteLabyrinth.Inventory.ItemData>("Assets/ScriptableObjects/Items/Item_Mat_Fire_Crest.asset");
+      if (voidEyeItem == null)
+        voidEyeItem = UnityEditor.AssetDatabase.LoadAssetAtPath<InfiniteLabyrinth.Inventory.ItemData>("Assets/ScriptableObjects/Items/Item_Mat_Void_Eye.asset");
+      if (voidEssenceItem == null)
+        voidEssenceItem = UnityEditor.AssetDatabase.LoadAssetAtPath<InfiniteLabyrinth.Inventory.ItemData>("Assets/ScriptableObjects/Items/Item_Mat_Void_Essence.asset");
 #endif
       if (bossChestPrefab == null) bossChestPrefab = Resources.Load<GameObject>("Interactive_Chest_Boss");
       if (victoryPortalPrefab == null) victoryPortalPrefab = Resources.Load<GameObject>("portal");
@@ -170,43 +201,51 @@ namespace InfiniteLabyrinth.Interaction
 
     private void OnEnable()
     {
-      IceGolemController.OnBossDefeated -= HandleBossDefeated;
-      IceGolemController.OnBossDefeated += HandleBossDefeated;
-      RedIgnisController.OnBossDefeated -= HandleBossDefeated;
-      RedIgnisController.OnBossDefeated += HandleBossDefeated;
+      BossEncounterEvents.OnAnyBossDefeated -= HandleAnyBossDefeated;
+      BossEncounterEvents.OnAnyBossDefeated += HandleAnyBossDefeated;
     }
 
     private void OnDisable()
     {
-      IceGolemController.OnBossDefeated -= HandleBossDefeated;
-      RedIgnisController.OnBossDefeated -= HandleBossDefeated;
+      BossEncounterEvents.OnAnyBossDefeated -= HandleAnyBossDefeated;
     }
 
     /// <summary>
-    /// Tự động quét và liên kết cây UI BossVictoryBanner từ EnemyCanvas
+    /// Tự động quét và liên kết cây UI BossVictoryBanner từ BossCanvas hoặc EnemyCanvas (kể cả khi đang inactive)
     /// </summary>
     public void EnsureUIReferences()
     {
       if (victoryBannerRoot == null)
       {
-        // 1. Tìm trong EnemyCanvas
-        GameObject canvasObj = GameObject.Find("EnemyCanvas");
-        if (canvasObj != null)
+        string[] canvasNames = { "BossCanvas", "EnemyCanvas" };
+        foreach (string cName in canvasNames)
         {
-          Transform bannerTr = canvasObj.transform.Find("BossVictoryBanner");
+          GameObject canvasObj = GameObject.Find(cName);
+          if (canvasObj == null) continue;
+          Transform bannerTr = BossArenaBoundsHelper.FindSocketRecursive(canvasObj.transform, "BossVictoryBanner");
           if (bannerTr != null)
           {
             victoryBannerRoot = bannerTr.GetComponent<RectTransform>();
+            break;
           }
         }
 
-        // 2. Fallback tìm theo tên trên toàn Scene
+        if (victoryBannerRoot == null && BossHUDController.Instance != null)
+        {
+          Transform bannerTr = BossArenaBoundsHelper.FindSocketRecursive(BossHUDController.Instance.transform, "BossVictoryBanner");
+          if (bannerTr != null) victoryBannerRoot = bannerTr.GetComponent<RectTransform>();
+        }
+
         if (victoryBannerRoot == null)
         {
-          GameObject bannerObj = GameObject.Find("BossVictoryBanner");
-          if (bannerObj != null)
+          foreach (var root in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
           {
-            victoryBannerRoot = bannerObj.GetComponent<RectTransform>();
+            Transform bannerTr = BossArenaBoundsHelper.FindSocketRecursive(root.transform, "BossVictoryBanner");
+            if (bannerTr != null)
+            {
+              victoryBannerRoot = bannerTr.GetComponent<RectTransform>();
+              break;
+            }
           }
         }
       }
@@ -252,12 +291,15 @@ namespace InfiniteLabyrinth.Interaction
       }
     }
 
-    private void HandleBossDefeated()
+    private void HandleAnyBossDefeated(IBossEncounter boss)
     {
       if (hasTriggeredVictory || isVictorySequenceActive) return;
 
       // Nếu đang trong chế độ huấn luyện ML-Agents (Scene có BattleArena hoặc Agent mà không có DungeonManager) -> Bỏ qua cutscene để vòng lặp train diễn ra liên tục
-      if ((FindFirstObjectByType<DungeonManager>() == null && (FindFirstObjectByType<RedIgnisAgent>() != null || FindFirstObjectByType<IceGolemAgent>() != null)) ||
+      if ((FindFirstObjectByType<DungeonManager>() == null &&
+           (FindFirstObjectByType<RedIgnisAgent>() != null ||
+            FindFirstObjectByType<IceGolemAgent>() != null ||
+            FindFirstObjectByType<DarknessIgnisAgent>() != null)) ||
           FindFirstObjectByType<RedIgnisBattleArena>() != null ||
           FindFirstObjectByType<IceGolemBattleArena>() != null ||
           FindFirstObjectByType<DarknessIgnisBattleArena>() != null)
@@ -266,6 +308,7 @@ namespace InfiniteLabyrinth.Interaction
         return;
       }
 
+      defeatedBossEncounter = boss;
       StartCoroutine(VictorySequenceRoutine());
     }
 
@@ -314,11 +357,11 @@ namespace InfiniteLabyrinth.Interaction
 
       if (tpCam != null) tpCam.enabled = false;
 
-      // Tìm vị trí Boss
-      IceGolemController boss = FindFirstObjectByType<IceGolemController>();
-      Vector3 bossPos = boss != null ? boss.transform.position : (player != null ? player.transform.position + Vector3.forward * 10f : Vector3.zero);
-      Vector3 bossFwd = boss != null ? boss.transform.forward : Vector3.forward;
-      Vector3 bossRight = boss != null ? boss.transform.right : Vector3.right;
+      // Tìm vị trí Boss vừa bị hạ (hỗ trợ cả 3 Boss)
+      Transform bossTr = defeatedBossEncounter?.BossTransform ?? BossArenaBoundsHelper.FindActiveBossEncounter()?.BossTransform;
+      Vector3 bossPos = bossTr != null ? bossTr.position : (player != null ? player.transform.position + Vector3.forward * 10f : Vector3.zero);
+      Vector3 bossFwd = bossTr != null ? bossTr.forward : Vector3.forward;
+      Vector3 bossRight = bossTr != null ? bossTr.right : Vector3.right;
 
       // Tính toán góc 3/4 mạn phải trên đầu Boss
       Vector3 flankDir = Quaternion.Euler(0f, bossCamAngleOffset, 0f) * bossFwd;
@@ -551,6 +594,13 @@ namespace InfiniteLabyrinth.Interaction
             spawnedBossChestInstance.name = "Interactive_Chest_Boss";
             chestTargetScale = spawnedBossChestInstance.transform.localScale;
             spawnedBossChestInstance.transform.localScale = Vector3.zero;
+
+            var chestLoot = spawnedBossChestInstance.GetComponent<InfiniteLabyrinth.Inventory.LootDropper>();
+            if (chestLoot != null)
+            {
+              BossKind defeatedKind = defeatedBossEncounter != null ? defeatedBossEncounter.Kind : BossKind.IceGolem;
+              chestLoot.ConfigureBossSpecificLoot(defeatedKind, iceCoreItem, iceRuneItem, fireCoreItem, fireCrestItem, voidEyeItem, voidEssenceItem);
+            }
           }
 
           if (victoryPortalPrefab != null && spawnedVictoryPortalInstance == null)

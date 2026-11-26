@@ -15,10 +15,10 @@ MonoBehaviour:
   recipeId: recipe_armor_frost
   recipeName: Frost Guardian Armor
   description: Divine mail crafted from ancient ice runes and flawless crystal. Exceptional
-    defense against the elements.
+    defense.
   resultItem: {fileID: 11400000, guid: ee9a7b5216f7cfb4b916e0d9eef5c8b3, type: 2}
   resultQuantity: 1
-  goldCost: 600
+  goldCost: 650
   requiredMaterials:
   - materialItem: {fileID: 11400000, guid: d607f6844e69096449d100f1442f234d, type: 2}
     quantity: 1

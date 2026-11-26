@@ -300,7 +300,7 @@ public abstract class IgnisClothMotionBase : ForceProvider
         lastRootPosition = currentPos;
         lastRootRotation = currentRot;
 
-        if (characterController == null || characterController.isGrounded)
+        if (characterController == null || characterController.isGrounded || currentPos.y < lastGroundedY)
         {
             lastGroundedY = currentPos.y;
         }

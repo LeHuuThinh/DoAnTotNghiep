@@ -769,6 +769,7 @@ public class AudioManager : MonoBehaviour
         BossVictoryDirector.OnVictorySequenceComplete += OnBossVictoryComplete;
         IceGolemController.OnBossDefeated += OnBossDefeated;
         RedIgnisController.OnBossDefeated += OnBossDefeated;
+        DarknessIgnisController.OnBossDefeated += OnBossDefeated;
     }
 
     private void OnDisable()
@@ -779,6 +780,7 @@ public class AudioManager : MonoBehaviour
         BossVictoryDirector.OnVictorySequenceComplete -= OnBossVictoryComplete;
         IceGolemController.OnBossDefeated -= OnBossDefeated;
         RedIgnisController.OnBossDefeated -= OnBossDefeated;
+        DarknessIgnisController.OnBossDefeated -= OnBossDefeated;
     }
 
     private void OnBossArenaEntered()

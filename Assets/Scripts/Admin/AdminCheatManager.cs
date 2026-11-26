@@ -695,6 +695,110 @@ public class AdminCheatManager : MonoBehaviour
     }
   }
 
+  public bool CanSwitchBossBeforeEntering(out string currentBossLabel, out string nextBossLabel, out string blockReason)
+  {
+    currentBossLabel = "None";
+    nextBossLabel = "Next";
+    blockReason = string.Empty;
+
+    if (DungeonManager.Instance == null || DungeonManager.Instance.currentData == null || DungeonManager.Instance.currentData.bossRoom == null)
+    {
+      blockReason = "Only available inside DungeonScene!";
+      return false;
+    }
+
+    var decorator = FindAnyObjectByType<DungeonPropDecorator>();
+    if (decorator == null)
+    {
+      blockReason = "DungeonPropDecorator not found!";
+      return false;
+    }
+
+    var currentBoss = BossArenaBoundsHelper.FindActiveBossEncounter();
+    if (currentBoss != null)
+    {
+      currentBossLabel = currentBoss.BossDisplayName;
+    }
+
+    var pool = decorator.GetValidBossPool();
+    if (pool.Count <= 1)
+    {
+      blockReason = "Boss pool has fewer than 2 bosses!";
+      return false;
+    }
+
+    if (currentBoss != null)
+    {
+      int curIdx = pool.FindIndex(p =>
+      {
+        var enc = p.GetComponent<IBossEncounter>();
+        return enc != null && enc.Kind == currentBoss.Kind;
+      });
+      var nextEnc = pool[(curIdx >= 0 ? (curIdx + 1) : 0) % pool.Count].GetComponent<IBossEncounter>();
+      if (nextEnc != null) nextBossLabel = nextEnc.BossDisplayName;
+    }
+
+    var introDir = InfiniteLabyrinth.Interaction.BossIntroDirector.Instance;
+    if (introDir != null && (introDir.IsPlayingCutscene || introDir.HasPlayedIntro))
+    {
+      blockReason = "Locked: Already entered Boss Arena!";
+      return false;
+    }
+
+    var gate = InfiniteLabyrinth.Interaction.BossGateController.Instance;
+    if (gate != null && gate.IsArenaLocked)
+    {
+      blockReason = "Locked: Arena combat already started!";
+      return false;
+    }
+
+    var arenaTrigger = FindAnyObjectByType<InfiniteLabyrinth.Interaction.BossArenaTrigger>(FindObjectsInactive.Include);
+    if (arenaTrigger != null && !arenaTrigger.gameObject.activeInHierarchy)
+    {
+      blockReason = "Locked: Already entered Boss Arena!";
+      return false;
+    }
+
+    if (currentBoss != null && (!currentBoss.IsCinematicStandby || currentBoss.IsOpeningSequence || currentBoss.IsDead))
+    {
+      blockReason = "Locked: Boss encounter already active or finished!";
+      return false;
+    }
+
+    return true;
+  }
+
+  public bool CycleBossAtGate()
+  {
+    if (!CanSwitchBossBeforeEntering(out string currentLabel, out string _, out string blockReason))
+    {
+      NotifyWarning(blockReason);
+      return false;
+    }
+
+    var decorator = FindAnyObjectByType<DungeonPropDecorator>();
+    if (decorator == null)
+    {
+      NotifyWarning("DungeonPropDecorator not found!");
+      return false;
+    }
+
+    IBossEncounter nextBoss = decorator.SwitchBossAtGate();
+    if (nextBoss == null)
+    {
+      NotifyWarning("Failed to switch Boss prefab from pool!");
+      return false;
+    }
+
+    if (IsEnemyAIFrozen)
+    {
+      nextBoss.SetFrozenForDebug(true);
+    }
+
+    NotifySuccess($"[Boss Pool] Switched Boss: {currentLabel} -> {nextBoss.BossDisplayName}!");
+    return true;
+  }
+
   public bool RegenerateDungeon(bool keepSeed = false)
   {
     if (DungeonManager.Instance == null)
@@ -954,15 +1058,10 @@ public class AdminCheatManager : MonoBehaviour
       }
     }
 
-    var bossCtrl = FindFirstObjectByType<IceGolemController>();
-    if (bossCtrl != null)
+    var bossEncounter = BossArenaBoundsHelper.FindActiveBossEncounter();
+    if (bossEncounter != null)
     {
-      bossCtrl.enabled = !IsEnemyAIFrozen;
-      var bossAgent = bossCtrl.GetComponent<NavMeshAgent>();
-      if (bossAgent != null && bossAgent.isOnNavMesh)
-      {
-        bossAgent.isStopped = IsEnemyAIFrozen;
-      }
+      bossEncounter.SetFrozenForDebug(IsEnemyAIFrozen);
     }
 
     NotifySuccess(IsEnemyAIFrozen

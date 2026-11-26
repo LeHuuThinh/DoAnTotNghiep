@@ -76,7 +76,30 @@ namespace InfiniteLabyrinth.Interaction
     [Tooltip("Thời gian kéo camera mượt mà từ đấu trường quay về sau vai Player (giây)")]
     [SerializeField] private float returnToPlayerCamDuration = 1.6f;
 
+    [Header("=== INTRO KIẾM SĨ IGNIS (BƯỚC XUỐNG CẦU THANG) ===")]
+    [Tooltip("Khoảng cách từ Camera tới Ignis khi giật cam lên cầu thang lúc mới vào phòng")]
+    [SerializeField] private float ignisStartCamDistance = 6.2f;
+    [Tooltip("Độ lệch ngang của Camera về phía lòng đấu trường khi ngắm Ignis trên cầu thang")]
+    [SerializeField] private float ignisStartCamSideOffset = 2.8f;
+    [Tooltip("Độ cao Camera so với Ignis khi ở trên cầu thang")]
+    [SerializeField] private float ignisStartCamHeight = 1.8f;
+    [Tooltip("Thời gian dừng nhẹ bắt khoảnh khắc Ignis đứng chờ trên cầu thang (giây)")]
+    [SerializeField] private float ignisRevealHoldDuration = 0.65f;
+    [Tooltip("Khoảng cách Camera đi theo phía trước/chéo khi Ignis bước xuống cầu thang")]
+    [SerializeField] private float ignisTrackCamDistance = 6.6f;
+    [Tooltip("Độ lệch ngang của Camera về phía lòng đấu trường khi đi theo Ignis")]
+    [SerializeField] private float ignisTrackCamSideOffset = 3.2f;
+    [Tooltip("Độ cao Camera khi đi theo Ignis bước xuống cầu thang")]
+    [SerializeField] private float ignisTrackCamHeight = 1.5f;
+    [Tooltip("Độ lệch tâm ngắm sang phải (mét) để đưa Ignis sang 1/3 TRÁI màn hình, nhường bên PHẢI cho Banner Tên")]
+    [SerializeField] private float ignisLookOffsetRight = 1.65f;
+    [Tooltip("Thời gian đi theo Ignis bước xuống một tý trước khi hiện Banner Tên (giây)")]
+    [SerializeField] private float ignisDelayBeforeBanner = 0.85f;
+    [Tooltip("Thời gian giữ nhẹ sau khi Ignis bước chạm sàn đấu trường (giây)")]
+    [SerializeField] private float ignisPostArrivalHold = 0.4f;
+
     public bool IsPlayingCutscene => isPlayingCutscene;
+    public bool HasPlayedIntro => hasPlayedIntro;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void EnsureDirectorInstance()
@@ -114,26 +137,61 @@ namespace InfiniteLabyrinth.Interaction
     {
       if (hasPlayedIntro || isPlayingCutscene) return;
 
+      IBossEncounter boss = BossArenaBoundsHelper.FindActiveBossEncounter();
+
       // Nếu không bật Cutscene giật Camera (Chế độ Gameplay Trực Tiếp):
       if (!enableCinematicCameraCutscene)
       {
         hasPlayedIntro = true;
-        Debug.Log("<color=cyan>[BossIntroDirector]</color> ⚔️ Chế độ Gameplay Trực Tiếp: Người chơi giữ trọn quyền điều khiển để nhảy né sóng, Boss tự thi triển JumpDown!");
-        IceGolemController bossDirect = FindFirstObjectByType<IceGolemController>();
-        if (bossDirect != null)
+        Debug.Log("<color=cyan>[BossIntroDirector]</color> ⚔️ Chế độ Gameplay Trực Tiếp: Người chơi giữ trọn quyền điều khiển, Boss tự nhập đấu trường!");
+        if (boss != null)
         {
-          Health bossHealth = bossDirect.GetComponent<Health>();
-          if (bossHealth != null && BossHUDController.Instance != null)
+          if (BossHUDController.Instance != null)
           {
-            BossHUDController.Instance.BindBossHealth(bossHealth);
+            BossHUDController.Instance.BindBoss(boss);
+            BossHUDController.Instance.ShowHealthBarOnly();
             BossHUDController.Instance.PlayNameSequence();
           }
-          bossDirect.PlayJumpDown();
+
+          if (boss is IceGolemController iceDirect)
+          {
+            iceDirect.PlayJumpDown();
+          }
+          else
+          {
+            Vector3 landingPos = ResolveIgnisLandingPosition(boss.BossTransform != null ? boss.BossTransform.position : Vector3.zero);
+            boss.PlayDungeonIntro(landingPos, () => boss.SetStandbyOnPedestal(false));
+          }
         }
         return;
       }
 
-      StartCoroutine(IntroCinematicRoutine());
+      if (boss != null && (boss.Kind == BossKind.RedIgnis || boss.Kind == BossKind.DarknessIgnis))
+      {
+        StartCoroutine(IgnisIntroCinematicRoutine(boss));
+      }
+      else
+      {
+        StartCoroutine(IntroCinematicRoutine());
+      }
+    }
+
+    private Vector3 ResolveIgnisLandingPosition(Vector3 fallbackStartPos)
+    {
+      GameObject ped = BossVictoryDirector.Instance != null
+        ? BossVictoryDirector.Instance.FindBossPedestal()
+        : (GameObject.Find("BossArena_Pedestal") ?? GameObject.Find("BossPedestal"));
+
+      if (ped != null)
+      {
+        Transform landingSock = BossArenaBoundsHelper.FindSocketRecursive(ped.transform, "[Ignis_Landing_Socket]");
+        if (landingSock != null) return landingSock.position;
+        return ped.transform.TransformPoint(new Vector3(13.5f, 0f, -7f));
+      }
+
+      Vector3 fallback = fallbackStartPos + Vector3.back * 7.5f;
+      fallback.y = 0f;
+      return fallback;
     }
 
     private IEnumerator IntroCinematicRoutine()
@@ -160,13 +218,9 @@ namespace InfiniteLabyrinth.Interaction
         boss = FindFirstObjectByType<IceGolemController>();
       }
 
-      if (boss != null)
+      if (boss != null && BossHUDController.Instance != null)
       {
-        Health bossHealth = boss.GetComponent<Health>();
-        if (bossHealth != null && BossHUDController.Instance != null)
-        {
-          BossHUDController.Instance.BindBossHealth(bossHealth);
-        }
+        BossHUDController.Instance.BindBoss(boss);
       }
 
       // 3. TẠM NGẮT THIRDPERSONCAMERA ĐỂ ĐẠO DIỄN CAMERA THỜI GIAN THỰC
@@ -405,6 +459,207 @@ namespace InfiniteLabyrinth.Interaction
 
       isPlayingCutscene = false;
       Debug.Log("<color=green>[BossIntroDirector]</color> ⚔️ Cutscene kết thúc thành công! TRẬN ĐẤU BOSS BẮT ĐẦU!");
+    }
+
+    /// <summary>
+    /// Đạo diễn Intro riêng cho 2 kiếm sĩ Ignis (Red Ignis & Darkness Ignis):
+    /// - Camera cắt ngay lên giữa cầu thang nơi Boss đang đứng chờ.
+    /// - Boss bước đi bộ từ từ xuống cầu thang; Camera lia theo bước chân xuống sàn.
+    /// - Sau một nhịp theo dõi, hiện Banner Tên lệch phải và đẩy tên lên thanh máu BossHP.
+    /// - Khi Boss bước xuống chạm mặt sàn đấu trường -> Trả Camera về sau lưng Player & bắt đầu giao tranh!
+    /// </summary>
+    private IEnumerator IgnisIntroCinematicRoutine(IBossEncounter boss)
+    {
+      isPlayingCutscene = true;
+      hasPlayedIntro = true;
+
+      Debug.Log($"<color=cyan>[BossIntroDirector]</color> ⚔️ KÍCH HOẠT CUTSCENE INTRO CẦU THANG CHO {boss?.BossDisplayName ?? "IGNIS"}...");
+
+      GameObject player = GameObject.FindGameObjectWithTag("Player");
+      PlayerController playerCtrl = player != null ? player.GetComponent<PlayerController>() : FindFirstObjectByType<PlayerController>();
+      PlayerCombat playerCombat = player != null ? player.GetComponent<PlayerCombat>() : FindFirstObjectByType<PlayerCombat>();
+
+      if (playerCtrl != null) playerCtrl.enabled = false;
+      if (playerCombat != null) playerCombat.enabled = false;
+
+      if (boss != null && BossHUDController.Instance != null)
+      {
+        BossHUDController.Instance.BindBoss(boss);
+      }
+
+      Camera mainCam = Camera.main;
+      if (mainCam == null)
+      {
+        if (playerCtrl != null) playerCtrl.enabled = true;
+        if (playerCombat != null) playerCombat.enabled = true;
+        boss?.SetStandbyOnPedestal(false);
+        isPlayingCutscene = false;
+        yield break;
+      }
+
+      ThirdPersonCamera tpCam = mainCam.GetComponent<ThirdPersonCamera>();
+      Transform camTrans = mainCam.transform;
+      Vector3 initialPlayerCamPos = camTrans.position;
+      Quaternion initialPlayerCamRot = camTrans.rotation;
+      if (tpCam != null) tpCam.enabled = false;
+
+      Transform bossTr = boss?.BossTransform;
+      Vector3 startPos = bossTr != null ? bossTr.position : Vector3.zero;
+      Vector3 landingPos = ResolveIgnisLandingPosition(startPos);
+
+      Vector3 dirToArena = landingPos - startPos;
+      dirToArena.y = 0f;
+      if (dirToArena.sqrMagnitude < 0.01f) dirToArena = Vector3.back;
+      dirToArena.Normalize();
+
+      // Luôn dạt camera lệch về phía lòng giữa đấu trường (tránh kẹt sát tường bên của hầm ngục)
+      GameObject pedestalObj = BossVictoryDirector.Instance != null
+        ? BossVictoryDirector.Instance.FindBossPedestal()
+        : (GameObject.Find("BossArena_Pedestal") ?? GameObject.Find("BossPedestal"));
+      Vector3 sideToArenaCenter = Vector3.Cross(Vector3.up, dirToArena).normalized;
+      if (pedestalObj != null)
+      {
+        Vector3 toCenter = pedestalObj.transform.position - startPos;
+        toCenter.y = 0f;
+        if (toCenter.sqrMagnitude > 0.01f && Vector3.Dot(sideToArenaCenter, toCenter) < 0f)
+        {
+          sideToArenaCenter = -sideToArenaCenter;
+        }
+      }
+
+      // PHA 1: GIẬT CAMERA TỚI BOSS ĐANG ĐỨNG TRÊN CẦU THANG & HIỆN THANH MÁU (CHƯA TÊN)
+      Vector3 startCamPos = startPos + dirToArena * ignisStartCamDistance + sideToArenaCenter * ignisStartCamSideOffset + Vector3.up * ignisStartCamHeight;
+      Vector3 startLookTarget = startPos + Vector3.up * 1.6f;
+      camTrans.position = startCamPos;
+      camTrans.rotation = Quaternion.LookRotation((startLookTarget - startCamPos).normalized);
+
+      if (BossHUDController.Instance != null)
+      {
+        BossHUDController.Instance.ShowHealthBarOnly();
+      }
+
+      float revealTimer = 0f;
+      while (revealTimer < ignisRevealHoldDuration)
+      {
+        revealTimer += Time.deltaTime;
+        if (bossTr != null)
+        {
+          Vector3 curBossCenter = bossTr.position + Vector3.up * 1.6f;
+          camTrans.position += dirToArena * (-0.35f * Time.deltaTime);
+          camTrans.rotation = Quaternion.LookRotation((curBossCenter - camTrans.position).normalized);
+        }
+        yield return null;
+      }
+
+      // PHA 2: BOSS BƯỚC TỪ TỪ XUỐNG CẦU THANG - CAMERA LIA THEO & HIỆN BANNER + ĐẨY TÊN LÊN THANH MÁU
+      bool hasArrivedAtFloor = false;
+      boss?.PlayDungeonIntro(landingPos, () => { hasArrivedAtFloor = true; });
+
+      bool bannerTriggered = false;
+      float walkElapsed = 0f;
+      float safetyTimeout = 10.0f;
+
+      while (!hasArrivedAtFloor && walkElapsed < safetyTimeout)
+      {
+        walkElapsed += Time.deltaTime;
+
+        if (!bannerTriggered && walkElapsed >= ignisDelayBeforeBanner)
+        {
+          bannerTriggered = true;
+          if (BossHUDController.Instance != null)
+          {
+            BossHUDController.Instance.PlayNameSequence();
+          }
+        }
+
+        if (bossTr != null)
+        {
+          Vector3 curBossPos = bossTr.position;
+          Vector3 targetCamPos = curBossPos + dirToArena * ignisTrackCamDistance + sideToArenaCenter * ignisTrackCamSideOffset + Vector3.up * ignisTrackCamHeight;
+          camTrans.position = Vector3.Lerp(camTrans.position, targetCamPos, Mathf.Clamp01(Time.deltaTime * 4.5f));
+
+          float lookBlend = bannerTriggered ? Mathf.Clamp01((walkElapsed - ignisDelayBeforeBanner) / 0.6f) : 0f;
+          Vector3 bossChest = curBossPos + Vector3.up * 1.55f;
+          Vector3 camToBossHoriz = bossChest - camTrans.position;
+          camToBossHoriz.y = 0f;
+          Vector3 stableRight = camToBossHoriz.sqrMagnitude > 0.0001f
+            ? Vector3.Cross(Vector3.up, camToBossHoriz.normalized).normalized
+            : camTrans.right;
+          Vector3 desiredLook = bossChest + stableRight * (ignisLookOffsetRight * lookBlend);
+          Quaternion desiredRot = Quaternion.LookRotation((desiredLook - camTrans.position).normalized);
+          camTrans.rotation = Quaternion.Slerp(camTrans.rotation, desiredRot, Mathf.Clamp01(Time.deltaTime * 6.0f));
+        }
+
+        yield return null;
+      }
+
+      if (!bannerTriggered && BossHUDController.Instance != null)
+      {
+        BossHUDController.Instance.PlayNameSequence();
+      }
+
+      // Boss chạm mặt sàn: quay mặt chuẩn về phía Player & giữ nhẹ 1 nhịp trước khi trả cam
+      if (bossTr != null && player != null)
+      {
+        Vector3 toPlayer = player.transform.position - bossTr.position;
+        toPlayer.y = 0f;
+        if (toPlayer.sqrMagnitude > 0.01f)
+        {
+          bossTr.rotation = Quaternion.LookRotation(toPlayer.normalized);
+        }
+      }
+
+      float postTimer = 0f;
+      while (postTimer < ignisPostArrivalHold)
+      {
+        postTimer += Time.deltaTime;
+        if (bossTr != null)
+        {
+          Vector3 baseChest = bossTr.position + Vector3.up * 1.55f;
+          Vector3 camToBossHoriz = baseChest - camTrans.position;
+          camToBossHoriz.y = 0f;
+          Vector3 stableRight = camToBossHoriz.sqrMagnitude > 0.0001f
+            ? Vector3.Cross(Vector3.up, camToBossHoriz.normalized).normalized
+            : camTrans.right;
+          Vector3 bossChest = baseChest + stableRight * ignisLookOffsetRight;
+          Quaternion rot = Quaternion.LookRotation((bossChest - camTrans.position).normalized);
+          camTrans.rotation = Quaternion.Slerp(camTrans.rotation, rot, Mathf.Clamp01(Time.deltaTime * 5.0f));
+        }
+        yield return null;
+      }
+
+      // PHA 3: KÉO CAMERA TRƯỢT MƯỢT VỀ SAU LƯNG PLAYER & BẮT ĐẦU TRẬN ĐẤU
+      Vector3 endCamPos = camTrans.position;
+      Quaternion endCamRot = camTrans.rotation;
+      float returnTimer = 0f;
+      while (returnTimer < returnToPlayerCamDuration)
+      {
+        returnTimer += Time.deltaTime;
+        float t = Mathf.Clamp01(returnTimer / returnToPlayerCamDuration);
+        float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+        Vector3 targetPlayerCamPos = initialPlayerCamPos;
+        Quaternion targetPlayerCamRot = initialPlayerCamRot;
+
+        if (player != null)
+        {
+          Vector3 playerLookTarget = player.transform.position + Vector3.up * 1.5f;
+          targetPlayerCamPos = playerLookTarget - player.transform.forward * 4.5f + Vector3.up * 0.8f + player.transform.right * 0.85f;
+          targetPlayerCamRot = Quaternion.LookRotation((playerLookTarget - targetPlayerCamPos).normalized);
+        }
+
+        camTrans.position = Vector3.Lerp(endCamPos, targetPlayerCamPos, smoothT);
+        camTrans.rotation = Quaternion.Slerp(endCamRot, targetPlayerCamRot, smoothT);
+        yield return null;
+      }
+
+      if (tpCam != null) tpCam.enabled = true;
+      if (playerCtrl != null) playerCtrl.enabled = true;
+      if (playerCombat != null) playerCombat.enabled = true;
+      boss?.SetStandbyOnPedestal(false);
+
+      isPlayingCutscene = false;
+      Debug.Log($"<color=green>[BossIntroDirector]</color> ⚔️ Cutscene Intro {boss?.BossDisplayName ?? "Ignis"} hoàn tất! TRẬN ĐẤU BẮT ĐẦU!");
     }
 
     private IEnumerator CameraShakeRoutine(Transform camTrans, float duration, float intensity)

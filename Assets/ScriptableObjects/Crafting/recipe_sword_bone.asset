@@ -18,9 +18,9 @@ MonoBehaviour:
     edge.
   resultItem: {fileID: 11400000, guid: d3d64b16a9d03e749abe5fc57238dfc6, type: 2}
   resultQuantity: 1
-  goldCost: 150
+  goldCost: 200
   requiredMaterials:
   - materialItem: {fileID: 11400000, guid: b09c634f9d2eec04692a983380c66236, type: 2}
-    quantity: 5
+    quantity: 6
   - materialItem: {fileID: 11400000, guid: ca88d807d8a52ec40be7bcaefac4f132, type: 2}
-    quantity: 1
+    quantity: 2

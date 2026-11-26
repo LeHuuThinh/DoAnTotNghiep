@@ -14,11 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Blacksmith.CraftingRecipe
   recipeId: recipe_acc_warrior_crest
   recipeName: Warrior Crest Insignia
-  description: Honored badge of Haven frontline champions. Imbues the bearer with
-    stalwart physical vigor.
+  description: Honored badge of Haven frontline champions. Bolsters maximum Health.
   resultItem: {fileID: 11400000, guid: c2196b2fd7a948d4865f247cf19ef29e, type: 2}
   resultQuantity: 1
-  goldCost: 120
+  goldCost: 150
   requiredMaterials:
   - materialItem: {fileID: 11400000, guid: ca88d807d8a52ec40be7bcaefac4f132, type: 2}
     quantity: 4

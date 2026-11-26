@@ -32,7 +32,13 @@ namespace InfiniteLabyrinth.UI
     [SerializeField] private Image hpBorderImage;
 
     [Header("=== BANNER & TÊN TRÙM ===")]
-    [Tooltip("Nhóm chứa Banner và Tên ở giữa màn hình (IceGolemName)")]
+    [Tooltip("Nhóm chứa Banner và Tên của Ice Golem (IceGolemName)")]
+    [SerializeField] private RectTransform iceGolemNameGroup;
+    [Tooltip("Nhóm chứa Banner và Tên của Red Ignis (RedIgnisName)")]
+    [SerializeField] private RectTransform redIgnisNameGroup;
+    [Tooltip("Nhóm chứa Banner và Tên của Darkness Ignis (DarknessIgnisName)")]
+    [SerializeField] private RectTransform darknessIgnisNameGroup;
+    [Tooltip("Nhóm chứa Banner và Tên hiện tại đang sử dụng")]
     [SerializeField] private RectTransform nameGroupRoot;
     [Tooltip("Ảnh nền Banner trang trí phong cách Dark Souls")]
     [SerializeField] private Image bannerImage;
@@ -42,12 +48,19 @@ namespace InfiniteLabyrinth.UI
     [Header("=== CÀI ĐẶT MÀU SẮC ===")]
     [Tooltip("Màu xanh băng giá cho thanh máu Boss Ice Golem")]
     [SerializeField] private Color frostHpColor = new Color(0.25f, 0.82f, 1.0f, 1.0f);
+    [Tooltip("Màu đỏ rực cho thanh máu Boss Red Ignis")]
+    [SerializeField] private Color redIgnisHpColor = new Color(0.95f, 0.22f, 0.18f, 1.0f);
+    [Tooltip("Màu tím hắc ám cho thanh máu Boss Darkness Ignis")]
+    [SerializeField] private Color darknessIgnisHpColor = new Color(0.66f, 0.24f, 0.96f, 1.0f);
 
     [Header("=== HIỆU ỨNG TRẠNG THÁI XUẤT HUYẾT (BLEED) ===")]
     [Tooltip("Icon Giọt Máu báo hiệu trạng thái Xuất Huyết của Boss (BleedIcon)")]
     [SerializeField] private GameObject bleedIcon;
     private Coroutine bleedPulseRoutine = null;
     private Vector3 bleedIconInitialScale = Vector3.one;
+    private Coroutine fadeInBarCoroutine = null;
+    private Coroutine nameSequenceCoroutine = null;
+    private Coroutine fadeOutDeathCoroutine = null;
 
     [Header("=== CÀI ĐẶT BANNER TÊN XUẤT HIỆN BÊN PHẢI (RULE OF THIRDS) ===")]
     [Tooltip("Tọa độ xuất hiện ban đầu của Banner Tên ở nửa PHẢI màn hình (X dương = lệch phải; mặc định 420px lệch sang phải đối trọng với Boss bên trái)")]
@@ -93,8 +106,7 @@ namespace InfiniteLabyrinth.UI
     private Vector3 originalTextLocalScale;
 
     private Health targetBossHealth;
-    private IceGolemController targetIceGolem;
-    private RedIgnisController targetRedIgnis;
+    private IBossEncounter targetBossEncounter;
     private float targetHpPct = 1f;
     private float targetPoisePct = 1f;
     private float ghostDelayTimer = 0f;
@@ -108,11 +120,11 @@ namespace InfiniteLabyrinth.UI
     {
       if (FindFirstObjectByType<BossHUDController>() == null)
       {
-        GameObject canvasObj = GameObject.Find("EnemyCanvas");
+        GameObject canvasObj = GameObject.Find("BossCanvas") ?? GameObject.Find("EnemyCanvas");
         if (canvasObj != null)
         {
           canvasObj.AddComponent<BossHUDController>();
-          Debug.Log("<color=cyan>[BossHUDController]</color> 👑 Tự động gắn BossHUDController lên EnemyCanvas tại runtime.");
+          Debug.Log("<color=cyan>[BossHUDController]</color> 👑 Tự động gắn BossHUDController lên BossCanvas tại runtime.");
         }
       }
     }
@@ -132,7 +144,7 @@ namespace InfiniteLabyrinth.UI
     }
 
     /// <summary>
-    /// Tự động tìm kiếm các phần tử con theo đúng cấu trúc EnemyCanvas đã dựng sẵn
+    /// Tự động tìm kiếm các phần tử con theo đúng cấu trúc BossCanvas / EnemyCanvas đã dựng sẵn
     /// </summary>
     private void AutoFindReferencesIfMissing()
     {
@@ -174,33 +186,100 @@ namespace InfiniteLabyrinth.UI
           Transform bIcon = bossHPRoot.Find("BleedIcon");
           if (bIcon != null) bleedIcon = bIcon.gameObject;
         }
+        if (nameTargetSlot == null)
+        {
+          Transform slot = bossHPRoot.Find("NameSlot");
+          if (slot != null) nameTargetSlot = slot as RectTransform;
+        }
+      }
+
+      if (iceGolemNameGroup == null)
+      {
+        Transform g = transform.Find("IceGolemName") ?? FindInParentsOrChildren(transform, "IceGolemName");
+        if (g != null) iceGolemNameGroup = g as RectTransform;
+      }
+      if (redIgnisNameGroup == null)
+      {
+        Transform g = transform.Find("RedIgnisName") ?? FindInParentsOrChildren(transform, "RedIgnisName");
+        if (g != null) redIgnisNameGroup = g as RectTransform;
+      }
+      if (darknessIgnisNameGroup == null)
+      {
+        Transform g = transform.Find("DarknessIgnisName") ?? FindInParentsOrChildren(transform, "DarknessIgnisName");
+        if (g != null) darknessIgnisNameGroup = g as RectTransform;
       }
 
       if (nameGroupRoot == null)
       {
-        Transform nGroup = transform.Find("IceGolemName") ?? FindInParentsOrChildren(transform, "IceGolemName");
-        if (nGroup != null) nameGroupRoot = nGroup as RectTransform;
+        nameGroupRoot = iceGolemNameGroup;
       }
 
-      if (nameGroupRoot != null)
+      CacheNameGroupComponents(nameGroupRoot);
+    }
+
+    private void CacheNameGroupComponents(RectTransform group)
+    {
+      if (group == null) return;
+
+      Transform b = group.Find("Banner");
+      bannerImage = b != null ? b.GetComponent<Image>() : null;
+
+      Transform t = group.Find("Text");
+      if (t != null)
       {
-        if (bannerImage == null)
-        {
-          Transform b = nameGroupRoot.Find("Banner");
-          if (b != null) bannerImage = b.GetComponent<Image>();
-        }
-        if (bossNameText == null)
-        {
-          Transform t = nameGroupRoot.Find("Text");
-          if (t != null) bossNameText = t.GetComponent<TextMeshProUGUI>();
-        }
-        if (bossNameText != null && originalTextParent == null)
-        {
-          originalTextParent = bossNameText.transform.parent;
-          originalTextLocalPos = bossNameText.transform.localPosition;
-          originalTextLocalScale = bossNameText.transform.localScale;
-        }
+        bossNameText = t.GetComponent<TextMeshProUGUI>();
       }
+      else
+      {
+        bossNameText = null;
+      }
+
+      if (bossNameText != null)
+      {
+        originalTextParent = bossNameText.transform.parent;
+        originalTextLocalPos = bossNameText.transform.localPosition;
+        originalTextLocalScale = bossNameText.transform.localScale;
+      }
+
+      nameGroupCanvasGroup = group.GetComponent<CanvasGroup>();
+      if (nameGroupCanvasGroup == null) nameGroupCanvasGroup = group.gameObject.AddComponent<CanvasGroup>();
+
+      if (bannerImage != null)
+      {
+        bannerCanvasGroup = bannerImage.GetComponent<CanvasGroup>();
+        if (bannerCanvasGroup == null) bannerCanvasGroup = bannerImage.gameObject.AddComponent<CanvasGroup>();
+      }
+      else
+      {
+        bannerCanvasGroup = null;
+      }
+    }
+
+    private void RestoreNameTextToOriginalParent()
+    {
+      if (bossNameText != null && originalTextParent != null && bossNameText.transform.parent != originalTextParent)
+      {
+        bossNameText.transform.SetParent(originalTextParent, false);
+        bossNameText.transform.localPosition = originalTextLocalPos;
+        bossNameText.transform.localScale = originalTextLocalScale;
+      }
+    }
+
+    private void HideAllNameGroups()
+    {
+      RestoreNameTextToOriginalParent();
+
+      RectTransform[] groups = { iceGolemNameGroup, redIgnisNameGroup, darknessIgnisNameGroup, nameGroupRoot };
+      foreach (var g in groups)
+      {
+        if (g == null) continue;
+        var cg = g.GetComponent<CanvasGroup>();
+        if (cg != null) cg.alpha = 0f;
+        g.gameObject.SetActive(false);
+      }
+
+      isNameAnchoredOnBar = false;
+      isNameSequencePlaying = false;
     }
 
     private Transform FindInParentsOrChildren(Transform root, string targetName)
@@ -229,17 +308,14 @@ namespace InfiniteLabyrinth.UI
         if (bossHPCanvasGroup == null) bossHPCanvasGroup = bossHPRoot.gameObject.AddComponent<CanvasGroup>();
       }
 
-      if (nameGroupRoot != null)
+      RectTransform[] groups = { iceGolemNameGroup, redIgnisNameGroup, darknessIgnisNameGroup, nameGroupRoot };
+      foreach (var g in groups)
       {
-        nameGroupCanvasGroup = nameGroupRoot.GetComponent<CanvasGroup>();
-        if (nameGroupCanvasGroup == null) nameGroupCanvasGroup = nameGroupRoot.gameObject.AddComponent<CanvasGroup>();
+        if (g == null) continue;
+        if (g.GetComponent<CanvasGroup>() == null) g.gameObject.AddComponent<CanvasGroup>();
       }
 
-      if (bannerImage != null)
-      {
-        bannerCanvasGroup = bannerImage.GetComponent<CanvasGroup>();
-        if (bannerCanvasGroup == null) bannerCanvasGroup = bannerImage.gameObject.AddComponent<CanvasGroup>();
-      }
+      CacheNameGroupComponents(nameGroupRoot);
     }
 
     private void InitializeState()
@@ -251,14 +327,10 @@ namespace InfiniteLabyrinth.UI
         bossHPRoot.gameObject.SetActive(false);
       }
 
-      // Ẩn nhóm tên ban đầu
-      if (nameGroupCanvasGroup != null)
-      {
-        nameGroupCanvasGroup.alpha = 0f;
-        nameGroupRoot.gameObject.SetActive(false);
-      }
+      // Ẩn toàn bộ nhóm tên ban đầu
+      HideAllNameGroups();
 
-      // Đổi thanh fill sang màu xanh băng rực sáng
+      // Màu mặc định
       if (hpFillImage != null)
       {
         hpFillImage.color = frostHpColor;
@@ -295,12 +367,17 @@ namespace InfiniteLabyrinth.UI
     {
       if (bossHPRoot == null) return;
       bossHPRoot.gameObject.SetActive(true);
-      StartCoroutine(FadeInHealthBarRoutine());
+      if (fadeInBarCoroutine != null) StopCoroutine(fadeInBarCoroutine);
+      fadeInBarCoroutine = StartCoroutine(FadeInHealthBarRoutine());
     }
 
     private IEnumerator FadeInHealthBarRoutine()
     {
-      if (bossHPCanvasGroup == null) yield break;
+      if (bossHPCanvasGroup == null)
+      {
+        fadeInBarCoroutine = null;
+        yield break;
+      }
 
       float timer = 0f;
       while (timer < barFadeInDuration)
@@ -310,6 +387,7 @@ namespace InfiniteLabyrinth.UI
         yield return null;
       }
       bossHPCanvasGroup.alpha = 1f;
+      fadeInBarCoroutine = null;
     }
 
     /// <summary>
@@ -320,12 +398,18 @@ namespace InfiniteLabyrinth.UI
       // Bảo vệ chống kích hoạt trùng lặp hoặc khi Tên đã neo trên thanh máu
       if (isNameSequencePlaying || isNameAnchoredOnBar) return;
       isNameSequencePlaying = true;
-      StartCoroutine(NameIntroSequenceRoutine());
+      if (nameSequenceCoroutine != null) StopCoroutine(nameSequenceCoroutine);
+      nameSequenceCoroutine = StartCoroutine(NameIntroSequenceRoutine());
     }
 
     private IEnumerator NameIntroSequenceRoutine()
     {
-      if (nameGroupRoot == null || bossNameText == null) yield break;
+      if (nameGroupRoot == null || bossNameText == null)
+      {
+        isNameSequencePlaying = false;
+        nameSequenceCoroutine = null;
+        yield break;
+      }
 
       // Đặt Banner xuất hiện ở nửa bên PHẢI màn hình theo cài đặt Inspector
       nameGroupRoot.anchoredPosition = bannerIntroAnchoredPos;
@@ -402,18 +486,57 @@ namespace InfiniteLabyrinth.UI
       textTransform.localScale = endScale;
       isNameAnchoredOnBar = true;
       isNameSequencePlaying = false;
+      nameSequenceCoroutine = null;
 
       Debug.Log($"<color=cyan>[BossHUDController]</color> 👑 Boss Title sequence complete! Tên trùm đã neo chuẩn xác trên thanh máu tại {textTransform.position}");
     }
 
     /// <summary>
-    /// Liên kết thanh máu và thanh Poise với Boss
+    /// Liên kết trực tiếp theo giao diện IBossEncounter (hỗ trợ cả 3 Boss: Ice Golem, Red Ignis, Darkness Ignis)
+    /// </summary>
+    public void BindBoss(IBossEncounter boss)
+    {
+      if (boss == null)
+      {
+        BindBossHealth(null);
+        return;
+      }
+
+      BindBossHealthInternal(boss.BossHealthComponent, boss);
+    }
+
+    /// <summary>
+    /// Liên kết thanh máu và thanh Poise với Boss (tự động nhận diện Ice Golem / Red Ignis / Darkness Ignis)
     /// </summary>
     public void BindBossHealth(Health bossHealth)
     {
+      IBossEncounter boss = bossHealth != null
+        ? (bossHealth.GetComponent<IBossEncounter>() ?? bossHealth.GetComponentInParent<IBossEncounter>())
+        : null;
+      BindBossHealthInternal(bossHealth, boss);
+    }
+
+    private void BindBossHealthInternal(Health bossHealth, IBossEncounter boss)
+    {
+      StopHUDAnimations();
       UnbindCurrentBoss();
 
+      if (bleedIcon != null)
+      {
+        bleedIcon.transform.localScale = bleedIconInitialScale;
+        bleedIcon.SetActive(false);
+      }
+
+      if (bossHPCanvasGroup != null && (bossHPRoot == null || !bossHPRoot.gameObject.activeSelf))
+      {
+        bossHPCanvasGroup.alpha = 0f;
+      }
+
       targetBossHealth = bossHealth;
+      targetBossEncounter = boss;
+
+      BossKind kind = boss != null ? boss.Kind : BossKind.IceGolem;
+      ApplyBossVisualProfile(kind, boss);
 
       if (targetBossHealth != null)
       {
@@ -434,27 +557,86 @@ namespace InfiniteLabyrinth.UI
         if (hpFillImage != null) hpFillImage.fillAmount = initHpRatio;
         if (hpGhostFillImage != null) hpGhostFillImage.fillAmount = initHpRatio;
 
-        // Tự động dò và nối sự kiện Poise từ IceGolemController hoặc RedIgnisController
-        targetIceGolem = targetBossHealth.GetComponent<IceGolemController>() ?? targetBossHealth.GetComponentInParent<IceGolemController>();
-        targetRedIgnis = targetBossHealth.GetComponent<RedIgnisController>() ?? targetBossHealth.GetComponentInParent<RedIgnisController>();
-
         float initPoiseRatio = 1f;
-        if (targetIceGolem != null)
+        if (boss != null && boss.HasPoiseSystem && boss.OnPoiseChangedEvent != null)
         {
-          targetIceGolem.onPoiseChanged.AddListener(OnBossPoiseChanged);
-          initPoiseRatio = targetIceGolem.MaxPoise > 0f ? Mathf.Clamp01(targetIceGolem.CurrentPoise / targetIceGolem.MaxPoise) : 1f;
-        }
-        else if (targetRedIgnis != null)
-        {
-          targetRedIgnis.onPoiseChanged.AddListener(OnBossPoiseChanged);
-          initPoiseRatio = targetRedIgnis.MaxPoise > 0f ? Mathf.Clamp01(targetRedIgnis.CurrentPoise / targetRedIgnis.MaxPoise) : 1f;
+          boss.OnPoiseChangedEvent.AddListener(OnBossPoiseChanged);
+          initPoiseRatio = boss.MaxPoise > 0f ? Mathf.Clamp01(boss.CurrentPoise / boss.MaxPoise) : 1f;
         }
 
         targetPoisePct = initPoiseRatio;
         if (poiseFillImage != null) poiseFillImage.fillAmount = initPoiseRatio;
 
-        Debug.Log($"<color=cyan>[BossHUDController]</color> 🩸 Đã liên kết Boss Health ({targetBossHealth.CurrentHealth}/{targetBossHealth.MaxHealth} HP) & Poise ({initPoiseRatio * 100f:0}%)");
+        Debug.Log($"<color=cyan>[BossHUDController]</color> 🩸 Đã liên kết Boss {kind} Health ({targetBossHealth.CurrentHealth}/{targetBossHealth.MaxHealth} HP) & Poise ({(boss != null && boss.HasPoiseSystem ? $"{initPoiseRatio * 100f:0}%" : "N/A")})");
       }
+    }
+
+    private void ApplyBossVisualProfile(BossKind kind, IBossEncounter boss)
+    {
+      if (hpFillImage != null)
+      {
+        hpFillImage.color = kind switch
+        {
+          BossKind.RedIgnis => redIgnisHpColor,
+          BossKind.DarknessIgnis => darknessIgnisHpColor,
+          _ => frostHpColor
+        };
+      }
+
+      if (divide50Marker != null)
+      {
+        divide50Marker.SetActive(boss == null || boss.HasPhase2Marker);
+      }
+
+      if (poiseFillImage != null)
+      {
+        poiseFillImage.gameObject.SetActive(boss == null || boss.HasPoiseSystem);
+      }
+
+      RectTransform selectedGroup = kind switch
+      {
+        BossKind.RedIgnis => redIgnisNameGroup != null ? redIgnisNameGroup : iceGolemNameGroup,
+        BossKind.DarknessIgnis => darknessIgnisNameGroup != null ? darknessIgnisNameGroup : iceGolemNameGroup,
+        _ => iceGolemNameGroup
+      };
+
+      HideAllNameGroups();
+      if (selectedGroup != null)
+      {
+        nameGroupRoot = selectedGroup;
+      }
+
+      if (nameGroupRoot != null)
+      {
+        CacheNameGroupComponents(nameGroupRoot);
+        if (nameGroupCanvasGroup != null) nameGroupCanvasGroup.alpha = 0f;
+        nameGroupRoot.gameObject.SetActive(false);
+      }
+    }
+
+    private void StopHUDAnimations()
+    {
+      if (fadeInBarCoroutine != null)
+      {
+        StopCoroutine(fadeInBarCoroutine);
+        fadeInBarCoroutine = null;
+      }
+      if (nameSequenceCoroutine != null)
+      {
+        StopCoroutine(nameSequenceCoroutine);
+        nameSequenceCoroutine = null;
+      }
+      if (fadeOutDeathCoroutine != null)
+      {
+        StopCoroutine(fadeOutDeathCoroutine);
+        fadeOutDeathCoroutine = null;
+      }
+      if (bleedPulseRoutine != null)
+      {
+        StopCoroutine(bleedPulseRoutine);
+        bleedPulseRoutine = null;
+      }
+      isNameSequencePlaying = false;
     }
 
     private void UnbindCurrentBoss()
@@ -465,16 +647,11 @@ namespace InfiniteLabyrinth.UI
         targetBossHealth.onDeath.RemoveListener(OnBossDefeated);
         targetBossHealth.onBleedStateChanged.RemoveListener(OnBossBleedStateChanged);
       }
-      if (targetIceGolem != null)
+      if (targetBossEncounter != null && targetBossEncounter.OnPoiseChangedEvent != null)
       {
-        targetIceGolem.onPoiseChanged.RemoveListener(OnBossPoiseChanged);
-        targetIceGolem = null;
+        targetBossEncounter.OnPoiseChangedEvent.RemoveListener(OnBossPoiseChanged);
       }
-      if (targetRedIgnis != null)
-      {
-        targetRedIgnis.onPoiseChanged.RemoveListener(OnBossPoiseChanged);
-        targetRedIgnis = null;
-      }
+      targetBossEncounter = null;
     }
 
     private void Update()
@@ -585,7 +762,8 @@ namespace InfiniteLabyrinth.UI
       {
         bleedIcon.SetActive(false);
       }
-      StartCoroutine(FadeOutOnDeathRoutine());
+      if (fadeOutDeathCoroutine != null) StopCoroutine(fadeOutDeathCoroutine);
+      fadeOutDeathCoroutine = StartCoroutine(FadeOutOnDeathRoutine());
     }
 
     private IEnumerator FadeOutOnDeathRoutine()
@@ -606,15 +784,12 @@ namespace InfiniteLabyrinth.UI
 
       if (bossHPRoot != null) bossHPRoot.gameObject.SetActive(false);
       if (nameGroupRoot != null) nameGroupRoot.gameObject.SetActive(false);
+      fadeOutDeathCoroutine = null;
     }
 
     private void OnDestroy()
     {
-      if (bleedPulseRoutine != null)
-      {
-        StopCoroutine(bleedPulseRoutine);
-        bleedPulseRoutine = null;
-      }
+      StopHUDAnimations();
       UnbindCurrentBoss();
     }
   }

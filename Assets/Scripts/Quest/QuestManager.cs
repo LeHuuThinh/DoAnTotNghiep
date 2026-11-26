@@ -168,6 +168,9 @@ namespace InfiniteLabyrinth.Quest
       RedIgnisController.OnBossDefeated -= HandleRedIgnisDefeated;
       RedIgnisController.OnBossDefeated += HandleRedIgnisDefeated;
 
+      DarknessIgnisController.OnBossDefeated -= HandleDarknessIgnisDefeated;
+      DarknessIgnisController.OnBossDefeated += HandleDarknessIgnisDefeated;
+
       BossArenaTrigger.OnPlayerEnteredArena -= HandleEnteredBossArena;
       BossArenaTrigger.OnPlayerEnteredArena += HandleEnteredBossArena;
 
@@ -190,6 +193,7 @@ namespace InfiniteLabyrinth.Quest
     {
       IceGolemController.OnBossDefeated -= HandleIceGolemDefeated;
       RedIgnisController.OnBossDefeated -= HandleRedIgnisDefeated;
+      DarknessIgnisController.OnBossDefeated -= HandleDarknessIgnisDefeated;
       BossArenaTrigger.OnPlayerEnteredArena -= HandleEnteredBossArena;
       Health.OnPlayerDamaged -= HandlePlayerDamaged;
       SceneManager.sceneLoaded -= HandleSceneLoaded;
@@ -954,6 +958,15 @@ namespace InfiniteLabyrinth.Quest
     {
       bool noHit = !tookDamageInCurrentBossFight;
       ReportEnemyKilled(QuestEnemyType.RedIgnis, false, noHit);
+      int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
+      CheckClearFloorQuests(currentFloor);
+      tookDamageInCurrentBossFight = false;
+    }
+
+    private void HandleDarknessIgnisDefeated()
+    {
+      bool noHit = !tookDamageInCurrentBossFight;
+      ReportEnemyKilled(QuestEnemyType.DarknessIgnis, false, noHit);
       int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
       CheckClearFloorQuests(currentFloor);
       tookDamageInCurrentBossFight = false;

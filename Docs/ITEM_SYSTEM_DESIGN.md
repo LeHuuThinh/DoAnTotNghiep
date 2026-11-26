@@ -130,107 +130,76 @@ Giáp là thẻ thuộc tính mang Icon và chỉ số phòng hộ toàn diện 
 ---
 
 ## 6. Ma Trận Phân Bổ Rơi Đồ Phân Tầng (Floor-Based Tiered Loot Tables)
-*(Được tính toán tối ưu cho quy mô trung bình ~100 quái/tầng hầm ngục + 1 boss, tổng thu 1 tầng đạt ~750 - 850 Gold chuẩn Roguelite)*
+*(Cân bằng cho quy mô thực tế ~100 quái/tầng + ~75 thùng gỗ + rương + 1 Boss, tiến độ Rarity tăng chậm theo tầng F1 $\to$ F2 $\to$ F3 $\to$ F4+ để giữ độ thử thách)*
 
 ### A. 3 Loại Thùng Gỗ Đập Được (`BreakableProp.cs` & `DungeonPropDecorator.cs`):
-*(Áp dụng tỷ lệ sinh có trọng số Weighted Spawning: Thùng Nhỏ 58%, Thùng Vừa 30%, Thùng Lớn 12% để bảo đảm độ hiếm và mỹ thuật không gian)*
+*(Tỷ lệ sinh có trọng số: Thùng Nhỏ 58%, Thùng Vừa 30%, Thùng Lớn 12%)*
 
-* **Thùng Nhỏ (`Breakable_Barrel_Small` - Tỷ lệ sinh 58%):**
-  * 50%: Rơi 1 – 3 Tiền Vàng.
-  * 25%: Rơi 1 Bình Máu Nhỏ.
-  * 25%: Rỗng.
-* **Thùng Vừa (`Breakable_Barrel_Medium` - Tỷ lệ sinh 30%):**
-  * 70%: Rơi 3 – 7 Tiền Vàng.
-  * 35%: Rơi 1 Bình Máu Nhỏ hoặc 1 Tiên Dược Thể Lực.
-  * 15%: Rơi 1 Đá Cường Hóa.
-* **Thùng Lớn (`Breakable_Barrel_Large` - Tỷ lệ sinh 12% [Jackpot]):**
-  * 100%: Rơi 8 – 15 Tiền Vàng.
-  * 40%: Rơi 1 Bình Máu Lớn.
-  * 25%: Rơi 1 – 2 Đá Cường Hóa.
-  * 5%: Rơi Thiết Kiếm Rỉ Sét (`weapon_sword_rusty_iron`).
-
----
-
-### B. 4 Quái Vật Skeleton (EnemyAIBase.cs):
-*(Quái thường KHÔNG rơi Gear trực tiếp. Khi quái trở thành Quái Tinh Nhuệ Elite từ Tầng 2+, kích hoạt tỷ lệ rơi 25% Gear ngẫu nhiên từ eliteGearPool)*
-
-* **Skeleton Minion (Lính Xương Đánh Lén):**
-  * 65%: 1 – 3 Tiền Vàng.
-  * 30%: 1 Mảnh Xương Quái (mat_bone_fragment).
-  * **6%: 1 Ngọc Quái Vật (mat_monster_gem - Bán 14 Vàng).**
-* **Skeleton Warrior (Chiến Binh Xương Cận Chiến):**
-  * 80%: 3 – 6 Tiền Vàng.
-  * 45%: 1 – 2 Mảnh Xương Quái (mat_bone_fragment).
-  * 20%: 1 Huy Hiệu Chiến Binh (mat_warrior_insignia).
-  * 10%: 1 Đá Cường Hóa (mat_upgrade_stone).
-  * **8%: 1 Ngọc Quái Vật (mat_monster_gem - Bán 14 Vàng).**
-* **Skeleton Rogue (Thích Khách Cung Thủ Tầm Xa):**
-  * 80%: 4 – 7 Tiền Vàng.
-  * 40%: 1 – 2 Mũi Tên Đen (mat_dark_arrowhead).
-  * 20%: 1 Bình Máu Nhỏ (potion_health_small).
-  * 12%: 1 Tiên Dược Thể Lực (potion_stamina_elixir).
-  * **8%: 1 Ngọc Quái Vật (mat_monster_gem - Bán 14 Vàng).**
-* **Skeleton Mage (Pháp Sư Triệu Hồi & Cầu Lửa):**
-  * 90%: 7 – 12 Tiền Vàng.
-  * 50%: 1 – 2 Bụi Tinh Hoa Ma Pháp (mat_arcane_dust).
-  * 25%: 1 Đá Cường Hóa (mat_upgrade_stone).
-  * 8%: 1 Giấy Da Cổ Ma Thuật (mat_spell_parchment).
-  * **12%: 1 Ngọc Quái Vật (mat_monster_gem - Bán 14 Vàng).**
-* **Cơ Chế Rơi Gear Quái Tinh Nhuệ (Elite Monsters - Tầng 2+):**
-  * Tỷ lệ rơi **25%** một trang bị từ danh mục: *Novice Sword, Broad Iron Blade, Dark Iron, Vanguard Broadsword, Punk Blade, Leather Explorer, Iron Cuirass, Windrunner, Quartz Pendant, Warrior Crest*.
+* **Thùng Nhỏ (`Breakable_Barrel_Small` - 58%):**
+  * 40%: Rơi 1 – 2 Tiền Vàng.
+  * 18%: Rơi 1 Bình Máu Nhỏ.
+* **Thùng Vừa (`Breakable_Barrel_Medium` - 30%):**
+  * 65%: Rơi 2 – 4 Tiền Vàng.
+  * 25%: Rơi 1 Bình Máu Nhỏ / Tiên Dược Thể Lực / Thuốc Da Sắt (`Ironbark Brew`).
+  * 6%: Rơi 1 Mũi Tên Đen (`mat_dark_arrowhead`).
+* **Thùng Lớn (`Breakable_Barrel_Large` - 12%):**
+  * 100%: Rơi 5 – 9 Tiền Vàng.
+  * 30%: Rơi 1 Bình Máu Lớn.
+  * 10%: Rơi 1 Thuốc Da Sắt (`Ironbark Brew`) hoặc Rượu Cuồng Nộ (`Berserker Draught`).
+  * 12%: Rơi 1 Đá Cường Hóa (`mat_upgrade_stone`).
+  * **Tầng 1:** 6% Rơi Thiết Kiếm Rỉ Sét (`weapon_sword_rusty_iron`).
+  * **Tầng 2+:** 10% Rơi 1 Ngọc Quái Vật (`mat_monster_gem`).
 
 ---
 
-### C. 3 Cấp Độ Rương Kho Báu Theo Tầng (ChestInteractable.cs):
-* **Rương Thường (Interactive_Chest - Viền Xanh Lá):**
-  * 100%: 20 – 40 Tiền Vàng (+20% mỗi tầng từ Tầng 2).
-  * 100%: 1 – 2 Bình Máu Nhỏ.
-  * 40%: 1 Đá Cường Hóa.
-  * **Tầng 1:** 25% Trang bị Uncommon (*Novice Sword*, *Broad Iron*, *Cloth Novice*, *Leather*); 15% Trang sức Common/Uncommon (*Copper Band*, *Iron Will*, *Quartz Pendant*).
-  * **Tầng 2+:** 35% Trang bị Uncommon/Rare (*Dark Iron*, *Vanguard*, *Iron Cuirass*); 20% Trang sức Rare (*Windrunner*, *Warrior Crest*, *Arcane Ring*).
-* **Rương Hiếm (Interactive_Chest_Rare - Viền Tím Thần Bí / Phòng Ngách & Gác Lửng):**
-  * 100%: 50 – 90 Tiền Vàng (+20% mỗi tầng).
-  * 100%: 2 – 3 Bình Máu Lớn.
-  * 100%: 2 – 3 Đá Cường Hóa (mat_upgrade_stone).
-  * **Tầng 1:** 40% Vũ khí Rare (*Punk*, *Bone*, *Dead*, *Equilibrium*); 25% Giáp Rare (*Iron Cuirass*); 20% Trang sức Rare (*Warrior Crest*, *Arcane Ring*, *Berserker Ring*).
-  * **Tầng 2+:** 50% Vũ khí Rare; **15% Vũ khí Epic** (*Emerald Jade*, *Rose Rapier*, *Kitsune Katana*); 30% Giáp; 30% Trang sức Rare/Epic (*Berserker Ring*, *Bloodstone Choker*, *Frost Monarch*).
-* **Rương Boss Bục Đá 12m (Interactive_Chest_Boss - Viền Hoàng Kim Thánh Đường):**
-  * 100%: **150 – 250 Tiền Vàng** (Bung tỏa hình nón cực đẹp).
-  * **100%: 1 Đại Ma Viên Ngọc (mat_boss_gem - Epic, bán 160 Vàng).**
-  * **100%: 1 Lõi Boss Huyền Thoại Tương Ứng** (Ice Core / Flame Core / Void Eye).
-  * 100%: 2 – 3 Mảnh Cổ Tự / Tinh chất Epic của Boss tương ứng.
-  * 100%: 3 – 5 Đá Cường Hóa & 1 Tinh Thể Hoàn Mỹ (mat_upgrade_crystal).
-  * 100%: 3 Bình Máu Lớn & 2 Tiên Dược Năng Lượng.
-  * **TẦNG 1 (Cân bằng chống nhảy vọt endgame):**
-    * **50% Rơi 1 Gear RARE** (*Bonecleaver*, *Deathbringer*, *Equilibrium*, *Vanguard*, *Bone Carapace*).
-    * **15% Rơi 1 Gear EPIC (Jackpot Tầng 1)** (*Demonic Blade*, *Titan Heavy Cleaver*, *Emerald Jade*, *Frost Guardian Armor*).
-    * **0% Rơi Legendary (Khóa đồ tối thượng ở Tầng 1)**.
-    * **50% Rơi 1 Trang sức RARE** (*Arcane Ring*, *Berserker Ring*, *Bloodstone Choker*).
-    * **15% Rơi 1 Trang sức EPIC** (*Frost Monarch*).
-  * **TẦNG 2+:**
-    * **60% Gear Rare/Epic**, **30% Gear Epic Cực Phẩm**, **10% Gear Legendary** (*Radiant Sunblade*, *Ancient Artifact Blade*).
-    * **40% Trang sức Epic / Legendary** (*Frost Monarch*, *Crimson Dragon Heart*, *Void Eye Pendant*).
+### B. 4 Quái Vật Skeleton & Quái Tinh Nhuệ (`EnemyAIBase.cs` & `LootDropper.cs`):
+*(Quái thường KHÔNG rơi Gear trực tiếp. Chỉ Pháp sư có tỷ lệ thấp rơi Đá Cường Hóa để tránh lạm phát đá trên 100 quái/tầng)*
+
+* **Skeleton Minion:** 50% 1–2 Vàng | 25% 1 Mảnh Xương Quái | 4% Ngọc Quái Vật (`mat_monster_gem`).
+* **Skeleton Warrior:** 65% 2–4 Vàng | 35% 1 Mảnh Xương Quái | 22% 1 Huy Hiệu Chiến Binh (`mat_warrior_insignia`) | 6% Ngọc Quái Vật.
+* **Skeleton Rogue:** 65% 2–4 Vàng | 35% 1 Mũi Tên Đen (`mat_dark_arrowhead`) | 12% Bình Máu Nhỏ | 8% Tiên Dược Thể Lực | 6% Ngọc Quái Vật.
+* **Skeleton Mage:** 80% 4–7 Vàng | 40% 1–2 Bụi Ma Pháp (`mat_arcane_dust`) | 8% Giấy Da Cổ (`mat_spell_parchment`) | 8% Đá Cường Hóa | 10% Ngọc Quái Vật.
+* **Quái Tinh Nhuệ (Elite - từ Tầng 2+, vàng x2, nguyên liệu x1.5):**
+  * **Tầng 2–3:** 20–25% (Exclusive) Trang bị Uncommon/Rare đầu (*Dark Iron*, *Vanguard*, *Punk*, *Explorer Leather*, *Iron Cuirass*, *Windrunner*, *Quartz*, *Warrior Crest*) + 25% 1 Đá Cường Hóa.
+  * **Tầng 4+:** 25–30% (Exclusive) Trang bị Rare/Epic (*Bonecleaver*, *Deathbringer*, *Equilibrium*, *Bone Carapace*, *Berserker*, *Bloodstone*, *Emerald Jade*) + 35% 1 Đá Cường Hóa + 10% 1 Tinh Thể Hoàn Mỹ.
+
+---
+
+### C. 3 Cấp Độ Rương Kho Báu Theo Tầng (`ChestInteractable.cs` & `LootDropper.cs`):
+* **Rương Thường (`Interactive_Chest`):**
+  * 100%: 15 – 25 Vàng (+20%/tầng từ Tầng 2), 100%: 1 Bình Máu Nhỏ, 12%: Ngọc Quái Vật.
+  * Đá Cường Hóa: Tầng 1–2 `25%` 1 viên; Tầng 3+ `40%` 1–2 viên.
+  * **Tầng 1 (Common/Uncommon):** 35% Gear (*Novice*, *Broad Iron*, *Cloth Novice*, *Leather Scout*); 15% Acc (*Copper Band*, *Iron Will*).
+  * **Tầng 2 (Uncommon):** 40% Gear (*Broad Iron*, *Dark Iron*, *Explorer Leather*, *Iron Cuirass*); 20% Acc (*Quartz*, *Windrunner*, *Warrior Crest*).
+  * **Tầng 3+ (Uncommon/Rare):** 45% Gear (*Dark Iron*, *Vanguard*, *Punk*, *Iron Cuirass*); 25% Acc (*Warrior Crest*, *Arcane Ring*, *Berserker Ring*).
+* **Rương Hiếm (`Interactive_Chest_Rare` — Bảo đảm 100% đúng 1 Gear/Acc từ `RareMainSlot`):**
+  * 100%: 35 – 55 Vàng (+20%/tầng), 100%: 1–2 Bình Máu Lớn, 25%: Thuốc Buff (*Ironbark* / *Berserker*), 25%: Ngọc Quái Vật.
+  * Đá & Tinh Thể: Tầng 1–2 `100%` 1–2 Đá (`Tầng 2`: 25% 1 Tinh Thể); Tầng 3+ `100%` 2–3 Đá (`Tầng 3+`: 55% 1 Tinh Thể).
+  * **Tầng 1:** 70% Uncommon / 30% Rare đầu (0% Epic).
+  * **Tầng 2:** 80% Rare / 20% Epic đầu (*Emerald Jade*, *Rose Rapier*).
+  * **Tầng 3:** 55% Rare cao / 45% Epic (*Emerald*, *Rose*, *Kitsune*, *Frost Monarch*).
+  * **Tầng 4+:** 25% Rare / 65% Epic / 10% Legendary (*Radiant Sunblade*, *Artifact Blade*).
+* **Rương Boss Bục Đá 12m (`Interactive_Chest_Boss` — Lọc theo đúng `BossKind` & Khóa Rarity theo Tầng):**
+  * Chung: 100% **100 – 160 Vàng** (+20%/tầng), **1 `Boss Gem`**, 2 Bình Máu Lớn, 1–2 Mật Năng Lượng, **100% 1 Lõi chính + 2–3 Mảnh phụ đúng hệ Boss** (`Ice Golem` / `Red Ignis` / `Darkness Ignis`).
+  * Đá & Tinh Thể: Tầng 1 (`2–3 Đá`, `25%` 1 Tinh Thể) $\to$ Tầng 2 (`3–4 Đá`, `100%` 1 Tinh Thể) $\to$ Tầng 3+ (`4–5 Đá`, `100%` 1–2 Tinh Thể).
+  * **Tầng 1:** `BossMainGear` **100% Rare** (tuyệt đối **0% Epic, 0% Legendary**); `BossAcc` **50%** Uncommon/Rare.
+  * **Tầng 2:** `BossMainGear` **70% Rare / 30% Epic đúng hệ Boss** (0% Legendary); `BossAcc` **60%** (45% Rare / 15% Epic).
+  * **Tầng 3:** `BossMainGear` **25% Rare / 65% Epic đúng hệ / 10% Legendary đúng hệ**; `BossAcc` **70%** (50–55% Epic / 15–20% Legendary đúng hệ).
+  * **Tầng 4+:** `BossMainGear` **65% Epic đúng hệ / 35% Legendary đúng hệ** (*Artifact/Sunblade* cho Ice; *Sunblade/Crimson Scale/Dragonic* cho Red; *Excalibur/Void Shroud/Artifact* cho Darkness); `BossAcc` **80%** (45% Epic / 35% Legendary đúng hệ).
 ---
 
 ## 7. Quy Tắc Hoạt Động Của Cửa Hàng & Lò Rèn
 
 ### A. Cửa Hàng Làng Haven (`ShopNPC`):
-* **Cơ chế Mua (Buy Tab):** 
-  * Cung cấp các mặt hàng cơ bản không bao giờ cạn kiệt (Bình Máu Nhỏ: 25 Vàng, Lớn: 65 Vàng, Thuốc Thể Lực: 45 Vàng, Đá Cường Hóa: 60 Vàng).
-  * 3 – 4 trang bị cơ bản cho người chơi nâng cấp ban đầu (Novice Sword, Broad Iron Blade, Scout Leather Armor).
-* **Cơ chế Bán (Sell Tab):**
-  * Cho phép người chơi bán các trang bị cũ hoặc nguyên liệu quái thừa với giá bằng **40% giá trị gốc (`GoldValue`)**, giúp dọn dẹp túi đồ và có thêm kinh phí rèn đồ.
+* **Equipment Shop (`EquipmentShopData`):** Chỉ bán trang bị **Common & Uncommon** (đã gỡ *Vanguard Broadsword* sang Rương/Lò Rèn): *Rusty Iron* (90g), *Novice Sword* (200g), *Broad Iron* (360g), *Dark Iron* (580g), *Cloth Novice* (70g), *Leather Scout* (170g), *Explorer Leather* (350g), *Iron Cuirass* (680g), *Copper Band* (90g), *Iron Will* (150g), *Windrunner* (300g).
+* **Supplies Shop (`SuppliesShopData`):** *Small Health* (30g), *Large Health* (95g), *Stamina Elixir* (65g), *Ironbark Brew* (85g, stock 8), *Spirit Nectar* (110g), *Berserker* (120g, stock 6), *Enhancement Stone* (**140g**, stock **6/ngày**).
+* **Cơ chế Bán (`ItemData.SellPrice`):** Bán lại với giá bằng **40% `GoldValue`** (cộng thêm thưởng theo cấp cường hóa `+1..+5`).
 
 ### B. Lò Rèn Thợ Rèn Haven (`BlacksmithNPC`):
-* **Chức Năng 1: Cường Hóa Vũ Khí (Upgrade System):**
-  * Mọi vũ khí có thể nâng từ `+0` lên tối đa `+5`. Mỗi cấp tăng **+15% Sát thương cơ bản**.
-  * Cấp +1: 1 Đá Cường Hóa + 50 Vàng (100% thành công).
-  * Cấp +2: 2 Đá Cường Hóa + 100 Vàng.
-  * Cấp +3: 3 Đá Cường Hóa + 200 Vàng.
-  * Cấp +4: 1 Tinh Thể Hoàn Mỹ + 4 Đá Cường Hóa + 400 Vàng.
-  * Cấp +5 (MAX): 2 Tinh Thể Hoàn Mỹ + 6 Đá Cường Hóa + 700 Vàng (Hiệu ứng vũ khí phát sáng rực rỡ).
-* **Chức Năng 2: Chế Tạo Thần Binh (Crafting Recipes):**
-  * *Bonecleaver Blade:* 8 Mảnh Xương + 2 Huy Hiệu Chiến Binh + 2 Đá Cường Hóa + 150 Vàng.
-  * *Kitsune Spirit Katana:* 6 Bụi Ma Pháp + 1 Giấy Da Cổ + 3 Đá Cường Hóa + 350 Vàng.
-  * *Frostfang Glacial Sword:* 1 Trái Tim Băng Ice Golem + 3 Mảnh Cổ Tự Băng + 500 Vàng.
-  * *Dragonfire Apocalypse:* 1 Lõi Lửa Ignis + 3 Huy Hiệu Liệt Hỏa + 2 Tinh Thể Hoàn Mỹ + 800 Vàng.
+* **Chức Năng 1: Cường Hóa (`BlacksmithUpgradeConfig.cs`):**
+  * Mọi trang bị nâng từ `+0` lên `+5` (nhân hệ số theo loại & độ hiếm).
+  * Chi phí cơ bản: `+1`: 3 Đá + 100g | `+2`: 5 Đá + 220g | `+3`: 8 Đá + 400g | `+4`: 12 Đá + 1 Tinh Thể + 700g | `+5`: 16 Đá + 2 Tinh Thể + 1100g (kèm nguyên liệu đặc thù theo lore, trong đó Giáp Uncommon dùng `mat_dark_arrowhead`).
+* **Chức Năng 2: Chế Tạo (`18 CraftingRecipes`):**
+  * **Tier 1 (Rare):** *Warrior Crest*, *Vanguard Broadsword*, *Barbed Punk Blade*, *Bone Greatsword*, *Bone Carapace*, *Berserker Ring*, *Bloodstone Choker*.
+  * **Tier 2 (Epic):** *Kitsune Katana*, *Titan Heavy Cleaver* (dùng *Glacial Rune*).
+  * **Bộ 3 Boss (đủ 3 món/Boss):** *Ice Golem* (*Frostfang*, *Frost Guardian Armor*, *Frost Monarch*), *Red Ignis* (*Crimson Dragon Heart*, *Crimson Dragon Scale*, *Dragonfire Apocalypse*), *Darkness Ignis* (*Void Eye Pendant* — 1 `Void Eye`, *Voidwalker Mantle*, *Excalibur Sovereign*).

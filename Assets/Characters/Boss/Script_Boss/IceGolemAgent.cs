@@ -134,8 +134,8 @@ public class IceGolemAgent : Agent
             isManagedByArena = true;
         }
 
-        // Trong chế độ chơi Dungeon / Campaign thực tế (có DungeonManager), luôn tắt tự động hồi sinh / reset episode
-        if (FindFirstObjectByType<DungeonManager>() != null)
+        // Trong chế độ chơi Dungeon / Campaign thực tế (có DungeonManager hoặc BossArenaTrigger), luôn tắt tự động hồi sinh / reset episode
+        if (BossArenaBoundsHelper.HasDungeonCampaign())
         {
             respawnBossOnDeath = false;
         }
@@ -209,6 +209,12 @@ public class IceGolemAgent : Agent
     /// </summary>
     private void RespawnAndResetEntities()
     {
+        // Trong chế độ Dungeon Campaign, tuyệt đối không hồi máu/thể lực hay dịch chuyển Player khi Agent khởi chạy Episode đầu tiên
+        if (!isManagedByArena && BossArenaBoundsHelper.HasDungeonCampaign())
+        {
+            return;
+        }
+
         // 1. Hồi sinh Boss (chỉ hồi sinh nếu bật cờ respawnBossOnDeath)
         if (respawnBossOnDeath)
         {
@@ -908,6 +914,13 @@ public class IceGolemAgent : Agent
     public override void WriteDiscreteActionMask(IDiscreteActionMask actionMask)
     {
         if (controller == null || playerTransform == null) return;
+
+        if (controller.IsCinematicStandby || controller.IsOpeningSequence)
+        {
+            for (int m = 1; m <= 4; m++) actionMask.SetActionEnabled(0, m, false);
+            for (int i = 1; i <= 7; i++) actionMask.SetActionEnabled(1, i, false);
+            return;
+        }
 
         float dist = Vector3.Distance(transform.position, playerTransform.position);
 

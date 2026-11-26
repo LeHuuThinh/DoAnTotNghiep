@@ -16,39 +16,36 @@ MonoBehaviour:
   shopTitle: EQUIPMENT & ARMORY
   shopDescription: Basic weapons and sturdy armor for adventurers.
   items:
-  - itemData: {fileID: 11400000, guid: 0a5275c8def1647489bd98f46bc3a2d2, type: 2}
-    buyPrice: 60
-    stockQuantity: -1
   - itemData: {fileID: 11400000, guid: b048573c4f6bbda4f9d151acaf76c80b, type: 2}
-    buyPrice: 40
+    buyPrice: 90
+    stockQuantity: -1
+  - itemData: {fileID: 11400000, guid: 0a5275c8def1647489bd98f46bc3a2d2, type: 2}
+    buyPrice: 200
     stockQuantity: -1
   - itemData: {fileID: 11400000, guid: 1fa95291773753f4b9021b52e49ec4c2, type: 2}
-    buyPrice: 100
-    stockQuantity: -1
-  - itemData: {fileID: 11400000, guid: 29aa6209c27f86e4b81c5651ce3bffe7, type: 2}
-    buyPrice: 180
+    buyPrice: 360
     stockQuantity: -1
   - itemData: {fileID: 11400000, guid: 425e1dc07a1b2d748ac9df0b60b25971, type: 2}
-    buyPrice: 250
+    buyPrice: 580
     stockQuantity: -1
   - itemData: {fileID: 11400000, guid: 497c38e457a3ced41aaad0c647b95eda, type: 2}
-    buyPrice: 50
-    stockQuantity: -1
-  - itemData: {fileID: 11400000, guid: eccf2470cd8b90e4e99ffed5bed4897a, type: 2}
-    buyPrice: 100
-    stockQuantity: -1
-  - itemData: {fileID: 11400000, guid: a65d75703f61fa44f9cfc60bb76f8f88, type: 2}
-    buyPrice: 180
-    stockQuantity: -1
-  - itemData: {fileID: 11400000, guid: 596a197d90005564ab7e6937e9777465, type: 2}
-    buyPrice: 300
-    stockQuantity: -1
-  - itemData: {fileID: 11400000, guid: e3e97e9a6af840da8877aa2c08a157cb, type: 2}
-    buyPrice: 40
-    stockQuantity: -1
-  - itemData: {fileID: 11400000, guid: 7140561714774197a0e5be9765b61dd0, type: 2}
     buyPrice: 70
     stockQuantity: -1
+  - itemData: {fileID: 11400000, guid: eccf2470cd8b90e4e99ffed5bed4897a, type: 2}
+    buyPrice: 170
+    stockQuantity: -1
+  - itemData: {fileID: 11400000, guid: a65d75703f61fa44f9cfc60bb76f8f88, type: 2}
+    buyPrice: 350
+    stockQuantity: -1
+  - itemData: {fileID: 11400000, guid: 596a197d90005564ab7e6937e9777465, type: 2}
+    buyPrice: 680
+    stockQuantity: -1
+  - itemData: {fileID: 11400000, guid: e3e97e9a6af840da8877aa2c08a157cb, type: 2}
+    buyPrice: 90
+    stockQuantity: -1
+  - itemData: {fileID: 11400000, guid: 7140561714774197a0e5be9765b61dd0, type: 2}
+    buyPrice: 150
+    stockQuantity: -1
   - itemData: {fileID: 11400000, guid: 85209d30838f4da0b62dd18ab1e3842b, type: 2}
-    buyPrice: 140
+    buyPrice: 300
     stockQuantity: -1

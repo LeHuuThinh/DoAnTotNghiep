@@ -16,7 +16,7 @@ using UnityEngine.Events;
 /// - Không kích hoạt hiệu ứng biến đổi khi máu về dưới 50% HP (theo thiết kế)
 /// - Đồng bộ thanh máu (Health & BossHUDController / World Space Health Bar)
 /// </summary>
-public class DarknessIgnisController : MonoBehaviour
+public class DarknessIgnisController : MonoBehaviour, IBossEncounter
 {
     public static event System.Action OnBossDefeated;
 
@@ -236,9 +236,10 @@ public class DarknessIgnisController : MonoBehaviour
     private float nextAttackAllowedTime = 0f;
     private int lastUsedSkillIndex = -1; // Chống lặp chiêu liên tiếp
 
-    [Header("=== PHẢN HỒI NHẬN ĐÒN & CHỚP ĐỎ ===")]
+    [Header("=== PHẢN HỒI NHẬN ĐÒN & CHỚP TRẮNG ===")]
     [SerializeField] private float hitFlashDuration = 0.12f;
-    [SerializeField] private Color hitFlashColor = new Color(1f, 0.25f, 0.25f, 1f);
+    [SerializeField] private Color hitFlashColor = Color.white;
+    [SerializeField] private float hitFlashEmissionIntensity = 2.5f;
 
     // Private runtime state
     private Animator anim;
@@ -246,8 +247,6 @@ public class DarknessIgnisController : MonoBehaviour
     private Health health;
     private DarknessIgnisClothMotion clothMotion;
     private Renderer[] allRenderers;
-    private List<Material> flashMaterials = new List<Material>();
-    private List<Color> originalColors = new List<Color>();
     private Coroutine flashCoroutine;
 
     private Vector2 desiredMoveInput = Vector2.zero;
@@ -294,6 +293,25 @@ public class DarknessIgnisController : MonoBehaviour
     public float ComboAttackReach => comboAttackReach;
     public float TeleportSlashRadius => teleportSlashRadius;
     public Health BossHealth => health;
+
+    [Header("=== STANDBY & INTRO HẦM NGỤC ===")]
+    [SerializeField] private bool isCinematicStandby = false;
+    [Tooltip("Tốc độ bước đi bộ xuống cầu thang trong Cutscene Intro (m/s)")]
+    [SerializeField] private float introWalkSpeed = 2.6f;
+    private bool isOpeningSequence = false;
+    private Coroutine openingSequenceCoroutine = null;
+
+    public bool IsCinematicStandby => isCinematicStandby;
+    public bool IsOpeningSequence => isOpeningSequence;
+    public BossKind Kind => BossKind.DarknessIgnis;
+    public string BossDisplayName => "DARKNESS IGNIS";
+    public bool HasPoiseSystem => false;
+    public bool HasPhase2Marker => false;
+    public float CurrentPoise => 0f;
+    public float MaxPoise => 0f;
+    public UnityEvent<float, float> OnPoiseChangedEvent => null;
+    public Health BossHealthComponent => health;
+    public Transform BossTransform => transform;
 
     private void Awake()
     {
@@ -376,6 +394,7 @@ public class DarknessIgnisController : MonoBehaviour
     private void OnDisable()
     {
         SetModelVisible(true);
+        BossHitFlashHelper.ResetFlash(allRenderers);
         if (health != null)
         {
             health.onTakeDamage.RemoveListener(HandleOnTakeDamage);
@@ -390,13 +409,22 @@ public class DarknessIgnisController : MonoBehaviour
         int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
         ApplyFloorScaling(currentFloor);
 
+        bool hasDungeonCampaign = BossArenaBoundsHelper.HasDungeonCampaign();
+        if (isCinematicStandby && !hasDungeonCampaign)
+        {
+            SetStandbyOnPedestal(false);
+        }
+
         if (autoFindPlayer && playerTarget == null)
         {
             FindPlayerTarget();
         }
 
-        // Tự động liên kết thanh máu Boss trên HUD nếu có BossHUDController
-        TryBindHUDHealth();
+        // Chỉ tự bind thanh máu ngay khi chạy trong Scene Test/Training; trong DungeonScene để BossIntroDirector điều phối
+        if (!hasDungeonCampaign)
+        {
+            TryBindHUDHealth();
+        }
 
         // Tự động bật hắc hỏa kiếm luôn luôn cháy rực
         AutoFindWeaponFlame();
@@ -431,27 +459,7 @@ public class DarknessIgnisController : MonoBehaviour
 
     private void CacheRenderers()
     {
-        allRenderers = GetComponentsInChildren<Renderer>(true);
-        flashMaterials.Clear();
-        originalColors.Clear();
-
-        foreach (var r in allRenderers)
-        {
-            if (r == null || r is ParticleSystemRenderer) continue;
-            foreach (var mat in r.materials)
-            {
-                if (mat != null && mat.HasProperty("_BaseColor"))
-                {
-                    flashMaterials.Add(mat);
-                    originalColors.Add(mat.GetColor("_BaseColor"));
-                }
-                else if (mat != null && mat.HasProperty("_Color"))
-                {
-                    flashMaterials.Add(mat);
-                    originalColors.Add(mat.GetColor("_Color"));
-                }
-            }
-        }
+        allRenderers = BossHitFlashHelper.CollectFlashRenderers(transform);
     }
 
     private void AutoFindWeaponSocket()
@@ -642,6 +650,8 @@ public class DarknessIgnisController : MonoBehaviour
         horizontalSlashDamage *= dmgMult;
         jumpAttackDamage *= dmgMult;
         comboHitDamage *= dmgMult;
+        teleportSlashDamage *= dmgMult;
+        attackSlashDamage *= dmgMult;
 
         ApplyBossStats();
     }
@@ -673,7 +683,7 @@ public class DarknessIgnisController : MonoBehaviour
 
     private void Update()
     {
-        if (isDead) return;
+        if (isDead || isCinematicStandby || isOpeningSequence) return;
 
         UpdateCooldowns(Time.deltaTime);
         HandleKeyboardInput();
@@ -897,6 +907,13 @@ public class DarknessIgnisController : MonoBehaviour
             Vector3 totalMove = horizontalVelocity;
             totalMove.y = verticalVelocity;
             characterController.Move(totalMove * dt);
+            Vector3 clamped = BossArenaBoundsHelper.ClampToArenaSafeBounds(transform.position, transform, 2.0f);
+            if ((clamped - transform.position).sqrMagnitude > 0.0001f)
+            {
+                characterController.enabled = false;
+                transform.position = clamped;
+                characterController.enabled = true;
+            }
         }
         else
         {
@@ -906,6 +923,7 @@ public class DarknessIgnisController : MonoBehaviour
             Vector3 nextPos = transform.position + horizontalVelocity * dt;
             Vector3 groundPos = GetGroundPosition(nextPos);
             nextPos.y = groundPos.y;
+            nextPos = BossArenaBoundsHelper.ClampToArenaSafeBounds(nextPos, transform, 2.0f);
             transform.position = nextPos;
         }
     }
@@ -1161,8 +1179,9 @@ public class DarknessIgnisController : MonoBehaviour
             }
         }
 
-        // Lấy cao độ mặt sàn thực tế tại điểm rơi và điểm xuất phát
+        // Lấy cao độ mặt sàn thực tế tại điểm rơi và điểm xuất phát (kèm khóa an toàn chống vượt Đại Môn)
         targetLandingPos = GetGroundPosition(targetLandingPos);
+        targetLandingPos = BossArenaBoundsHelper.ClampToArenaSafeBounds(targetLandingPos, transform, 2.0f);
         startPos = GetGroundPosition(startPos);
 
         // Tạm thời tắt CharacterController để chuyển động parabol bay mượt mà, không va cấn Player trên không
@@ -1291,10 +1310,18 @@ public class DarknessIgnisController : MonoBehaviour
                 if (characterController != null && characterController.enabled)
                 {
                     characterController.Move(moveVelocity * dt);
+                    Vector3 clamped = BossArenaBoundsHelper.ClampToArenaSafeBounds(transform.position, transform, 2.0f);
+                    if ((clamped - transform.position).sqrMagnitude > 0.0001f)
+                    {
+                        characterController.enabled = false;
+                        transform.position = clamped;
+                        characterController.enabled = true;
+                    }
                 }
                 else
                 {
-                    transform.position = GetGroundPosition(transform.position + moveVelocity * dt);
+                    Vector3 nextPos = GetGroundPosition(transform.position + moveVelocity * dt);
+                    transform.position = BossArenaBoundsHelper.ClampToArenaSafeBounds(nextPos, transform, 2.0f);
                 }
 
                 yield return null;
@@ -1403,6 +1430,7 @@ public class DarknessIgnisController : MonoBehaviour
                 }
 
                 destPos = GetGroundPosition(destPos);
+                destPos = BossArenaBoundsHelper.ClampToArenaSafeBounds(destPos, transform, 2.2f);
                 transform.position = destPos;
 
                 // CĂN THẲNG TRỰC DIỆN MẶT VÀO PLAYER (ÁP DỤNG CHUẨN CHIÊU 3)
@@ -1821,31 +1849,19 @@ public class DarknessIgnisController : MonoBehaviour
 
     private void TriggerHitFlash()
     {
-        if (flashMaterials.Count == 0) return;
+        if (allRenderers == null || allRenderers.Length == 0) CacheRenderers();
+        if (allRenderers == null || allRenderers.Length == 0) return;
         if (flashCoroutine != null) StopCoroutine(flashCoroutine);
         flashCoroutine = StartCoroutine(HitFlashRoutine());
     }
 
     private IEnumerator HitFlashRoutine()
     {
-        for (int i = 0; i < flashMaterials.Count; i++)
-        {
-            var mat = flashMaterials[i];
-            if (mat == null) continue;
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", hitFlashColor);
-            else if (mat.HasProperty("_Color")) mat.SetColor("_Color", hitFlashColor);
-        }
+        BossHitFlashHelper.ApplyFlash(allRenderers, hitFlashColor, hitFlashEmissionIntensity);
 
         yield return new WaitForSeconds(hitFlashDuration);
 
-        for (int i = 0; i < flashMaterials.Count; i++)
-        {
-            var mat = flashMaterials[i];
-            if (mat == null) continue;
-            Color orig = originalColors[i];
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", orig);
-            else if (mat.HasProperty("_Color")) mat.SetColor("_Color", orig);
-        }
+        BossHitFlashHelper.ResetFlash(allRenderers);
         flashCoroutine = null;
     }
 
@@ -1857,6 +1873,19 @@ public class DarknessIgnisController : MonoBehaviour
         if (isDead) return;
         isDead = true;
         isAttacking = false;
+        isOpeningSequence = false;
+        isCinematicStandby = false;
+        if (openingSequenceCoroutine != null)
+        {
+            StopCoroutine(openingSequenceCoroutine);
+            openingSequenceCoroutine = null;
+        }
+        if (flashCoroutine != null)
+        {
+            StopCoroutine(flashCoroutine);
+            flashCoroutine = null;
+        }
+        BossHitFlashHelper.ResetFlash(allRenderers);
         SetModelVisible(true);
         SetSwordTrailActive(false);
         if (weaponTrail != null) weaponTrail.ClearTrail();
@@ -1871,6 +1900,7 @@ public class DarknessIgnisController : MonoBehaviour
         if (col != null) col.enabled = false;
 
         OnBossDefeated?.Invoke();
+        BossEncounterEvents.RaiseBossDefeated(this);
 
         int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
         int expToReward = InfiniteLabyrinth.Progression.DungeonDifficultyScaler.GetBossExpReward(currentFloor);
@@ -1885,6 +1915,12 @@ public class DarknessIgnisController : MonoBehaviour
     {
         isDead = false;
         isAttacking = false;
+        if (flashCoroutine != null)
+        {
+            StopCoroutine(flashCoroutine);
+            flashCoroutine = null;
+        }
+        BossHitFlashHelper.ResetFlash(allRenderers);
         SetModelVisible(true);
 
         if (currentAttackRoutine != null)
@@ -1952,7 +1988,7 @@ public class DarknessIgnisController : MonoBehaviour
 
     public bool IsBusy()
     {
-        return isAttacking || isDead;
+        return isAttacking || isDead || isCinematicStandby || isOpeningSequence;
     }
 
     public bool CanCastAttack(int index)
@@ -2200,5 +2236,103 @@ public class DarknessIgnisController : MonoBehaviour
         Gizmos.color = new Color(0.72f, 0.18f, 1.0f, 0.9f);
         Gizmos.DrawLine(groundCenter, slashEnd + Vector3.up * 0.08f);
         Gizmos.DrawWireSphere(slashEnd + Vector3.up * 1.0f, attackSlashReach);
+    }
+
+    // =========================================================================
+    // HỆ THỐNG STANDBY & INTRO ĐI BỘ XUỐNG CẦU THANG TRONG HẦM NGỤC
+    // =========================================================================
+
+    public void SetStandbyOnPedestal(bool standby)
+    {
+        isCinematicStandby = standby;
+        if (standby)
+        {
+            isOpeningSequence = false;
+            desiredMoveInput = Vector2.zero;
+            currentSmoothMoveInput = Vector2.zero;
+            currentSmoothSpeed = 0f;
+            currentActiveMoveType = 0;
+
+            if (characterController != null) characterController.enabled = false;
+            if (anim != null)
+            {
+                anim.applyRootMotion = false;
+                anim.SetInteger(MoveTypeHash, 0);
+                anim.SetFloat(SpeedHash, 0f);
+                anim.SetFloat(MoveXHash, 0f);
+                anim.SetFloat(MoveZHash, 0f);
+                anim.SetFloat(WalkSpeedHash, 1f);
+                anim.Play("IdleDI", 0, 0f);
+            }
+        }
+        else
+        {
+            if (characterController != null && !isDead) characterController.enabled = true;
+            nextAttackAllowedTime = Time.time + 0.5f;
+        }
+    }
+
+    public void SetFrozenForDebug(bool frozen)
+    {
+        enabled = !frozen;
+        var nav = GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (nav != null && nav.isOnNavMesh) nav.isStopped = frozen;
+        var agent = GetComponent<DarknessIgnisAgent>();
+        if (agent != null) agent.enabled = !frozen;
+        var req = GetComponent<Unity.MLAgents.DecisionRequester>();
+        if (req != null) req.enabled = !frozen;
+    }
+
+    public void PlayDungeonIntro(Vector3 landingPos, System.Action onArrived = null)
+    {
+        PlayIntroWalkDownStairs(landingPos, onArrived);
+    }
+
+    public void PlayIntroWalkDownStairs(Vector3 landingPos, System.Action onArrived = null)
+    {
+        if (isOpeningSequence || isDead) return;
+        if (openingSequenceCoroutine != null) StopCoroutine(openingSequenceCoroutine);
+        openingSequenceCoroutine = StartCoroutine(OpeningWalkDownStairsRoutine(landingPos, onArrived));
+    }
+
+    private IEnumerator OpeningWalkDownStairsRoutine(Vector3 landingPos, System.Action onArrived)
+    {
+        isOpeningSequence = true;
+        isCinematicStandby = true;
+
+        Vector3 startPos = transform.position;
+        Vector3 finalGroundPos = GetGroundPosition(landingPos);
+        if (Mathf.Abs(finalGroundPos.y - landingPos.y) > 2.0f) finalGroundPos = landingPos;
+
+        yield return StartCoroutine(BossArenaBoundsHelper.WalkDownStairsRoutine(
+            transform,
+            anim,
+            characterController,
+            startPos,
+            finalGroundPos,
+            introWalkSpeed,
+            3.8f,
+            SpeedHash,
+            WalkSpeedHash,
+            MoveTypeHash,
+            MoveXHash,
+            MoveZHash,
+            _ =>
+            {
+                verticalVelocity = groundedGravity;
+                if (characterController != null && !isDead) characterController.enabled = true;
+            }));
+
+        isOpeningSequence = false;
+        openingSequenceCoroutine = null;
+
+        bool isDirectorPlaying = InfiniteLabyrinth.Interaction.BossIntroDirector.Instance != null
+                              && InfiniteLabyrinth.Interaction.BossIntroDirector.Instance.IsPlayingCutscene;
+        if (!isDirectorPlaying)
+        {
+            SetStandbyOnPedestal(false);
+        }
+
+        onArrived?.Invoke();
     }
 }

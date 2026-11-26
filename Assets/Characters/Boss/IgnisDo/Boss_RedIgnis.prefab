@@ -486,24 +486,24 @@ MonoBehaviour:
   slashSpawnPoint: {fileID: 7491440902550185309}
   weaponFlame: {fileID: 8418303177157379218}
   weaponTrail: {fileID: 4058089287532325494}
-  autoIgniteSwordOnAttack: 0
+  autoIgniteSwordOnAttack: 1
   previewFlameAlwaysOn: 0
   swordCastingHealthThreshold: 0.5
   swordEnrageBonusDamage: 10
   swordCastingIgniteDelay: 0.85
   swordCastingTotalDuration: 2
   enableTimingMixup: 1
-  timingMixupChance: 0.5
+  timingMixupChance: 1
   windupWaitTime: 0.2
   minHoldDuration: 0.5
-  maxHoldDuration: 0.8
-  holdAnimationSpeed: 0.02
+  maxHoldDuration: 1
+  holdAnimationSpeed: 0.2
   attackSlashSwingVfxPrefab: {fileID: 0}
   verticalSlashPrefab: {fileID: 6882116249847192011, guid: 961e8d8af5a54582affa38e44bd17694, type: 3}
   attackSlashImpactVfxPrefab: {fileID: 2504214343621411470, guid: 121cc5ae878943f5b99628271150fae4, type: 3}
   slashImpactVfxPrefab: {fileID: 2504214343621411470, guid: 121cc5ae878943f5b99628271150fae4, type: 3}
-  attackSlashDamage: 30
-  attackSlashCooldown: 3
+  attackSlashDamage: 19
+  attackSlashCooldown: 10
   attackSlashDelay: 1.4
   attackSlashProjectileSpeed: 22
   attackSlashMaxDistance: 35
@@ -513,8 +513,8 @@ MonoBehaviour:
   horizontalSlashSwingVfxPrefab: {fileID: 0}
   horizontalSlashPrefab: {fileID: 6882116249847192011, guid: 568e826b7f774d91902e6ac634684310, type: 3}
   horizontalSlashImpactVfxPrefab: {fileID: 2504214343621411470, guid: 121cc5ae878943f5b99628271150fae4, type: 3}
-  horizontalSlashDamage: 30
-  horizontalSlashCooldown: 3.5
+  horizontalSlashDamage: 23
+  horizontalSlashCooldown: 13
   horizontalSlashDelay: 1.2
   horizontalSlashProjectileSpeed: 20
   horizontalSlashMaxDistance: 32
@@ -522,8 +522,8 @@ MonoBehaviour:
   horizontalSlashHeightOffset: 0
   horizontalSlashTotalDuration: 1.6
   jumpImpactVfxPrefab: {fileID: 3432958286849152088, guid: 1b9373aad324493c8d86f10019999259, type: 3}
-  jumpAttackDamage: 30
-  jumpAttackCooldown: 5
+  jumpAttackDamage: 25
+  jumpAttackCooldown: 18
   jumpAttackWindupDelay: 0.25
   jumpAttackLeapDuration: 0.85
   jumpLeapSpeed: 17.5
@@ -535,8 +535,8 @@ MonoBehaviour:
   jumpImpactHeightOffset: 0
   jumpAttackRecoveryDuration: 0.85
   comboSlashVfxPrefab: {fileID: 0}
-  comboHitDamage: 15
-  comboAttackCooldown: 6
+  comboHitDamage: 9
+  comboAttackCooldown: 15
   comboHitTimers:
   - 0.4
   - 0.95
@@ -546,9 +546,12 @@ MonoBehaviour:
   comboHitRadius: 2
   comboVfxHeightOffset: 0
   comboRecoveryDuration: 0.9
-  attackPacingInterval: 3.5
+  attackPacingInterval: 5
   hitFlashDuration: 0.12
-  hitFlashColor: {r: 1, g: 0.8584906, b: 0.8584906, a: 1}
+  hitFlashColor: {r: 1, g: 1, b: 1, a: 1}
+  hitFlashEmissionIntensity: 2.5
+  isCinematicStandby: 0
+  introWalkSpeed: 2.6
 --- !u!114 &4693721257989699828
 MonoBehaviour:
   m_ObjectHideFlags: 0

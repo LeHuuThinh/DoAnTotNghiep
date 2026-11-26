@@ -91,29 +91,60 @@ MonoBehaviour:
   lootTable:
   - item: {fileID: 11400000, guid: 420a4cbe66f95064192363210dfc9861, type: 2}
     randomItemPool: []
-    dropChance: 0.4
+    dropChance: 0.3
     minQuantity: 1
     maxQuantity: 1
     minFloor: 1
     maxFloor: 999
+    exclusiveGroup: 
+    bossFilter: 0
+    ignoreEliteDropBonus: 0
+  - item: {fileID: 11400000, guid: 498fa9ecd49cf114a869eff04139fd60, type: 2}
+    randomItemPool:
+    - {fileID: 11400000, guid: 498fa9ecd49cf114a869eff04139fd60, type: 2}
+    - {fileID: 11400000, guid: e5f7f012263c6e34e9f1ca901693962e, type: 2}
+    dropChance: 0.1
+    minQuantity: 1
+    maxQuantity: 1
+    minFloor: 1
+    maxFloor: 999
+    exclusiveGroup: 
+    bossFilter: 0
+    ignoreEliteDropBonus: 0
   - item: {fileID: 11400000, guid: 078ecae869069834aa0e5e7a79433edd, type: 2}
     randomItemPool: []
-    dropChance: 0.25
-    minQuantity: 1
-    maxQuantity: 2
-    minFloor: 1
-    maxFloor: 999
-  - item: {fileID: 11400000, guid: b048573c4f6bbda4f9d151acaf76c80b, type: 2}
-    randomItemPool: []
-    dropChance: 0.05
+    dropChance: 0.12
     minQuantity: 1
     maxQuantity: 1
     minFloor: 1
     maxFloor: 999
+    exclusiveGroup: 
+    bossFilter: 0
+    ignoreEliteDropBonus: 0
+  - item: {fileID: 11400000, guid: b048573c4f6bbda4f9d151acaf76c80b, type: 2}
+    randomItemPool: []
+    dropChance: 0.06
+    minQuantity: 1
+    maxQuantity: 1
+    minFloor: 1
+    maxFloor: 1
+    exclusiveGroup: 
+    bossFilter: 0
+    ignoreEliteDropBonus: 0
+  - item: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8001, type: 2}
+    randomItemPool: []
+    dropChance: 0.1
+    minQuantity: 1
+    maxQuantity: 1
+    minFloor: 2
+    maxFloor: 999
+    exclusiveGroup: 
+    bossFilter: 0
+    ignoreEliteDropBonus: 0
   goldItemData: {fileID: 11400000, guid: c859c0b25f96a57428f5cdf52ccfd7e4, type: 2}
   goldDropChance: 1
-  minGold: 8
-  maxGold: 15
+  minGold: 5
+  maxGold: 9
   minDropRadius: 0.8
   maxDropRadius: 2
   arcHeight: 1.3
@@ -122,7 +153,10 @@ MonoBehaviour:
   useForwardCone: 0
   wallSafetyPadding: 0.35
   autoDropOnDeath: 1
+  filterLootByBossKind: 0
+  targetBossKind: 0
   isEliteDrop: 0
+  eliteBonusLootTable: []
   eliteGearPool: []
   eliteGearDropChance: 0.25
 --- !u!1001 &2420240322504061277

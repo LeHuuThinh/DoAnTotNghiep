@@ -17,7 +17,7 @@ public enum BoneForwardAxis
     BossForward = 7
 }
 
-public class IceGolemController : MonoBehaviour
+public class IceGolemController : MonoBehaviour, IBossEncounter
 {
     public static event System.Action OnBossDefeated;
     [Header("=== THAM CHIẾU & DI CHUYỂN ===")]
@@ -508,6 +508,30 @@ public class IceGolemController : MonoBehaviour
     public bool IsCinematicStandby => isCinematicStandby;
     private bool isOpeningSequence = false;
     public bool IsOpeningSequence => isOpeningSequence;
+
+    public BossKind Kind => BossKind.IceGolem;
+    public string BossDisplayName => "ICE GOLEM";
+    public bool HasPoiseSystem => true;
+    public bool HasPhase2Marker => true;
+    public UnityEvent<float, float> OnPoiseChangedEvent => onPoiseChanged;
+    public Health BossHealthComponent => health;
+    public Transform BossTransform => transform;
+
+    public void SetFrozenForDebug(bool frozen)
+    {
+        enabled = !frozen;
+        var nav = GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (nav != null && nav.isOnNavMesh) nav.isStopped = frozen;
+        var agent = GetComponent<IceGolemAgent>();
+        if (agent != null) agent.enabled = !frozen;
+        var req = GetComponent<Unity.MLAgents.DecisionRequester>();
+        if (req != null) req.enabled = !frozen;
+    }
+
+    public void PlayDungeonIntro(Vector3 landingPos, System.Action onArrived = null)
+    {
+        PlayIntroJumpDownFromPedestal(landingPos, onArrived);
+    }
     private Coroutine openingSequenceCoroutine = null;
     private Rigidbody rb;
     private Collider bossCollider;
@@ -1003,55 +1027,7 @@ public class IceGolemController : MonoBehaviour
     /// </summary>
     public Vector3 ClampToArenaSafeBounds(Vector3 position, float safeMarginFromGate = 2.5f)
     {
-        InfiniteLabyrinth.Interaction.BossGateController gate = InfiniteLabyrinth.Interaction.BossGateController.Instance;
-        if (gate == null)
-        {
-#if UNITY_2023_1_OR_NEWER
-            gate = FindAnyObjectByType<InfiniteLabyrinth.Interaction.BossGateController>();
-#else
-            gate = FindObjectOfType<InfiniteLabyrinth.Interaction.BossGateController>();
-#endif
-        }
-
-        if (gate != null)
-        {
-            Vector3 gatePos = gate.transform.position;
-            // Vector hướng từ cửa đi sâu vào trong phòng Boss (chiếu phẳng trên mặt sàn XZ)
-            Vector3 toInside = gate.transform.forward;
-            toInside.y = 0f;
-            if (toInside.sqrMagnitude < 0.001f)
-            {
-                toInside = (transform.position - gatePos);
-                toInside.y = 0f;
-            }
-            if (toInside.sqrMagnitude < 0.001f)
-            {
-                toInside = Vector3.forward;
-            }
-            toInside.Normalize();
-
-            // Khoảng cách theo phương chiều sâu của position so với cửa
-            Vector3 toPos = position - gatePos;
-            toPos.y = 0f;
-            float depth = Vector3.Dot(toPos, toInside);
-
-            // Nếu vị trí này nằm sau cửa (ra ngoài hành lang) hoặc quá sát cửa (< safeMarginFromGate):
-            if (depth < safeMarginFromGate)
-            {
-                // Đẩy vị trí lùi sâu vào bên trong phòng Boss
-                Vector3 projectedPoint = gatePos + toInside * safeMarginFromGate;
-                // Giữ lại thành phần ngang (vuông góc với toInside)
-                Vector3 right = Vector3.Cross(Vector3.up, toInside).normalized;
-                float lateral = Vector3.Dot(toPos, right);
-                // Giới hạn cả chiều ngang để không lọt qua mép tường 2 bên cửa
-                lateral = Mathf.Clamp(lateral, -4.5f, 4.5f);
-                Vector3 safePos = projectedPoint + right * lateral;
-                safePos.y = position.y;
-                return safePos;
-            }
-        }
-
-        return position;
+        return BossArenaBoundsHelper.ClampToArenaSafeBounds(position, transform, safeMarginFromGate);
     }
 
     /// <summary>
@@ -2499,6 +2475,7 @@ public class IceGolemController : MonoBehaviour
         }
         if (anim != null) anim.speed = 1f;
         OnBossDefeated?.Invoke();
+        BossEncounterEvents.RaiseBossDefeated(this);
 
         // Thưởng EXP cho Player khi hạ gục Boss (Scale theo độ sâu tầng)
         int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;

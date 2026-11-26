@@ -79,6 +79,7 @@ public class AdminCheatUI : MonoBehaviour
   [SerializeField] private Button btnRegenerateDungeon;
   [SerializeField] private Button btnRevealMap;
   [SerializeField] private Button btnUnlockBossGate;
+  [SerializeField] private Button btnSwitchBoss;
   [SerializeField] private Button btnKillRadius;
   [SerializeField] private Button btnKillAll;
   [SerializeField] private Button btnFastTravelVillage2;
@@ -150,6 +151,9 @@ public class AdminCheatUI : MonoBehaviour
   private float fpsTimer = 0f;
   private int frameCount = 0;
   private float currentFps = 60f;
+  private TextMeshProUGUI txtSwitchBossTitle;
+  private TextMeshProUGUI txtSwitchBossSubtitle;
+  private Image imgSwitchBossBg;
 
   private void Awake()
   {
@@ -251,6 +255,12 @@ public class AdminCheatUI : MonoBehaviour
     if (btnRegenerateDungeon != null) btnRegenerateDungeon.onClick.AddListener(() => AdminCheatManager.Instance?.RegenerateDungeon());
     if (btnRevealMap != null) btnRevealMap.onClick.AddListener(() => AdminCheatManager.Instance?.RevealDungeonMap());
     if (btnUnlockBossGate != null) btnUnlockBossGate.onClick.AddListener(() => AdminCheatManager.Instance?.UnlockBossGate());
+    EnsureSwitchBossButton();
+    if (btnSwitchBoss != null) btnSwitchBoss.onClick.AddListener(() =>
+    {
+      AdminCheatManager.Instance?.CycleBossAtGate();
+      UpdateAllCheatButtonsVisual();
+    });
     if (btnKillRadius != null) btnKillRadius.onClick.AddListener(() => AdminCheatManager.Instance?.KillEnemiesInRadius(25f));
     if (btnKillAll != null) btnKillAll.onClick.AddListener(() => AdminCheatManager.Instance?.KillAllEnemies());
     if (btnFastTravelVillage2 != null) btnFastTravelVillage2.onClick.AddListener(() => AdminCheatManager.Instance?.FastTravelToVillage());
@@ -361,6 +371,64 @@ public class AdminCheatUI : MonoBehaviour
 
     if (landWorldContainer != null) landWorldContainer.SetActive(isLand);
     if (dungeonWorldContainer != null) dungeonWorldContainer.SetActive(!isLand);
+
+    UpdateSwitchBossButtonVisual();
+  }
+
+  private void EnsureSwitchBossButton()
+  {
+    if (btnSwitchBoss == null && btnUnlockBossGate != null)
+    {
+      GameObject clone = Instantiate(btnUnlockBossGate.gameObject, btnUnlockBossGate.transform.parent);
+      clone.name = "BtnSwitchBoss";
+      clone.transform.SetSiblingIndex(btnUnlockBossGate.transform.GetSiblingIndex() + 1);
+      btnSwitchBoss = clone.GetComponent<Button>();
+      if (btnSwitchBoss != null)
+      {
+        btnSwitchBoss.onClick = new Button.ButtonClickedEvent();
+      }
+    }
+
+    if (btnSwitchBoss != null)
+    {
+      imgSwitchBossBg = btnSwitchBoss.GetComponent<Image>();
+      Transform titleTf = btnSwitchBoss.transform.Find("TextContainer/Title");
+      Transform subTf = btnSwitchBoss.transform.Find("TextContainer/Subtitle");
+      txtSwitchBossTitle = titleTf != null ? titleTf.GetComponent<TextMeshProUGUI>() : btnSwitchBoss.GetComponentInChildren<TextMeshProUGUI>(true);
+      txtSwitchBossSubtitle = subTf != null ? subTf.GetComponent<TextMeshProUGUI>() : null;
+    }
+  }
+
+  private void UpdateSwitchBossButtonVisual()
+  {
+    if (btnSwitchBoss == null) return;
+
+    var mgr = AdminCheatManager.Instance;
+    if (mgr == null) return;
+
+    bool canSwitch = mgr.CanSwitchBossBeforeEntering(out string currentBoss, out string nextBoss, out string blockReason);
+    btnSwitchBoss.interactable = canSwitch;
+
+    if (imgSwitchBossBg != null)
+    {
+      imgSwitchBossBg.color = canSwitch
+        ? new Color(0.45f, 0.22f, 0.58f, 0.95f)
+        : new Color(0.24f, 0.24f, 0.28f, 0.75f);
+    }
+
+    if (txtSwitchBossTitle != null)
+    {
+      txtSwitchBossTitle.text = canSwitch
+        ? $"Switch Floor Boss: {currentBoss} -> {nextBoss}"
+        : $"Switch Floor Boss ({currentBoss})";
+    }
+
+    if (txtSwitchBossSubtitle != null)
+    {
+      txtSwitchBossSubtitle.text = canSwitch
+        ? "Only available outside Grand Gate before entering Arena"
+        : blockReason;
+    }
   }
 
   private void UpdateTabButtonStyles()
@@ -433,6 +501,8 @@ public class AdminCheatUI : MonoBehaviour
       float spd = AdminCheatManager.Instance.GetCurrentSpeedMultiplier();
       txtSuperSpeed.text = $"Move Speed: <color=#FFE082><b>{spd:F1}x</b></color>";
     }
+
+    UpdateSwitchBossButtonVisual();
   }
 
   #endregion

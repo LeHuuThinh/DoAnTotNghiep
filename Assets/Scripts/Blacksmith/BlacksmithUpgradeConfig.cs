@@ -69,15 +69,15 @@ namespace InfiniteLabyrinth.Blacksmith
       }
     }
 
-    // Chi phí cơ sở theo Level (+1 đến +5)
-    // +1: 1 Đá, 0 Tinh Thể, 50 Vàng
-    // +2: 2 Đá, 0 Tinh Thể, 100 Vàng
-    // +3: 3 Đá, 0 Tinh Thể, 200 Vàng
-    // +4: 4 Đá, 1 Tinh Thể, 400 Vàng
-    // +5: 5 Đá, 2 Tinh Thể, 700 Vàng
-    private static readonly int[] BaseStones = new int[] { 1, 2, 3, 4, 5 };
+    // Chi phí cơ sở theo Level (+1 đến +5) - Cân đối với mật độ đá & vàng thực tế (~100 quái/tầng)
+    // +1: 3 Đá, 0 Tinh Thể, 100 Vàng
+    // +2: 5 Đá, 0 Tinh Thể, 220 Vàng
+    // +3: 8 Đá, 0 Tinh Thể, 400 Vàng
+    // +4: 12 Đá, 1 Tinh Thể, 700 Vàng
+    // +5: 16 Đá, 2 Tinh Thể, 1100 Vàng
+    private static readonly int[] BaseStones = new int[] { 3, 5, 8, 12, 16 };
     private static readonly int[] BaseCrystals = new int[] { 0, 0, 0, 1, 2 };
-    private static readonly int[] BaseGold = new int[] { 50, 100, 200, 400, 700 };
+    private static readonly int[] BaseGold = new int[] { 100, 220, 400, 700, 1100 };
 
     /// <summary>
     /// Xác định nguyên liệu đặc thù theo lore và phẩm cấp trang bị
@@ -100,6 +100,7 @@ namespace InfiniteLabyrinth.Blacksmith
         {
           int count = targetLevel >= 4 ? 2 : 1;
           if (type == ItemType.Accessory) return (MAT_WARRIOR_INSIGNIA, 1);
+          if (type == ItemType.Armor) return (MAT_DARK_ARROWHEAD, count);
           return (MAT_BONE_FRAGMENT, count);
         }
 
@@ -224,19 +225,19 @@ namespace InfiniteLabyrinth.Blacksmith
           goldRarityMult = 1.2f;
           break;
         case ItemRarity.Rare:
-          stoneRarityMult = 1.5f;
+          stoneRarityMult = 1.25f;
           crystalRarityMult = (targetLevel >= 4) ? 1.0f : 0f;
           goldRarityMult = 1.5f;
           break;
         case ItemRarity.Epic:
-          stoneRarityMult = 2.0f;
+          stoneRarityMult = 1.5f;
           crystalRarityMult = 1.0f;
-          goldRarityMult = 2.0f;
+          goldRarityMult = 1.9f;
           break;
         case ItemRarity.Legendary:
-          stoneRarityMult = 2.5f;
+          stoneRarityMult = 1.75f;
           crystalRarityMult = (targetLevel >= 3) ? 1.5f : 0f;
-          goldRarityMult = 2.8f;
+          goldRarityMult = 2.4f;
           break;
       }
 

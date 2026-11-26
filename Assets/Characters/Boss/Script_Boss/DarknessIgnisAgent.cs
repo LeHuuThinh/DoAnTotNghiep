@@ -137,7 +137,7 @@ public class DarknessIgnisAgent : Agent
             isManagedByArena = true;
         }
 
-        if (FindFirstObjectByType<DungeonManager>() != null)
+        if (BossArenaBoundsHelper.HasDungeonCampaign())
         {
             respawnBossOnDeath = false;
         }
@@ -214,6 +214,12 @@ public class DarknessIgnisAgent : Agent
 
     private void RespawnAndResetEntities()
     {
+        // Trong chế độ Dungeon Campaign, tuyệt đối không hồi máu/stamina/spirit hay dịch chuyển Player khi Agent khởi chạy Episode đầu tiên
+        if (!isManagedByArena && BossArenaBoundsHelper.HasDungeonCampaign())
+        {
+            return;
+        }
+
         // 1. Hồi sinh Boss
         if (respawnBossOnDeath)
         {
@@ -327,6 +333,11 @@ public class DarknessIgnisAgent : Agent
 
     private void Update()
     {
+        if (controller != null && (controller.IsCinematicStandby || controller.IsOpeningSequence))
+        {
+            return;
+        }
+
         if (playerTransform == null)
         {
             AutoDetectPlayerReferences();
@@ -334,7 +345,7 @@ public class DarknessIgnisAgent : Agent
         }
 
         // Duy trì liên tục lệnh di chuyển ở mỗi render frame
-        if (!isDelayingAttack && controller != null && !controller.IsBusy() && !controller.IsDead)
+        if (!isDelayingAttack && controller != null && !controller.IsBusy() && !controller.IsCinematicStandby && !controller.IsOpeningSequence && !controller.IsDead)
         {
             float dist = (playerTransform != null) ? Vector3.Distance(transform.position, playerTransform.position) : 0f;
             if (dist > optimalDistanceMax && (currentAiMoveVector.x != 0f || currentAiMoveVector.y < 0f))
@@ -503,7 +514,7 @@ public class DarknessIgnisAgent : Agent
     /// </summary>
     public override void OnActionReceived(ActionBuffers actions)
     {
-        if (controller == null || playerTransform == null || controller.IsDead) return;
+        if (controller == null || playerTransform == null || controller.IsDead || controller.IsCinematicStandby || controller.IsOpeningSequence) return;
 
         int moveAction = actions.DiscreteActions[0];
         int attackAction = actions.DiscreteActions[1];
@@ -753,7 +764,7 @@ public class DarknessIgnisAgent : Agent
     {
         var discreteActions = actionsOut.DiscreteActions;
 
-        if (controller != null && controller.IsDead)
+        if (controller != null && (controller.IsDead || controller.IsCinematicStandby || controller.IsOpeningSequence))
         {
             discreteActions[0] = 0;
             discreteActions[1] = 0;
@@ -829,6 +840,13 @@ public class DarknessIgnisAgent : Agent
     public override void WriteDiscreteActionMask(IDiscreteActionMask actionMask)
     {
         if (controller == null || playerTransform == null) return;
+
+        if (controller.IsCinematicStandby || controller.IsOpeningSequence)
+        {
+            for (int m = 1; m <= 4; m++) SafeMask(actionMask, 0, m, false);
+            for (int i = 1; i <= 5; i++) SafeMask(actionMask, 1, i, false);
+            return;
+        }
 
         float dist = Vector3.Distance(transform.position, playerTransform.position);
 

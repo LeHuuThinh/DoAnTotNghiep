@@ -15,10 +15,9 @@ MonoBehaviour:
   recipeId: recipe_acc_dragon_heart
   recipeName: Crimson Dragon Heart
   description: Supreme draconic relic pulsating with the molten heart of Red Ignis.
-    Cataclysmically surges offensive might.
   resultItem: {fileID: 11400000, guid: e59ce4706770448db59914912889858d, type: 2}
   resultQuantity: 1
-  goldCost: 650
+  goldCost: 850
   requiredMaterials:
   - materialItem: {fileID: 11400000, guid: 00b2634565da50441b55b21ca7682f65, type: 2}
     quantity: 1

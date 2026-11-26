@@ -165,8 +165,8 @@ public class IgnisSwordFlame : MonoBehaviour
                     var em = ps.emission;
                     float curRate = em.rateOverTime.constant;
                     if (curRate <= 0.001f && em.rateOverTime.constantMax > 0.001f) curRate = em.rateOverTime.constantMax;
-                    if (curRate <= 0.001f) curRate = 25f;
-                    snap.baseRateOverTime = curRate / Mathf.Max(0.1f, auraDensityMultiplier);
+                    if (curRate <= 0.001f && em.burstCount == 0) curRate = 25f;
+                    snap.baseRateOverTime = curRate > 0.001f ? curRate / Mathf.Max(0.1f, auraDensityMultiplier) : 0f;
 
                     float minS = main.startSize.constantMin;
                     float maxS = main.startSize.constantMax;
@@ -175,6 +175,9 @@ public class IgnisSwordFlame : MonoBehaviour
                     snap.baseStartSizeMin = minS / Mathf.Max(0.1f, auraSizeMultiplier);
                     snap.baseStartSizeMax = maxS / Mathf.Max(0.1f, auraSizeMultiplier);
                     snap.baseMaxParticles = Mathf.RoundToInt(main.maxParticles / Mathf.Max(0.1f, auraDensityMultiplier));
+                    snap.colorMode = main.startColor.mode;
+                    snap.baseColorMin = main.startColor.colorMin;
+                    snap.baseColorMax = main.startColor.colorMax;
                 }
 
                 snapshots.Add(snap);
@@ -187,6 +190,13 @@ public class IgnisSwordFlame : MonoBehaviour
     /// </summary>
     public void ApplyAuraSettings()
     {
+        if (Mathf.Approximately(auraDensityMultiplier, 1f)
+            && Mathf.Approximately(auraSizeMultiplier, 1f)
+            && Mathf.Approximately(auraAlphaMultiplier, 1f))
+        {
+            return;
+        }
+
         if (snapshots == null || snapshots.Count == 0)
         {
             CaptureSnapshotsIfEmpty();
@@ -200,7 +210,10 @@ public class IgnisSwordFlame : MonoBehaviour
 
             // 1. Mật độ sinh hạt & Giới hạn tối đa
             var em = snap.ps.emission;
-            em.rateOverTime = new ParticleSystem.MinMaxCurve(snap.baseRateOverTime * auraDensityMultiplier);
+            if (snap.baseRateOverTime > 0f)
+            {
+                em.rateOverTime = new ParticleSystem.MinMaxCurve(snap.baseRateOverTime * auraDensityMultiplier);
+            }
 
             var main = snap.ps.main;
             main.maxParticles = Mathf.Max(10, Mathf.RoundToInt(snap.baseMaxParticles * auraDensityMultiplier));
@@ -218,11 +231,21 @@ public class IgnisSwordFlame : MonoBehaviour
                 main.startSize = new ParticleSystem.MinMaxCurve(snap.baseStartSizeMax * auraSizeMultiplier);
             }
 
-            // 3. Độ đậm / độ trong suốt (Alpha)
-            // Luôn giữ RGB = 1 (trắng) để giữ nguyên vẹn 100% màu tím và đen huyền ảo từ ColorModule (Color over Lifetime) và Shaders
-            Color c = Color.white;
-            c.a = Mathf.Clamp01(auraAlphaMultiplier);
-            main.startColor = new ParticleSystem.MinMaxGradient(c);
+            // 3. Độ đậm / độ trong suốt (Alpha) — bảo toàn sắc độ gốc của từng prefab (Đỏ lửa vs Tím hắc ám)
+            if (snap.colorMode == ParticleSystemGradientMode.TwoColors)
+            {
+                Color cMin = snap.baseColorMin;
+                Color cMax = snap.baseColorMax;
+                cMin.a = Mathf.Clamp01(cMin.a * auraAlphaMultiplier);
+                cMax.a = Mathf.Clamp01(cMax.a * auraAlphaMultiplier);
+                main.startColor = new ParticleSystem.MinMaxGradient(cMin, cMax);
+            }
+            else
+            {
+                Color c = Color.white;
+                c.a = Mathf.Clamp01(auraAlphaMultiplier);
+                main.startColor = new ParticleSystem.MinMaxGradient(c);
+            }
         }
     }
 
@@ -287,7 +310,9 @@ public class IgnisSwordFlame : MonoBehaviour
 
                 if (active)
                 {
-                    if (!ps.isPlaying)
+                    var em = ps.emission;
+                    if (!em.enabled) em.enabled = true;
+                    if (!ps.isEmitting)
                     {
                         ps.Play(true);
                     }
@@ -308,6 +333,10 @@ public class IgnisSwordFlame : MonoBehaviour
 
         if (swordLight != null)
         {
+            if (active)
+            {
+                swordLight.renderMode = LightRenderMode.ForcePixel;
+            }
             if (instant)
             {
                 if (lightFadeRoutine != null)

@@ -5,6 +5,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
+using InfiniteLabyrinth.Interaction;
 
 namespace InfiniteLabyrinth.Editor
 {
@@ -32,11 +33,16 @@ namespace InfiniteLabyrinth.Editor
 
         private static void AutoCheckAndConfigureDungeonProps()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+
             Scene activeScene = SceneManager.GetActiveScene();
             if (activeScene.path == DUNGEON_SCENE_PATH)
             {
                 var decorator = Object.FindAnyObjectByType<DungeonPropDecorator>();
-                if (decorator != null && (decorator.wallTorchPrefab == null || decorator.breakableBarrelPrefabs.Count == 0 || decorator.tablePrefabs.Count == 0))
+                var victoryDirector = Object.FindAnyObjectByType<BossVictoryDirector>();
+                bool needsDecoratorSetup = decorator != null && (decorator.wallTorchPrefab == null || decorator.breakableBarrelPrefabs.Count == 0 || decorator.tablePrefabs.Count == 0 || decorator.bossCharacterPrefabs == null || decorator.bossCharacterPrefabs.Count < 3);
+                bool needsVictorySetup = victoryDirector != null && !victoryDirector.HasAllPedestalAndLootRefs;
+                if (needsDecoratorSetup || needsVictorySetup)
                 {
                     ConfigureAndSaveDungeonProps(silent: true);
                 }
@@ -84,6 +90,14 @@ namespace InfiniteLabyrinth.Editor
             // Nạp toàn bộ Prefabs từ Project
             decorator.LoadAllPrefabsFromProject();
 
+            // Nạp toàn bộ Prefab phần thưởng & 6 nguyên liệu Boss cho BossVictoryDirector (Build Standalone/Android)
+            var victoryDirector = Object.FindAnyObjectByType<BossVictoryDirector>();
+            if (victoryDirector != null)
+            {
+                victoryDirector.EnsurePedestalPrefabs();
+                EditorUtility.SetDirty(victoryDirector);
+            }
+
             // Đánh dấu bẩn component và scene để Unity ghi đè file YAML trên ổ cứng
             EditorUtility.SetDirty(decorator);
             EditorSceneManager.MarkSceneDirty(dungeonScene);
@@ -98,7 +112,8 @@ namespace InfiniteLabyrinth.Editor
                               $"• Bàn ghế nội thất: {decorator.tablePrefabs.Count} bàn, {decorator.chairPrefabs.Count} ghế\n" +
                               $"• Rương & Thùng gỗ: {decorator.breakableBarrelPrefabs.Count} thùng, Regular: {(decorator.regularChestPrefab != null ? "OK" : "Null")}\n" +
                               $"• Mẫu kiến trúc: {decorator.wallTemplatePrefabs.Count} Wall, {decorator.propTemplatePrefabs.Count} Prop\n" +
-                              $"• Boss Arena: Pedestal: {(decorator.bossPedestalPrefab != null ? "OK" : "Null")}, Gate: {(decorator.bossGatePrefab != null ? "OK" : "Null")}");
+                              $"• Boss Arena: Pedestal: {(decorator.bossPedestalPrefab != null ? "OK" : "Null")}, Gate: {(decorator.bossGatePrefab != null ? "OK" : "Null")}, Boss Pool: {decorator.bossCharacterPrefabs?.Count ?? 0}\n" +
+                              $"• BossVictoryDirector Loot & Pedestal Refs: {(victoryDirector != null ? (victoryDirector.HasAllPedestalAndLootRefs ? "OK" : "Thiếu ref") : "Không tìm thấy")}");
                 }
                 else
                 {

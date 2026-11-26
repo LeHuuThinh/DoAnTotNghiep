@@ -91,15 +91,18 @@ MonoBehaviour:
   lootTable:
   - item: {fileID: 11400000, guid: 2ec3dab76ad431e419c18c263e89288d, type: 2}
     randomItemPool: []
-    dropChance: 0.25
+    dropChance: 0.18
     minQuantity: 1
     maxQuantity: 1
     minFloor: 1
     maxFloor: 999
+    exclusiveGroup: 
+    bossFilter: 0
+    ignoreEliteDropBonus: 0
   goldItemData: {fileID: 11400000, guid: c859c0b25f96a57428f5cdf52ccfd7e4, type: 2}
-  goldDropChance: 0.5
+  goldDropChance: 0.4
   minGold: 1
-  maxGold: 3
+  maxGold: 2
   minDropRadius: 0.8
   maxDropRadius: 2
   arcHeight: 1.3
@@ -108,7 +111,10 @@ MonoBehaviour:
   useForwardCone: 0
   wallSafetyPadding: 0.35
   autoDropOnDeath: 1
+  filterLootByBossKind: 0
+  targetBossKind: 0
   isEliteDrop: 0
+  eliteBonusLootTable: []
   eliteGearPool: []
   eliteGearDropChance: 0.25
 --- !u!1001 &1621880361216314725

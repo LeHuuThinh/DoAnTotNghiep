@@ -341,7 +341,12 @@ public partial class DungeonPropDecorator : MonoBehaviour
   public GameObject bossGatePrefab;        // BossGate.prefab (Đại Môn Phong Ấn & Cổng Sương Mù)
   [Header("Prefabs Boss & Bục Đấu Trường (Task D02-4)")]
   public GameObject bossPedestalPrefab;    // BossPedestal.prefab
-  public GameObject bossCharacterPrefab;   // Boss_IceGolem.prefab
+  public GameObject bossCharacterPrefab;   // Fallback Boss_IceGolem.prefab
+  [Tooltip("Danh sách Pool 3 Boss sẽ được chọn ngẫu nhiên cho mỗi tầng (Ice Golem, Red Ignis, Darkness Ignis)")]
+  public List<GameObject> bossCharacterPrefabs = new List<GameObject>();
+  [Tooltip("Tránh random trùng liên tiếp cùng 1 Boss giữa 2 tầng kế tiếp")]
+  public bool avoidConsecutiveDuplicateBoss = true;
+  private static string lastSpawnedBossName = "";
   [Tooltip("Góc xoay Y của Bục Đá (độ, tùy chỉnh theo mặt trước bục)")]
   public float bossPedestalRotationY = 0f;
   [Tooltip("Góc xoay Y của Boss trên bục (độ, mặc định 180 để quay mặt về hướng Nam nhìn ra cửa lớn)")]
@@ -416,8 +421,33 @@ public partial class DungeonPropDecorator : MonoBehaviour
     {
       bossCharacterPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Characters/Boss/IceGolem/Boss_IceGolem.prefab");
     }
+    EnsureBossPoolLoadedEditor();
 #endif
   }
+
+#if UNITY_EDITOR
+  private void EnsureBossPoolLoadedEditor()
+  {
+    if (bossCharacterPrefabs == null) bossCharacterPrefabs = new List<GameObject>();
+    bossCharacterPrefabs.RemoveAll(p => p == null);
+
+    string[] defaultBossPaths =
+    {
+      "Assets/Characters/Boss/IceGolem/Boss_IceGolem.prefab",
+      "Assets/Characters/Boss/IgnisDo/Boss_RedIgnis.prefab",
+      "Assets/Characters/Boss/IgnisTim/Boss_DarknessIgnis.prefab"
+    };
+
+    foreach (string path in defaultBossPaths)
+    {
+      var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+      if (prefab != null && !bossCharacterPrefabs.Contains(prefab))
+      {
+        bossCharacterPrefabs.Add(prefab);
+      }
+    }
+  }
+#endif
 
 #if UNITY_EDITOR
   /// <summary>
@@ -584,9 +614,9 @@ public partial class DungeonPropDecorator : MonoBehaviour
     {
       bossCharacterPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Characters/Boss/IceGolem/Boss_IceGolem.prefab");
     }
+    EnsureBossPoolLoadedEditor();
 
     templateBoundsCache.Clear();
-    UnityEditor.EditorUtility.SetDirty(this);
     Debug.Log($"<color=green>[DungeonPropDecorator]</color> Tải tự động thành công: <b>{guids.Length}</b> prefabs thường, <b>{wallTemplatePrefabs.Count}</b> wall templates, <b>{propTemplatePrefabs.Count}</b> prop templates từ '{folder}'.");
   }
 #endif
@@ -1273,7 +1303,7 @@ public partial class DungeonPropDecorator : MonoBehaviour
   }
 
   /// <summary>
-  /// Tự động sinh Bục Đá (BossPedestal) tại vách đối diện cửa vào (vách Bắc) và sinh Boss Ice Golem trên bục (Task D02-4)
+  /// Tự động sinh Bục Đá (BossPedestal) tại vách đối diện cửa vào (vách Bắc) và random 1 trong 3 Boss (Ice Golem, Red Ignis, Darkness Ignis)
   /// </summary>
   private void SpawnBossArenaEntities(DungeonData data, RoomData room, Transform roomPropsRoot, float tileSize)
   {
@@ -1291,14 +1321,16 @@ public partial class DungeonPropDecorator : MonoBehaviour
 #endif
     }
 
+#if UNITY_EDITOR
+    EnsureBossPoolLoadedEditor();
+#endif
+
     // Tọa độ bục đá: Đặt tại vách đối diện cửa vào (vách Bắc của phòng Boss)
-    // Căn giữa theo trục X của phòng, trục Z lùi theo bossPedestalNorthOffset từ mép vách Bắc
     float pedestalX = (room.bounds.x + room.bounds.width / 2.0f) * tileSize;
     float northWallZ = (room.bounds.y + room.bounds.height) * tileSize;
     float pedestalZ = northWallZ - bossPedestalNorthOffset;
     Vector3 pedestalPos = new Vector3(pedestalX, 0f, pedestalZ);
 
-    // Bục quay mặt về hướng Nam (mặc định 0 độ để đón Player từ cửa Nam đi vào)
     Quaternion pedestalRot = Quaternion.Euler(0f, bossPedestalRotationY, 0f);
 
     GameObject pedestalObj = null;
@@ -1307,7 +1339,7 @@ public partial class DungeonPropDecorator : MonoBehaviour
       pedestalObj = Instantiate(bossPedestalPrefab, pedestalPos, pedestalRot, roomPropsRoot);
       pedestalObj.name = "BossArena_Pedestal";
 
-      // Gắn NavMeshModifier để Boss và quái không leo lộn xộn lên bệ đá sau khi nhảy xuống
+      // Gắn NavMeshModifier để Boss và quái không leo lộn xộn lên bệ đá sau khi nhảy/bước xuống
       var navMod = pedestalObj.GetComponent<Unity.AI.Navigation.NavMeshModifier>();
       if (navMod == null) navMod = pedestalObj.AddComponent<Unity.AI.Navigation.NavMeshModifier>();
       navMod.overrideArea = true;
@@ -1317,13 +1349,70 @@ public partial class DungeonPropDecorator : MonoBehaviour
       Debug.Log($"<color=cyan>[DungeonPropDecorator]</color> 🏛️ Đã dựng Bục Đá Boss (BossPedestal) tại {pedestalPos} (Vách Bắc, quay về Nam)");
     }
 
-    // Tọa độ sinh Boss: Ưu tiên socket [Boss_Socket] trên bục
+    // Chọn ngẫu nhiên 1 Boss trong Pool 3 Boss
+    GameObject chosenBossPrefab = SelectRandomBossPrefab();
+    if (chosenBossPrefab == null)
+    {
+      Debug.LogWarning("<color=orange>[DungeonPropDecorator]</color> Không tìm thấy prefab Boss nào trong Pool!");
+      return;
+    }
+
+    GameObject bossObj = SpawnBossAtPedestal(chosenBossPrefab, pedestalObj, pedestalPos, roomPropsRoot);
+    if (bossObj != null)
+    {
+      bool isIgnisBoss = bossObj.GetComponent<RedIgnisController>() != null
+                      || bossObj.GetComponent<DarknessIgnisController>() != null;
+      string spawnWhere = isIgnisBoss ? "Cầu Thang Trái Bục Đá" : "Đỉnh Bục Đá 12m";
+      Debug.Log($"<color=cyan>[DungeonPropDecorator]</color> ⚔️ Đã sinh Boss '{bossObj.name}' tại {spawnWhere} (Y = {bossObj.transform.position.y:F1}, pos = {bossObj.transform.position})");
+    }
+  }
+
+  private GameObject SpawnBossAtPedestal(GameObject prefab, GameObject pedestalObj, Vector3 pedestalPos, Transform parent)
+  {
+    if (prefab == null) return null;
+
+    bool isIgnisBoss = prefab.GetComponent<RedIgnisController>() != null
+                    || prefab.GetComponent<DarknessIgnisController>() != null;
+
     Vector3 bossSpawnPos = pedestalPos + new Vector3(0f, 12f, 0f);
     Quaternion bossSpawnRot = Quaternion.Euler(0f, bossRotationY, 0f);
 
-    if (pedestalObj != null)
+    if (isIgnisBoss)
     {
-      Transform socket = FindSocketRecursive(pedestalObj.transform, "[Boss_Socket]");
+      Transform ignisStartSocket = pedestalObj != null
+        ? BossArenaBoundsHelper.FindSocketRecursive(pedestalObj.transform, "[Ignis_Start_Socket]")
+        : null;
+      Transform ignisLandingSocket = pedestalObj != null
+        ? BossArenaBoundsHelper.FindSocketRecursive(pedestalObj.transform, "[Ignis_Landing_Socket]")
+        : null;
+
+      if (ignisStartSocket != null)
+      {
+        bossSpawnPos = ignisStartSocket.position;
+      }
+      else if (pedestalObj != null)
+      {
+        bossSpawnPos = pedestalObj.transform.TransformPoint(new Vector3(13.5f, 6f, 0.5f));
+      }
+      else
+      {
+        bossSpawnPos = pedestalPos + new Vector3(13.5f, 6f, 0.5f);
+      }
+
+      Vector3 targetFloorPos = ignisLandingSocket != null
+        ? ignisLandingSocket.position
+        : (pedestalObj != null ? pedestalObj.transform.TransformPoint(new Vector3(13.5f, 0f, -7f)) : pedestalPos + new Vector3(13.5f, 0f, -7f));
+
+      Vector3 dirToLanding = targetFloorPos - bossSpawnPos;
+      dirToLanding.y = 0f;
+      if (dirToLanding.sqrMagnitude > 0.01f)
+      {
+        bossSpawnRot = Quaternion.LookRotation(dirToLanding.normalized);
+      }
+    }
+    else if (pedestalObj != null)
+    {
+      Transform socket = BossArenaBoundsHelper.FindSocketRecursive(pedestalObj.transform, "[Boss_Socket]");
       if (socket != null)
       {
         bossSpawnPos = socket.position;
@@ -1331,18 +1420,121 @@ public partial class DungeonPropDecorator : MonoBehaviour
       }
     }
 
-    if (bossCharacterPrefab != null)
-    {
-      GameObject bossObj = Instantiate(bossCharacterPrefab, bossSpawnPos, bossSpawnRot, roomPropsRoot);
-      bossObj.name = "Boss_IceGolem";
+    GameObject bossObj = parent != null
+      ? Instantiate(prefab, bossSpawnPos, bossSpawnRot, parent)
+      : Instantiate(prefab, bossSpawnPos, bossSpawnRot);
+    bossObj.name = prefab.name;
 
-      IceGolemController bossCtrl = bossObj.GetComponent<IceGolemController>();
-      if (bossCtrl != null)
-      {
-        bossCtrl.SetStandbyOnPedestal(true);
-      }
-      Debug.Log($"<color=cyan>[DungeonPropDecorator]</color> ❄️ Đã sinh Boss Ice Golem trên đỉnh Bục Đá (Y = {bossSpawnPos.y:F1}) tại {bossSpawnPos}");
+    IBossEncounter bossEncounter = bossObj.GetComponent<IBossEncounter>();
+    if (bossEncounter != null)
+    {
+      bossEncounter.SetStandbyOnPedestal(true);
     }
+
+    lastSpawnedBossName = prefab.name;
+    return bossObj;
+  }
+
+  public List<GameObject> GetValidBossPool()
+  {
+#if UNITY_EDITOR
+    EnsureBossPoolLoadedEditor();
+#endif
+    List<GameObject> validPool = new List<GameObject>();
+    if (bossCharacterPrefabs != null)
+    {
+      for (int i = 0; i < bossCharacterPrefabs.Count; i++)
+      {
+        if (bossCharacterPrefabs[i] != null && !validPool.Contains(bossCharacterPrefabs[i]))
+        {
+          validPool.Add(bossCharacterPrefabs[i]);
+        }
+      }
+    }
+    if (validPool.Count == 0 && bossCharacterPrefab != null)
+    {
+      validPool.Add(bossCharacterPrefab);
+    }
+    return validPool;
+  }
+
+  public IBossEncounter SwitchBossAtGate(BossKind? targetKind = null)
+  {
+    List<GameObject> validPool = GetValidBossPool();
+    if (validPool.Count == 0) return null;
+
+    IBossEncounter currentBoss = BossArenaBoundsHelper.FindActiveBossEncounter();
+    GameObject nextPrefab = null;
+
+    if (targetKind.HasValue)
+    {
+      nextPrefab = validPool.Find(p =>
+      {
+        var enc = p.GetComponent<IBossEncounter>();
+        return enc != null && enc.Kind == targetKind.Value;
+      });
+    }
+
+    if (nextPrefab == null && currentBoss != null && validPool.Count > 1)
+    {
+      int curIdx = validPool.FindIndex(p =>
+      {
+        var enc = p.GetComponent<IBossEncounter>();
+        return enc != null && enc.Kind == currentBoss.Kind;
+      });
+      nextPrefab = validPool[(curIdx >= 0 ? (curIdx + 1) : 0) % validPool.Count];
+    }
+
+    if (nextPrefab == null) nextPrefab = validPool[0];
+
+    GameObject pedestalObj = GameObject.Find("BossArena_Pedestal") ?? GameObject.Find("BossPedestal");
+    Vector3 pedestalPos = pedestalObj != null ? pedestalObj.transform.position : Vector3.zero;
+    Transform parent = currentBoss != null && currentBoss.BossTransform != null
+      ? currentBoss.BossTransform.parent
+      : (pedestalObj != null ? pedestalObj.transform.parent : null);
+
+    if (currentBoss != null && currentBoss.BossTransform != null)
+    {
+      GameObject oldGo = currentBoss.BossTransform.gameObject;
+      oldGo.SetActive(false);
+      Destroy(oldGo);
+    }
+
+    GameObject newBossGo = SpawnBossAtPedestal(nextPrefab, pedestalObj, pedestalPos, parent);
+    return newBossGo != null ? newBossGo.GetComponent<IBossEncounter>() : null;
+  }
+
+  private GameObject SelectRandomBossPrefab()
+  {
+    List<GameObject> validPool = new List<GameObject>();
+    if (bossCharacterPrefabs != null)
+    {
+      for (int i = 0; i < bossCharacterPrefabs.Count; i++)
+      {
+        if (bossCharacterPrefabs[i] != null && !validPool.Contains(bossCharacterPrefabs[i]))
+        {
+          validPool.Add(bossCharacterPrefabs[i]);
+        }
+      }
+    }
+
+    if (validPool.Count == 0 && bossCharacterPrefab != null)
+    {
+      validPool.Add(bossCharacterPrefab);
+    }
+
+    if (validPool.Count == 0) return null;
+
+    List<GameObject> candidates = validPool;
+    if (avoidConsecutiveDuplicateBoss && validPool.Count > 1 && !string.IsNullOrEmpty(lastSpawnedBossName))
+    {
+      List<GameObject> filtered = validPool.FindAll(p => p.name != lastSpawnedBossName);
+      if (filtered.Count > 0) candidates = filtered;
+    }
+
+    GameObject selected = candidates[Random.Range(0, candidates.Count)];
+    lastSpawnedBossName = selected.name;
+    return selected;
   }
 
   private Transform FindSocketRecursive(Transform parent, string socketName)

@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: InfiniteLabyrinth.Blacksmith::InfiniteLabyrinth.Blacksmith.CraftingRecipe
   recipeId: recipe_acc_void_eye
   recipeName: Void Eye Pendant
-  description: A relic from the abyssal cosmic eye that gazes into the void. Catastrophically
-    magnifies critical strike impact (+25% Critical Damage).
+  description: A relic from the abyssal cosmic eye that catastrophically magnifies
+    critical strike impact.
   resultItem: {fileID: 11400000, guid: 8d5dd87f9088433392d6c9ca7918f585, type: 2}
   resultQuantity: 1
-  goldCost: 600
+  goldCost: 850
   requiredMaterials:
-  - materialItem: {fileID: 11400000, guid: b175101cd64834c4096c4fc8122bee76, type: 2}
-    quantity: 4
   - materialItem: {fileID: 11400000, guid: 7b216b1277e5c2c4ca1027b72c06b758, type: 2}
-    quantity: 2
+    quantity: 1
+  - materialItem: {fileID: 11400000, guid: b175101cd64834c4096c4fc8122bee76, type: 2}
+    quantity: 3
   - materialItem: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8002, type: 2}
     quantity: 1

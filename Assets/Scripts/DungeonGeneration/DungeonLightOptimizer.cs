@@ -124,9 +124,10 @@ public class DungeonLightOptimizer : MonoBehaviour
       Light l = lights[i];
       if (l == null) continue;
 
-      // Bỏ qua đèn thuộc đối tượng tương tác (Rương báu, item pickup) để tránh bật/tắt nhầm
+      // Bỏ qua đèn thuộc đối tượng tương tác (Rương báu, item pickup) hoặc Boss / Quái / Player
       if (l.GetComponentInParent<InfiniteLabyrinth.Inventory.ChestInteractable>() != null ||
-          l.GetComponentInParent<InfiniteLabyrinth.Inventory.WorldItemPickup>() != null)
+          l.GetComponentInParent<InfiniteLabyrinth.Inventory.WorldItemPickup>() != null ||
+          ShouldSkipOptimization(l))
       {
         continue;
       }
@@ -179,9 +180,10 @@ public class DungeonLightOptimizer : MonoBehaviour
       ParticleSystem ps = allParticles[i];
       if (ps == null || registeredParticles.Contains(ps)) continue;
 
-      // Bỏ qua hạt thuộc đối tượng tương tác (Rương báu, item pickup)
+      // Bỏ qua hạt thuộc đối tượng tương tác (Rương báu, item pickup) hoặc Boss / Quái / Player
       if (ps.GetComponentInParent<InfiniteLabyrinth.Inventory.ChestInteractable>() != null ||
-          ps.GetComponentInParent<InfiniteLabyrinth.Inventory.WorldItemPickup>() != null)
+          ps.GetComponentInParent<InfiniteLabyrinth.Inventory.WorldItemPickup>() != null ||
+          ShouldSkipOptimization(ps))
       {
         continue;
       }
@@ -560,5 +562,14 @@ public class DungeonLightOptimizer : MonoBehaviour
     }
 
     UpdateLightsImmediate(true);
+  }
+
+  private static bool ShouldSkipOptimization(Component comp)
+  {
+    if (comp == null) return true;
+    return comp.GetComponentInParent<IBossEncounter>() != null
+        || comp.GetComponentInParent<IgnisSwordFlame>() != null
+        || comp.GetComponentInParent<EnemyAIBase>() != null
+        || comp.GetComponentInParent<PlayerController>() != null;
   }
 }

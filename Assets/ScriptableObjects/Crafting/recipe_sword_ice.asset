@@ -18,11 +18,11 @@ MonoBehaviour:
     targets to the bone.
   resultItem: {fileID: 11400000, guid: 3721843f2fc6e4047a32332e3c1f758e, type: 2}
   resultQuantity: 1
-  goldCost: 500
+  goldCost: 600
   requiredMaterials:
   - materialItem: {fileID: 11400000, guid: d607f6844e69096449d100f1442f234d, type: 2}
     quantity: 1
   - materialItem: {fileID: 11400000, guid: 0600cc650835ff64f9d30e08d9b7b7e1, type: 2}
     quantity: 2
   - materialItem: {fileID: 11400000, guid: 078ecae869069834aa0e5e7a79433edd, type: 2}
-    quantity: 4
+    quantity: 5

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87c3ea9d20b64deca9d361c8fe551ac9, type: 3}
+  m_Name: recipe_sword_excalibur
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Blacksmith.CraftingRecipe
+  recipeId: recipe_sword_excalibur
+  recipeName: Excalibur Sovereign
+  description: The sovereign holy blade reforged using the Void Singularity Eye and
+    Abyssal Essence.
+  resultItem: {fileID: 11400000, guid: 7dd88f621b0e8a24788530f81ac7bd16, type: 2}
+  resultQuantity: 1
+  goldCost: 1050
+  requiredMaterials:
+  - materialItem: {fileID: 11400000, guid: 7b216b1277e5c2c4ca1027b72c06b758, type: 2}
+    quantity: 1
+  - materialItem: {fileID: 11400000, guid: b175101cd64834c4096c4fc8122bee76, type: 2}
+    quantity: 3
+  - materialItem: {fileID: 11400000, guid: c8e4a6db4e421654787fae0a632deb8f, type: 2}
+    quantity: 2
+  - materialItem: {fileID: 11400000, guid: b179c3d4e5f608192a3b4c5d6e7f8002, type: 2}
+    quantity: 1
