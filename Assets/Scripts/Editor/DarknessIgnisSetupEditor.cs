@@ -152,6 +152,7 @@ namespace InfiniteLabyrinth.EditorTools
             EnsureParameter(controller, "TeleportSlash", AnimatorControllerParameterType.Trigger);
             EnsureParameter(controller, "AttackSlash", AnimatorControllerParameterType.Trigger);
             EnsureParameter(controller, "Dead", AnimatorControllerParameterType.Trigger);
+            EnsureParameter(controller, "Weaken", AnimatorControllerParameterType.Trigger);
 
             // 2. Tải Animation Clips
             AnimationClip clipIdle = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "IdleDI.anim");
@@ -165,6 +166,8 @@ namespace InfiniteLabyrinth.EditorTools
             AnimationClip clipTeleportSlash = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "TeleportSlash.anim");
             AnimationClip clipAttackSlash = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "AttackSlashDI.anim");
             AnimationClip clipDead = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "DeadDI.anim");
+            AnimationClip clipWeakenFront = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "WeakenFrontDI.anim");
+            AnimationClip clipWeakenBack = AssetDatabase.LoadAssetAtPath<AnimationClip>(AnimDir + "WeakenBackDI.anim");
 
             // 3. Tạo các States
             AnimatorState stateIdle = sm.AddState("IdleDI", new Vector3(300, 100, 0));
@@ -209,35 +212,41 @@ namespace InfiniteLabyrinth.EditorTools
             AnimatorState stateAttackSlash = sm.AddState("AttackSlashDI", new Vector3(800, 360, 0));
             stateAttackSlash.motion = clipAttackSlash;
 
+            AnimatorState stateWeakenFront = sm.AddState("WeakenFrontDI", new Vector3(800, 440, 0));
+            stateWeakenFront.motion = clipWeakenFront;
+
+            AnimatorState stateWeakenBack = sm.AddState("WeakenBackDI", new Vector3(800, 520, 0));
+            stateWeakenBack.motion = clipWeakenBack;
+
             // 4. Locomotion Transitions (MoveType: 0 = Idle, 1 = Tới, 2 = Lùi, 3 = Trái, 4 = Phải)
-            AddTransition(stateIdle, stateWalkDN, "MoveType", AnimatorConditionMode.Equals, 1, 0.15f, false);
-            AddTransition(stateWalkDN, stateIdle, "MoveType", AnimatorConditionMode.Equals, 0, 0.15f, false);
+            AddTransition(stateIdle, stateWalkDN, "MoveType", AnimatorConditionMode.Equals, 1, 0.10f, false);
+            AddTransition(stateWalkDN, stateIdle, "MoveType", AnimatorConditionMode.Equals, 0, 0.10f, false);
 
-            AddTransition(stateIdle, stateWalkBack, "MoveType", AnimatorConditionMode.Equals, 2, 0.15f, false);
-            AddTransition(stateWalkBack, stateIdle, "MoveType", AnimatorConditionMode.Equals, 0, 0.15f, false);
+            AddTransition(stateIdle, stateWalkBack, "MoveType", AnimatorConditionMode.Equals, 2, 0.10f, false);
+            AddTransition(stateWalkBack, stateIdle, "MoveType", AnimatorConditionMode.Equals, 0, 0.10f, false);
 
-            AddTransition(stateIdle, stateWalkLeft, "MoveType", AnimatorConditionMode.Equals, 3, 0.15f, false);
-            AddTransition(stateWalkLeft, stateIdle, "MoveType", AnimatorConditionMode.Equals, 0, 0.15f, false);
+            AddTransition(stateIdle, stateWalkLeft, "MoveType", AnimatorConditionMode.Equals, 3, 0.10f, false);
+            AddTransition(stateWalkLeft, stateIdle, "MoveType", AnimatorConditionMode.Equals, 0, 0.10f, false);
 
-            AddTransition(stateIdle, stateWalkRight, "MoveType", AnimatorConditionMode.Equals, 4, 0.15f, false);
-            AddTransition(stateWalkRight, stateIdle, "MoveType", AnimatorConditionMode.Equals, 0, 0.15f, false);
+            AddTransition(stateIdle, stateWalkRight, "MoveType", AnimatorConditionMode.Equals, 4, 0.10f, false);
+            AddTransition(stateWalkRight, stateIdle, "MoveType", AnimatorConditionMode.Equals, 0, 0.10f, false);
 
             // Chuyển hướng trực tiếp giữa các hướng đi bộ
-            AddTransition(stateWalkDN, stateWalkBack, "MoveType", AnimatorConditionMode.Equals, 2, 0.15f, false);
-            AddTransition(stateWalkDN, stateWalkLeft, "MoveType", AnimatorConditionMode.Equals, 3, 0.15f, false);
-            AddTransition(stateWalkDN, stateWalkRight, "MoveType", AnimatorConditionMode.Equals, 4, 0.15f, false);
+            AddTransition(stateWalkDN, stateWalkBack, "MoveType", AnimatorConditionMode.Equals, 2, 0.10f, false);
+            AddTransition(stateWalkDN, stateWalkLeft, "MoveType", AnimatorConditionMode.Equals, 3, 0.10f, false);
+            AddTransition(stateWalkDN, stateWalkRight, "MoveType", AnimatorConditionMode.Equals, 4, 0.10f, false);
 
-            AddTransition(stateWalkBack, stateWalkDN, "MoveType", AnimatorConditionMode.Equals, 1, 0.15f, false);
-            AddTransition(stateWalkBack, stateWalkLeft, "MoveType", AnimatorConditionMode.Equals, 3, 0.15f, false);
-            AddTransition(stateWalkBack, stateWalkRight, "MoveType", AnimatorConditionMode.Equals, 4, 0.15f, false);
+            AddTransition(stateWalkBack, stateWalkDN, "MoveType", AnimatorConditionMode.Equals, 1, 0.10f, false);
+            AddTransition(stateWalkBack, stateWalkLeft, "MoveType", AnimatorConditionMode.Equals, 3, 0.10f, false);
+            AddTransition(stateWalkBack, stateWalkRight, "MoveType", AnimatorConditionMode.Equals, 4, 0.10f, false);
 
-            AddTransition(stateWalkLeft, stateWalkDN, "MoveType", AnimatorConditionMode.Equals, 1, 0.15f, false);
-            AddTransition(stateWalkLeft, stateWalkBack, "MoveType", AnimatorConditionMode.Equals, 2, 0.15f, false);
-            AddTransition(stateWalkLeft, stateWalkRight, "MoveType", AnimatorConditionMode.Equals, 4, 0.15f, false);
+            AddTransition(stateWalkLeft, stateWalkDN, "MoveType", AnimatorConditionMode.Equals, 1, 0.10f, false);
+            AddTransition(stateWalkLeft, stateWalkBack, "MoveType", AnimatorConditionMode.Equals, 2, 0.10f, false);
+            AddTransition(stateWalkLeft, stateWalkRight, "MoveType", AnimatorConditionMode.Equals, 4, 0.10f, false);
 
-            AddTransition(stateWalkRight, stateWalkDN, "MoveType", AnimatorConditionMode.Equals, 1, 0.15f, false);
-            AddTransition(stateWalkRight, stateWalkBack, "MoveType", AnimatorConditionMode.Equals, 2, 0.15f, false);
-            AddTransition(stateWalkRight, stateWalkLeft, "MoveType", AnimatorConditionMode.Equals, 3, 0.15f, false);
+            AddTransition(stateWalkRight, stateWalkDN, "MoveType", AnimatorConditionMode.Equals, 1, 0.10f, false);
+            AddTransition(stateWalkRight, stateWalkBack, "MoveType", AnimatorConditionMode.Equals, 2, 0.10f, false);
+            AddTransition(stateWalkRight, stateWalkLeft, "MoveType", AnimatorConditionMode.Equals, 3, 0.10f, false);
 
             // 5. AnyState Attacks & Dead
             AddAnyStateTrigger(sm, stateHorizontalSlash, "HorizontalSlash", 0.08f);
@@ -256,6 +265,10 @@ namespace InfiniteLabyrinth.EditorTools
             AddReturnToIdle(stateAttackSlash, stateIdle, 0.88f, 0.2f);
 
             AddAnyStateTrigger(sm, stateDead, "Dead", 0.10f);
+
+            AddAnyStateTrigger(sm, stateWeakenFront, "Weaken", 0.08f);
+            AddReturnToIdle(stateWeakenFront, stateWeakenBack, 0.96f, 0.15f);
+            AddReturnToIdle(stateWeakenBack, stateIdle, 0.95f, 0.2f);
 
             EditorUtility.SetDirty(controller);
             Debug.Log("<color=cyan>[Darkness Ignis Setup] Đã cấu hình xong DarkNightAnimator.controller!</color>");
@@ -387,6 +400,10 @@ namespace InfiniteLabyrinth.EditorTools
 
             SetDefaultFloatIfUnset(so, "bossMaxHealth", 1200f);
             SetDefaultFloatIfUnset(so, "bossDefense", 25f);
+            SetDefaultFloatIfUnset(so, "maxPoise", 400f);
+            SetDefaultFloatIfUnset(so, "currentPoise", 400f);
+            SetDefaultFloatIfUnset(so, "weakenFrontDuration", 4.27f);
+            SetDefaultFloatIfUnset(so, "weakenBackDuration", 3.63f);
             SetDefaultFloatIfUnset(so, "moveSpeed", 4.2f);
             SetDefaultFloatIfUnset(so, "backwardSpeed", 1.8f);
             SetDefaultFloatIfUnset(so, "strafeSpeed", 1.9f);
@@ -397,7 +414,7 @@ namespace InfiniteLabyrinth.EditorTools
 
             // Kỹ năng 1: HorizontalSlashDI
             SetDefaultFloatIfUnset(so, "horizontalSlashDamage", 50f);
-            SetDefaultFloatIfUnset(so, "horizontalSlashCooldown", 6.0f);
+            SetDefaultFloatIfUnset(so, "horizontalSlashCooldown", 10.0f);
             SetDefaultFloatIfUnset(so, "horizontalSlashDelay", 0.40f);
             SetDefaultFloatIfUnset(so, "horizontalSlashProjectileSpeed", 20f);
             SetDefaultFloatIfUnset(so, "horizontalSlashTiltAngle", 0f);
@@ -407,11 +424,12 @@ namespace InfiniteLabyrinth.EditorTools
 
             // Kỹ năng 2: JumpAttackDI
             SetDefaultFloatIfUnset(so, "jumpAttackDamage", 80f);
-            SetDefaultFloatIfUnset(so, "jumpAttackCooldown", 9.0f);
+            SetDefaultFloatIfUnset(so, "jumpAttackCooldown", 12.0f);
             SetDefaultFloatIfUnset(so, "jumpAttackWindupDelay", 0.25f);
             SetDefaultFloatIfUnset(so, "jumpAttackLeapDuration", 0.85f);
             SetDefaultFloatIfUnset(so, "jumpLeapSpeed", 12.0f);
             SetDefaultFloatIfUnset(so, "jumpLeapDistance", 25.0f);
+            SetDefaultFloatIfUnset(so, "jumpAttackMinDistance", 10.0f);
             SetDefaultFloatIfUnset(so, "jumpStopOffset", 1.3f);
             SetDefaultFloatIfUnset(so, "jumpAttackApexHeight", 1.8f);
             SetDefaultFloatIfUnset(so, "jumpAttackRadius", 2.4f);
@@ -425,6 +443,8 @@ namespace InfiniteLabyrinth.EditorTools
             SetDefaultFloatIfUnset(so, "comboLungeDistance", 0.55f);
             SetDefaultFloatIfUnset(so, "comboHitRadius", 3.2f);
             SetDefaultFloatIfUnset(so, "comboAttackFacingOffset", 0f);
+            SetDefaultFloatIfUnset(so, "weakenFrontFacingOffset", 20f);
+            SetDefaultFloatIfUnset(so, "weakenBackFacingOffset", 20f);
             SetDefaultFloatIfUnset(so, "comboAttackReach", 2.4f);
             SetDefaultFloatIfUnset(so, "comboAttackMaxAngle", 65f);
             SetDefaultFloatIfUnset(so, "comboRecoveryDuration", 0.90f);

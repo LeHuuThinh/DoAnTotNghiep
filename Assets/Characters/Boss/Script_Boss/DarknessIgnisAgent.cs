@@ -44,11 +44,11 @@ public class DarknessIgnisAgent : Agent
     [Tooltip("Bán kính đấu trường (mét)")]
     [SerializeField] private float arenaRadius = 25f;
     [Tooltip("Cự ly tối ưu tối thiểu (mét) - Dưới cự ly này Boss sẽ khóa tiến, tránh húc vào mặt Player")]
-    [SerializeField] private float optimalDistanceMin = 3.5f;
+    [SerializeField] private float optimalDistanceMin = 3.2f;
     [Tooltip("Cự ly tối ưu tối đa (mét) - Trong khoảng Min - Max là vùng vờn dạt ngang (Circling)")]
-    [SerializeField] private float optimalDistanceMax = 6.5f;
+    [SerializeField] private float optimalDistanceMax = 6.0f;
     [Tooltip("Cự ly tối đa cho phép Boss đi lùi (mét). Mặc định bằng optimalDistanceMax để cấm lùi khi ở xa")]
-    [SerializeField] private float backwardLockDistance = 6.5f;
+    [SerializeField] private float backwardLockDistance = 6.0f;
     [Tooltip("LayerMask của tường/chướng ngại vật")]
     [SerializeField] private LayerMask obstacleMask = 1; // Default layer
 
@@ -514,7 +514,7 @@ public class DarknessIgnisAgent : Agent
     /// </summary>
     public override void OnActionReceived(ActionBuffers actions)
     {
-        if (controller == null || playerTransform == null || controller.IsDead || controller.IsCinematicStandby || controller.IsOpeningSequence) return;
+        if (controller == null || playerTransform == null || controller.IsDead || controller.IsWeakened || controller.IsCinematicStandby || controller.IsOpeningSequence) return;
 
         int moveAction = actions.DiscreteActions[0];
         int attackAction = actions.DiscreteActions[1];
@@ -657,7 +657,7 @@ public class DarknessIgnisAgent : Agent
                 // Thưởng / Phạt theo cự ly hiệu dụng:
                 if (skillIndex == 2) // ComboAttack (Cận chiến 4 nhát)
                 {
-                    if (distToPlayer <= controller.ComboAttackReach + 1.2f) AddReward(0.35f);
+                    if (distToPlayer <= controller.ComboAttackEffectiveRange) AddReward(0.35f);
                     else AddReward(-0.8f); // Phạt nặng chém gió cận chiến ở cự ly xa
                 }
                 else if (skillIndex == 0) // HorizontalSlash (Chém ngang phóng sóng kiếm)
@@ -665,10 +665,10 @@ public class DarknessIgnisAgent : Agent
                     if (distToPlayer <= controller.HorizontalSlashMaxDistance) AddReward(0.35f);
                     else AddReward(-0.4f);
                 }
-                else if (skillIndex == 1) // JumpAttack (Nhảy dậm đất áp sát)
+                else if (skillIndex == 1) // JumpAttack (Nhảy dậm đất áp sát, chỉ dùng ngoài jumpAttackMinDistance)
                 {
-                    if (distToPlayer >= 3.5f && distToPlayer <= controller.JumpLeapDistance + controller.JumpStopOffset + 2f) AddReward(0.4f);
-                    else if (distToPlayer < 3.0f) AddReward(-0.5f);
+                    if (distToPlayer >= controller.JumpAttackMinDistance && distToPlayer <= controller.JumpLeapDistance + controller.JumpStopOffset + 2f) AddReward(0.4f);
+                    else if (distToPlayer < controller.JumpAttackMinDistance) AddReward(-0.5f);
                 }
                 else if (skillIndex == 3) // TeleportSlash (Dịch chuyển sát mặt chém bổ)
                 {
@@ -897,35 +897,7 @@ public class DarknessIgnisAgent : Agent
         {
             int actionIndex = skillIdx + 1; // 1..5
 
-            if (!controller.CanCastAttack(skillIdx))
-            {
-                SafeMask(actionMask, 1, actionIndex, false);
-                continue;
-            }
-
-            bool isRangeValid = true;
-            switch (skillIdx)
-            {
-                case 0: // HorizontalSlash (Chém ngang phóng sóng kiếm)
-                    if (dist > controller.HorizontalSlashMaxDistance) isRangeValid = false;
-                    break;
-                case 1: // JumpAttack (Nhảy dậm đất: 3.5m - leapDistance)
-                    float maxJump = controller.JumpLeapDistance + controller.JumpStopOffset + 2f;
-                    if (dist < 3.5f || dist > maxJump) isRangeValid = false;
-                    break;
-                case 2: // ComboAttack (Combo cận chiến)
-                    float maxCombo = controller.ComboAttackReach + 1.2f;
-                    if (dist > maxCombo) isRangeValid = false;
-                    break;
-                case 3: // TeleportSlash (Dịch chuyển sát mặt chém bổ: 3.0m - 22.0m)
-                    if (dist < 3.0f || dist > 22.0f) isRangeValid = false;
-                    break;
-                case 4: // AttackSlash (Chém ngang tạo vệt kiếm)
-                    if (dist > controller.AttackSlashMaxDistance) isRangeValid = false;
-                    break;
-            }
-
-            if (!isRangeValid)
+            if (!controller.CanCastAttack(skillIdx) || !controller.IsSkillInEffectiveRange(skillIdx, dist))
             {
                 SafeMask(actionMask, 1, actionIndex, false);
             }

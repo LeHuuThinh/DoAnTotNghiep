@@ -312,6 +312,56 @@ MonoBehaviour:
   volStoryPanel4: 0.8
   volStoryPanel5: 0.95
   volStoryPanel9: 0.95
+  volIceGolemWalk: 0.85
+  iceGolemWalkFootstepInterval: 0.65
+  volIceGolemIdle: 0.7
+  iceGolemIdleInterval: 9
+  volIceGolemPoiseBreak: 1
+  volIceGolemPhase2: 1
+  volIceGolemDead: 1
+  volIceGolemSkill1: 1
+  volIceGolemSkill2: 1
+  volIceGolemSkill3: 1
+  volIceGolemSkill4Start: 0.95
+  volIceGolemSkill4End: 1
+  volIceGolemSkill5: 1
+  volIceGolemSkill6: 1
+  volIceGolemSkill7P1: 1
+  volIceGolemSkill7P2: 1
+  volIceGolemSkill7P3: 1
+  volRedIgnisWalk: 0.85
+  redIgnisWalkFootstepInterval: 0.55
+  volRedIgnisPhase2: 1
+  volRedIgnisPoiseBreak: 1
+  volRedIgnisWeakenKneel: 1
+  volRedIgnisWeakenStandUp: 1
+  volRedIgnisSkill1: 1
+  volRedIgnisSkill2: 1
+  volRedIgnisFireSlash: 0.9
+  volRedIgnisSkill3Start: 1
+  volRedIgnisSkill3End: 1
+  volRedIgnisSkill4Hit1: 1
+  volRedIgnisSkill4Hit2: 1
+  volRedIgnisSkill4Hit3: 1
+  volRedIgnisSkill4Hit4: 1
+  volRedIgnisSkill5: 1
+  volRedIgnisDead: 1
+  volDarknessIgnisWalk: 0.85
+  darknessIgnisWalkFootstepInterval: 0.55
+  volDarknessIgnisPoiseBreak: 1
+  volDarknessIgnisWeakenKneel: 1
+  volDarknessIgnisWeakenStandUp: 1
+  volDarknessIgnisSkill1: 1
+  volDarknessIgnisFireSlash: 0.9
+  volDarknessIgnisSkill2Start: 1
+  volDarknessIgnisSkill2End: 1
+  volDarknessIgnisSkill3Hit1: 1
+  volDarknessIgnisSkill3Hit2: 1
+  volDarknessIgnisSkill3Hit3: 1
+  volDarknessIgnisSkill4Start: 1
+  volDarknessIgnisSkill4End: 1
+  volDarknessIgnisSkill5: 1
+  volDarknessIgnisDead: 1
   landBgmTracks:
   - {fileID: 8300000, guid: 34019e332ada5f242a4fb44a1cf4507b, type: 3}
   - {fileID: 8300000, guid: 60cf0194b31a6df4bb7917dcc5fcc6c6, type: 3}
@@ -444,6 +494,52 @@ MonoBehaviour:
   questReceivedClip: {fileID: 8300000, guid: 6beba7fdfefc65b41b5b4aec9381195d, type: 3}
   questCompletedClip: {fileID: 8300000, guid: 9bfc4eec8a14beb4c94dd5d78e0a8043, type: 3}
   victoryClip: {fileID: 8300000, guid: 983008509bc2c0f4da84ec07b3c582bf, type: 3}
+  iceGolemWalkClip: {fileID: 8300000, guid: b1de5891c5166784b8af38fe316ce192, type: 3}
+  iceGolemIdleClip: {fileID: 8300000, guid: c0ade0c1774213f478b7d72c8e18b89d, type: 3}
+  iceGolemPoiseClip: {fileID: 8300000, guid: b29201b0f22322640b2be6fb0843437c, type: 3}
+  iceGolemPhase2Clip: {fileID: 8300000, guid: 09c0de3a4b6e95b4f847eb2b20453807, type: 3}
+  iceGolemDeadClip: {fileID: 8300000, guid: 82e4f469da9aad64eb4173cb790ae3fa, type: 3}
+  iceGolemSkill1Clip: {fileID: 8300000, guid: 33ef718e77963814f872c6353b1bb900, type: 3}
+  iceGolemSkill2Clip: {fileID: 8300000, guid: bc829b1ec0df04e4cb909693cdaac72b, type: 3}
+  iceGolemSkill3Clip: {fileID: 8300000, guid: 86889d9efdbbec34f95f702eaac07102, type: 3}
+  iceGolemSkill4StartClip: {fileID: 8300000, guid: 1c68923fa8e59414d8bf30a9c00a8bfd, type: 3}
+  iceGolemSkill4EndClip: {fileID: 8300000, guid: 57c7dae63f013cc439ec535bca1e6e54, type: 3}
+  iceGolemSkill5Clip: {fileID: 8300000, guid: 680851a29a5515b4fbddceed3dc7f897, type: 3}
+  iceGolemSkill6Clip: {fileID: 8300000, guid: 34ce66ed43158d94f81f6e815891422f, type: 3}
+  iceGolemSkill7P1Clip: {fileID: 8300000, guid: 8e1c8af7431a53a48881c8646ed31520, type: 3}
+  iceGolemSkill7P2Clip: {fileID: 8300000, guid: b86e24452a0b28749b8d492d32cf0e09, type: 3}
+  iceGolemSkill7P3Clip: {fileID: 8300000, guid: 34b71e0e6d5ac2b4cb1e20faa673dff4, type: 3}
+  redIgnisWalkClip: {fileID: 8300000, guid: a46211b0683857a45a1f531cea60b8f8, type: 3}
+  redIgnisPhase2Clip: {fileID: 8300000, guid: d4663d5ba7fbef549967bffe03d83346, type: 3}
+  redIgnisPoiseBreakClip: {fileID: 8300000, guid: fc4f3bce2bc18504fba5545e0a850105, type: 3}
+  redIgnisWeakenKneelClip: {fileID: 8300000, guid: aa066521f485bcb408b2d34ecbfa0155, type: 3}
+  redIgnisWeakenStandUpClip: {fileID: 8300000, guid: 6bd49ce30cce730449449726ed7c0ba3, type: 3}
+  redIgnisSkill1Clip: {fileID: 8300000, guid: b6efa64d2c020534cbf4955c487f01ac, type: 3}
+  redIgnisSkill2Clip: {fileID: 8300000, guid: fc5fab960a57afb42ae7aafb6e5c27d5, type: 3}
+  redIgnisFireSlashClip: {fileID: 8300000, guid: b3d270b2909997045b3cc7854ce01a8b, type: 3}
+  redIgnisSkill3StartClip: {fileID: 8300000, guid: df3e76f90c4f790469f86c66497b9f81, type: 3}
+  redIgnisSkill3EndClip: {fileID: 8300000, guid: 5d3287a3536bdba468ab820b2433b5fb, type: 3}
+  redIgnisSkill4Hit1Clip: {fileID: 8300000, guid: 8ff48dbd156a7cc42921c17f0d0d1b18, type: 3}
+  redIgnisSkill4Hit2Clip: {fileID: 8300000, guid: 3c1adf0d7687fdb4dbaf807f00dea520, type: 3}
+  redIgnisSkill4Hit3Clip: {fileID: 8300000, guid: 186bd01915353624c832eb058be12404, type: 3}
+  redIgnisSkill4Hit4Clip: {fileID: 8300000, guid: 7e9b0cf79d253d547879d2fead3cb340, type: 3}
+  redIgnisSkill5Clip: {fileID: 8300000, guid: 21b868cde3409fe4b89e56f95ad394dc, type: 3}
+  redIgnisDeadClip: {fileID: 8300000, guid: 5ee7987f1aa855c4586dd679b366e986, type: 3}
+  darknessIgnisWalkClip: {fileID: 8300000, guid: 8c9c628607feec649b465ad6f9b17c85, type: 3}
+  darknessIgnisPoiseBreakClip: {fileID: 8300000, guid: fcfad3d6f3a293643b9fa521a391f5fa, type: 3}
+  darknessIgnisWeakenKneelClip: {fileID: 8300000, guid: c06584d430ff2264fb65fe9429a45724, type: 3}
+  darknessIgnisWeakenStandUpClip: {fileID: 8300000, guid: 6ccd875f073c99c4ea7f876b79772e04, type: 3}
+  darknessIgnisSkill1Clip: {fileID: 8300000, guid: 8ebf8a58021a74245b09d01251db2a3c, type: 3}
+  darknessIgnisFireSlashClip: {fileID: 8300000, guid: 81c637d5219a3ed4eb18a2548067bdef, type: 3}
+  darknessIgnisSkill2StartClip: {fileID: 8300000, guid: 714b13b31a2c216498f81bc91376cc57, type: 3}
+  darknessIgnisSkill2EndClip: {fileID: 8300000, guid: a4805807b17708b48a9f98844e2cf87f, type: 3}
+  darknessIgnisSkill3Hit1Clip: {fileID: 0}
+  darknessIgnisSkill3Hit2Clip: {fileID: 0}
+  darknessIgnisSkill3Hit3Clip: {fileID: 0}
+  darknessIgnisSkill4StartClip: {fileID: 8300000, guid: aa6dda6a5a169fd418cd86a030c76b85, type: 3}
+  darknessIgnisSkill4EndClip: {fileID: 8300000, guid: 1e20b0f5854a62d48b3e289d74807457, type: 3}
+  darknessIgnisSkill5Clip: {fileID: 8300000, guid: 7fde92cb9779c294ea641a61219ae2e3, type: 3}
+  darknessIgnisDeadClip: {fileID: 8300000, guid: f9212e71d1eb112498f384b003d06eec, type: 3}
 --- !u!1 &757606854585258083
 GameObject:
   m_ObjectHideFlags: 0

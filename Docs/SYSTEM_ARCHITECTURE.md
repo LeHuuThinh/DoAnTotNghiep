@@ -92,21 +92,21 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
 
 #### 2. Bộ Ba Trùm Hầm Ngục
 * **Trùm Băng: Ice Golem (`Boss_IceGolem.prefab`, `IceGolemController.cs`):**
-  * 1500 HP, 500 Poise (không tự hồi phục), trạng thái suy yếu `WeakenIG` 1 lần duy nhất khi vỡ Poise.
-  * 7 Kỹ năng chiến đấu: Đấm thẳng, GumoGumo Slam đập sàn liên hoàn 2 tay, Phun lửa nón, JumpAttack lao bổ 20m, RunAttack chạy húc 12m/s, Combo 3 đòn, IceBall tụ cầu tím ma lực ném nổ xa 16m.
+  * 1500 HP, giáp 35 DEF, 500 Poise (không tự hồi phục), thưởng 350 EXP (scale +100/tầng), trạng thái suy yếu `WeakenIG` 1 lần duy nhất khi vỡ Poise.
+  * 7 Kỹ năng chiến đấu: Đấm thẳng, GumoGumo Slam đập sàn liên hoàn 2 tay, Phun lửa nón, JumpAttack lao bổ 20m, RunAttack chạy húc 22m/s (khởi tốc 6m/s), Combo 3 đòn, IceBall tụ cầu tím ma lực ném nổ xa 16m.
   * Cutscene mở màn JumpDown lao dốc từ bục đá 12m; Phase 2 Cuồng Nộ tại $\le 50\%$ HP (sóng đẩy lùi 5m, gầm thét, xả liên hoàn 3 cầu tím, nhịp độ combat tăng tốc).
   * Chống xuyên Cửa Đại Môn bằng `ClampToArenaSafeBounds` và `SphereCast` 1.2m dày dặn.
 * **Trùm Lửa: Red Ignis (`Boss_RedIgnis.prefab`, `RedIgnisController.cs`):**
   * 1200 HP, giáp 25 DEF, 400 Poise (Prefab 500), vỡ Poise kích hoạt `Weaken`.
-  * Tách tốc độ đi tới 4.2m/s, **tốc độ đi lùi riêng biệt 1.8m/s** (chống lùi câu giờ), dạt ngang 1.9m/s.
-  * 4 Kỹ năng chiến đấu: Attack Slash (chém dọc phóng đạn xuyên mục tiêu 35m), Horizontal Slash (chém ngang phóng sóng 32m), Jump Attack (nhảy áp sát từ cự ly $\ge$ `jumpAttackMinDistance = 7.0m`, đáp cách Player 1.3m nổ AoE), Combo Attack (chém 4 nhát liên hoàn).
+  * Tách tốc độ đi tới 4.2m/s, **tốc độ đi lùi riêng biệt 1.8m/s** (chống lùi câu giờ), dạt ngang 1.9m/s (khớp `WalkSpeed` đi ngang `1.08f` chống trượt sàn).
+  * 5 Kỹ năng chiến đấu: Attack Slash (chém dọc phóng đạn xuyên mục tiêu 35m), Horizontal Slash (chém ngang phóng sóng 32m), Jump Attack (nhảy áp sát từ cự ly $\ge$ `jumpAttackMinDistance = 7.0m`, đáp cách Player 1.3m nổ AoE), Combo Attack (chém 4 nhát liên hoàn), và **Attack 5** (`Attack5RI`: tua nhanh pha đưa tay lên, xoay bám bù góc `+55°`, chém bổ cận chiến nổ AoE bán kính `3.2m`).
   * Vệt kiếm độc quyền `IgnisSwordTrail.cs` (Dynamic Ribbon Mesh Catmull-Rom trên lưỡi kiếm).
   * Gồng kiếm lửa thức tỉnh Phase 2 (`SwordCastingRI`) tại $\le 50\%$ HP: kiếm bốc cháy rực rỡ, tăng vĩnh viễn $+10$ sát thương cho toàn bộ chiêu thức.
   * Mô phỏng vật lý tóc & áo choàng 3 dải bằng 14 `SpringBone` + 16 Colliders giải phẫu chống xuyên thân (`RedIgnisClothMotion.cs`).
 * **Trùm Bóng Tối: Darkness Ignis (`Boss_DarknessIgnis.prefab`, `DarknessIgnisController.cs`, `IgnisTim`):**
-  * 1200 HP, giáp 25 DEF, sử dụng bộ xương `IgnisTim` cùng vũ khí `KiemTim` và Animator `DarkNightAnimator.controller`.
-  * 5 Kỹ năng chiến đấu: `HorizontalSlashDI` (phóng sóng kiếm ngang xuyên mục tiêu), `JumpAttackDI` (nhảy dậm đất AoE bán kính 2.4m), `ComboAttackDI` (combo 4 nhát bám sát Player), `TeleportSlashDI` (dịch chuyển áp sát 1.8m trước mặt Player và cắm kiếm nổ AoE bán kính 3.0m), và `AttackSlashDI` (chém ngang tạo vệt kiếm).
-  * Áp dụng cơ chế Timing Mixup (loại trừ `JumpAttackDI` & `TeleportSlashDI`), giãn cách nhịp đòn `4.5s`, **không** hóa cuồng Phase 2 ở 50% HP.
+  * 1200 HP, giáp 25 DEF, **400 Poise** (vỡ thế kích hoạt chuỗi `WeakenFrontDI` $\to$ `WeakenBackDI` với góc bù hướng mặt $+20^\circ$ sang phải), sử dụng bộ xương `IgnisTim` cùng vũ khí `KiemTim` và Animator `DarkNightAnimator.controller`.
+  * 5 Kỹ năng chiến đấu cân bằng cooldown `10s - 12s` kết hợp xoay vòng công bằng (`enforceBalancedSkillRotation`, `maxSkillUsageLead = 1`): `HorizontalSlashDI` (phóng sóng kiếm ngang xuyên mục tiêu), `JumpAttackDI` (chỉ dùng khi ngoài `10.0m`, nhảy dậm đất AoE bán kính `2.4m`), `ComboAttackDI` (combo 4 nhát bám sát Player, tầm hiệu dụng `4.6m`), `TeleportSlashDI` (dịch chuyển áp sát `1.8m` trước mặt Player và cắm kiếm nổ AoE bán kính `3.0m`), và `AttackSlashDI` (chém ngang tạo vệt kiếm).
+  * Đồng bộ tốc độ bước chân đi ngang (`referenceSpeed = 1.11f`, `WalkSpeed` `[0.55f, 2.00f]`) chống trượt sàn, áp dụng cơ chế Timing Mixup (loại trừ `JumpAttackDI`, `TeleportSlashDI` & `AttackSlashDI`), giãn cách nhịp đòn `4.5s - 5.0s`, **không** hóa cuồng Phase 2 ở 50% HP.
   * Mô phỏng vật lý áo choàng & đuôi tóc với 11 `SpringBone` + 16 Colliders giải phẫu (`DarknessIgnisClothMotion.cs`).
 
 #### 3. Điều Phối Ngẫu Nhiên 3 Boss Trong Hầm Ngục (`IBossEncounter`), Triết Lý AI & Huấn Luyện ML-Agents
@@ -116,7 +116,7 @@ Hầm ngục được sinh tự động hoàn toàn mỗi khi người chơi bư
 * **5 Nguyên lý cốt lõi:** Báo hiệu đòn đánh (Telegraphing) $\to$ Vờn đối thủ (Pacing & Strafing) $\to$ Bắt nhịp lộn (Roll-Catching bằng Timing Mixup 0.35s) $\to$ Trừng phạt dùng bình thuốc (Heal-Punish) $\to$ Thức tỉnh Phase 2 tại 50% HP (Ice Golem & Red Ignis).
 * **Đấu Trường Hiệp Đấu Liên Hoàn (`IceGolemBattleArena`, `RedIgnisBattleArena`, `DarknessIgnisBattleArena`):** Trọng tài tự động hồi phục máu/stamina và reset vị trí giữa các hiệp đấu mà không cần reload scene (trong chế độ Chiến dịch hầm ngục `HasDungeonCampaign()`, Agent tự động bỏ qua bước hồi phục Player khi khởi tạo); `BossVictoryDirector.cs` tự bỏ qua cutscene chiến thắng khi phát hiện đang ở chế độ `BattleArena`.
 * **Giao Diện Boss (`BossHUDController.cs`):** Hiển thị thanh Máu (tự đổi màu Frost Cyan / Inferno Red / Void Purple), banner tên riêng (`IceGolemName` / `RedIgnisName` / `DarknessIgnisName`) và thanh chịu đòn Poise của Boss trên `BossCanvas.prefab`.
-* **Bot Đối Luyện & Mô Hình ONNX Xuất Xưởng:** `PlayerBotAI.cs` (FSM 9 trạng thái qua Reflection) hỗ trợ huấn luyện cả 3 Boss. Bộ ba Boss đều đã hoàn tất huấn luyện PPO và gắn file `.onnx` chạy Inference Only (`IceGolemSoulsAI.onnx`, `RedIgnisSoulsAI.onnx`, `DarknessIgnisSoulsAI.onnx`).
+* **Bot Đối Luyện & Mô Hình ONNX Xuất Xưởng:** `PlayerBotAI.cs` (FSM 9 trạng thái qua Reflection) hỗ trợ huấn luyện cả 3 Boss. Các file `.onnx` đã có sẵn trong `Assets/TrainingAI/` (`IceGolemSoulsAI.onnx` ở `Run10`/`Run11`, `DarknessIgnisSoulsAI.onnx` ở `Run01`), tuy nhiên **trên 3 Prefab hiện tại `m_Model` đang để trống (`None`) và `BehaviorType = Default`**: Ice Golem (`31` obs, `[5, 8, 2]`) và Darkness Ignis (`29` obs, `[5, 6, 2]`) cần gắn lại `.onnx` & chuyển `Inference Only` trước khi build; Red Ignis đã nâng cấp lên 5 kỹ năng (`30` obs, `[5, 6, 2]`), cần train lại `.onnx` mới thay cho `RedIgnis_Run06/RedIgnisSoulsAI.onnx` (bản 4 kỹ năng cũ).
 * *(Xem toàn bộ bảng Vector Observations, Discrete Branches và công thức Reward tại [Docs/ML_AGENTS_SPECIFICATION.md](file:///c:/2.tapcodedienloan/Đồ%20án%20tốt%20nghiệp/Infinite%20Labyrinth/Docs/ML_AGENTS_SPECIFICATION.md))*.
 
 ---

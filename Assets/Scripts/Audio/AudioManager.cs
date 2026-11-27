@@ -238,6 +238,112 @@ public class AudioManager : MonoBehaviour
     [Tooltip("Panel 9: NV chống tay đứng dậy bối rối (Confused)")]
     [Range(0f, 2f)] [SerializeField] private float volStoryPanel9 = 0.95f;
 
+    [Header("=== MA TRẬN CÂN BẰNG - BOSS ICE GOLEM (ICE GOLEM SFX) ===")]
+    [Tooltip("Âm thanh bước chân di chuyển chung (Walk_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemWalk = 0.85f;
+    [Tooltip("Khoảng cách giữa 2 bước chân Ice Golem khi di chuyển (giây)")]
+    [Range(0.2f, 2.0f)] [SerializeField] private float iceGolemWalkFootstepInterval = 0.65f;
+    [Tooltip("Âm thanh đứng yên (Idle_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemIdle = 0.70f;
+    [Tooltip("Chu kỳ lặp phát âm thanh Idle của Ice Golem (giây)")]
+    [Range(2.0f, 25.0f)] [SerializeField] private float iceGolemIdleInterval = 9.0f;
+    [Tooltip("Âm thanh khi cạn thanh Poise / Vỡ thế (Poise_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemPoiseBreak = 1.0f;
+    [Tooltip("Âm thanh khi Boss về 50% HP chuyển pha (50%HP_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemPhase2 = 1.0f;
+    [Tooltip("Âm thanh khi Boss Ice Golem bị tiêu diệt (Dead_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemDead = 1.0f;
+    [Tooltip("Chiêu 1: Đấm thường cận chiến (Skill1_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill1 = 1.0f;
+    [Tooltip("Chiêu 2: GumoGumo đấm xuống đất liên hoàn (Skill2_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill2 = 1.0f;
+    [Tooltip("Chiêu 3: Phun lửa/băng hình nón (Skill3_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill3 = 1.0f;
+    [Tooltip("Chiêu 4: Nhảy bật lên không (Skill4_Start_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill4Start = 0.95f;
+    [Tooltip("Chiêu 4: Đáp đất nổ chấn động (Skill4_End_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill4End = 1.0f;
+    [Tooltip("Chiêu 5: Chạy lao húc (Skill5_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill5 = 1.0f;
+    [Tooltip("Chiêu 6: Combo 3 đòn liên hoàn (Skill6_IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill6 = 1.0f;
+    [Tooltip("Chiêu 7: Tung quả cầu băng 1 (IceBallP1IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill7P1 = 1.0f;
+    [Tooltip("Chiêu 7: Tung quả cầu băng 2 (IceBallP2IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill7P2 = 1.0f;
+    [Tooltip("Chiêu 7: Tung quả cầu băng 3 (IceBallP3IG)")]
+    [Range(0f, 2f)] [SerializeField] private float volIceGolemSkill7P3 = 1.0f;
+
+    [Header("=== MA TRẬN CÂN BẰNG - BOSS RED IGNIS (RED IGNIS SFX) ===")]
+    [Tooltip("Âm thanh bước chân di chuyển (Walk_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisWalk = 0.85f;
+    [Tooltip("Nhịp bước chân dự phòng nếu dùng file 1 bước ngắn (giây)")]
+    [Range(0.2f, 2.0f)] [SerializeField] private float redIgnisWalkFootstepInterval = 0.55f;
+    [Tooltip("Âm thanh khi về 50% HP chuyển pha kiếm lửa (50%HP_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisPhase2 = 1.0f;
+    [Tooltip("Poise 1: Tiếng kim loại vỡ khi cạn thanh Poise (WeakenRoutineRI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisPoiseBreak = 1.0f;
+    [Tooltip("Poise 2: Tiếng khi quỳ gối suy yếu (WeakenFrontRI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisWeakenKneel = 1.0f;
+    [Tooltip("Poise 3: Câu thoại khi đứng dậy phục hồi (WeakenBackRI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisWeakenStandUp = 1.0f;
+    [Tooltip("Chiêu 1: Chém dọc phóng kiếm khí (Skill1_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill1 = 1.0f;
+    [Tooltip("Chiêu 2: Chém ngang phóng kiếm khí (Skill2_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill2 = 1.0f;
+    [Tooltip("Hiệu ứng lửa bay của đòn chém Chiêu 1 & Chiêu 2 (FireSlashRI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisFireSlash = 0.9f;
+    [Tooltip("Chiêu 3: Nhảy bật lên (Skill3_Start_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill3Start = 1.0f;
+    [Tooltip("Chiêu 3: Chém dậm đất khi tiếp đất (Skill3_End_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill3End = 1.0f;
+    [Tooltip("Chiêu 4 - Nhát 1 (Skill4_1_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill4Hit1 = 1.0f;
+    [Tooltip("Chiêu 4 - Nhát 2 (Skill4_2_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill4Hit2 = 1.0f;
+    [Tooltip("Chiêu 4 - Nhát 3 (Skill4_3_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill4Hit3 = 1.0f;
+    [Tooltip("Chiêu 4 - Nhát 4 (Skill4_4_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill4Hit4 = 1.0f;
+    [Tooltip("Chiêu 5: Kỹ năng thứ 5 (Skill5_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisSkill5 = 1.0f;
+    [Tooltip("Âm thanh khi Boss Red Ignis bị tiêu diệt (Dead_RI)")]
+    [Range(0f, 2f)] [SerializeField] private float volRedIgnisDead = 1.0f;
+
+    [Header("=== MA TRẬN CÂN BẰNG - BOSS DARKNESS IGNIS (DARKNESS IGNIS SFX) ===")]
+    [Tooltip("Âm thanh bước chân di chuyển (Walk_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisWalk = 0.85f;
+    [Tooltip("Nhịp bước chân dự phòng nếu dùng file 1 bước ngắn (giây)")]
+    [Range(0.2f, 2.0f)] [SerializeField] private float darknessIgnisWalkFootstepInterval = 0.55f;
+    [Tooltip("Poise 1: Tiếng kim loại vỡ khi cạn thanh Poise (WeakenRoutineDI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisPoiseBreak = 1.0f;
+    [Tooltip("Poise 2: Tiếng khi quỳ gối suy yếu (WeakenFrontDI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisWeakenKneel = 1.0f;
+    [Tooltip("Poise 3: Câu thoại khi đứng dậy phục hồi (WeakenBackDI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisWeakenStandUp = 1.0f;
+    [Tooltip("Chiêu 1: Chém ngang phóng sóng kiếm (Skill1_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill1 = 1.0f;
+    [Tooltip("Hiệu ứng lửa bay ra của Chiêu 1 (FireSlashRI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisFireSlash = 0.9f;
+    [Tooltip("Chiêu 2: Nhảy bật lên (Skill2_Start_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill2Start = 1.0f;
+    [Tooltip("Chiêu 2: Đáp xuống chém dậm đất (Skill2_End_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill2End = 1.0f;
+    [Tooltip("Chiêu 3 - Đòn 1 (Skill3_1_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill3Hit1 = 1.0f;
+    [Tooltip("Chiêu 3 - Đòn 2 (Skill3_2_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill3Hit2 = 1.0f;
+    [Tooltip("Chiêu 3 - Đòn 3 (Skill3_3_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill3Hit3 = 1.0f;
+    [Tooltip("Chiêu 4: Biến mất dịch chuyển (Skill4_Start_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill4Start = 1.0f;
+    [Tooltip("Chiêu 4: Chém cắm kiếm nổ dậm đất (Skill4_End_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill4End = 1.0f;
+    [Tooltip("Chiêu 5: Lướt chém ngang cận chiến (Skill5_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisSkill5 = 1.0f;
+    [Tooltip("Âm thanh khi Boss Darkness Ignis bị tiêu diệt (Dead_DI)")]
+    [Range(0f, 2f)] [SerializeField] private float volDarknessIgnisDead = 1.0f;
+
     [Header("=== DANH SÁCH NHẠC NỀN (BGM TRACKS) ===")]
     [Tooltip("Nhạc nền Làng Haven & MainMenu")]
     [SerializeField] private AudioClip[] landBgmTracks;
@@ -384,6 +490,104 @@ public class AudioManager : MonoBehaviour
     [Tooltip("Âm thanh chiến thắng Boss (VictorySFX)")]
     [SerializeField] private AudioClip victoryClip;
 
+    [Header("=== ÂM THANH BOSS ICE GOLEM (ICE GOLEM SFX) ===")]
+    [Tooltip("Âm thanh bước chân di chuyển chung (Walk_IG)")]
+    [SerializeField] private AudioClip iceGolemWalkClip;
+    [Tooltip("Âm thanh đứng yên (Idle_IG)")]
+    [SerializeField] private AudioClip iceGolemIdleClip;
+    [Tooltip("Âm thanh khi cạn thanh Poise (Poise_IG)")]
+    [SerializeField] private AudioClip iceGolemPoiseClip;
+    [Tooltip("Âm thanh khi về 50% HP (50%HP_IG)")]
+    [SerializeField] private AudioClip iceGolemPhase2Clip;
+    [Tooltip("Âm thanh khi bị tiêu diệt (Dead_IG)")]
+    [SerializeField] private AudioClip iceGolemDeadClip;
+    [Tooltip("Chiêu 1: Đấm thường (Skill1_IG)")]
+    [SerializeField] private AudioClip iceGolemSkill1Clip;
+    [Tooltip("Chiêu 2: Đấm đất liên hoàn lặp lại mỗi cú đấm (Skill2_IG)")]
+    [SerializeField] private AudioClip iceGolemSkill2Clip;
+    [Tooltip("Chiêu 3: Phun lửa/băng (Skill3_IG)")]
+    [SerializeField] private AudioClip iceGolemSkill3Clip;
+    [Tooltip("Chiêu 4: Nhảy bật lên không (Skill4_Start_IG)")]
+    [SerializeField] private AudioClip iceGolemSkill4StartClip;
+    [Tooltip("Chiêu 4: Đáp đất nổ chấn động (Skill4_End_IG)")]
+    [SerializeField] private AudioClip iceGolemSkill4EndClip;
+    [Tooltip("Chiêu 5: Chạy húc (Skill5_IG)")]
+    [SerializeField] private AudioClip iceGolemSkill5Clip;
+    [Tooltip("Chiêu 6: Combo 3 đòn lặp lại mỗi nhát đánh (Skill6_IG)")]
+    [SerializeField] private AudioClip iceGolemSkill6Clip;
+    [Tooltip("Chiêu 7: Tung quả cầu 1 (IceBallP1IG)")]
+    [SerializeField] private AudioClip iceGolemSkill7P1Clip;
+    [Tooltip("Chiêu 7: Tung quả cầu 2 (IceBallP2IG)")]
+    [SerializeField] private AudioClip iceGolemSkill7P2Clip;
+    [Tooltip("Chiêu 7: Tung quả cầu 3 (IceBallP3IG)")]
+    [SerializeField] private AudioClip iceGolemSkill7P3Clip;
+
+    [Header("=== ÂM THANH BOSS RED IGNIS (RED IGNIS SFX) ===")]
+    [Tooltip("Âm thanh di chuyển bước chân giáp (Walk_RI)")]
+    [SerializeField] private AudioClip redIgnisWalkClip;
+    [Tooltip("Âm thanh khi về 50% HP thức tỉnh kiếm lửa (50%HP_RI)")]
+    [SerializeField] private AudioClip redIgnisPhase2Clip;
+    [Tooltip("Poise 1: Tiếng kim loại vỡ khi cạn thanh Poise (WeakenRoutineRI)")]
+    [SerializeField] private AudioClip redIgnisPoiseBreakClip;
+    [Tooltip("Poise 2: Tiếng khi quỳ xuống (WeakenFrontRI)")]
+    [SerializeField] private AudioClip redIgnisWeakenKneelClip;
+    [Tooltip("Poise 3: Câu nói khi đứng dậy (WeakenBackRI)")]
+    [SerializeField] private AudioClip redIgnisWeakenStandUpClip;
+    [Tooltip("Chiêu 1: Chém dọc phóng kiếm khí (Skill1_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill1Clip;
+    [Tooltip("Chiêu 2: Chém ngang phóng kiếm khí (Skill2_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill2Clip;
+    [Tooltip("Hiệu ứng lửa bay ra của Chiêu 1 & Chiêu 2 (FireSlashRI)")]
+    [SerializeField] private AudioClip redIgnisFireSlashClip;
+    [Tooltip("Chiêu 3: Nhảy lên (Skill3_Start_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill3StartClip;
+    [Tooltip("Chiêu 3: Chém khi tiếp đất (Skill3_End_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill3EndClip;
+    [Tooltip("Chiêu 4 - Đòn 1 (Skill4_1_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill4Hit1Clip;
+    [Tooltip("Chiêu 4 - Đòn 2 (Skill4_2_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill4Hit2Clip;
+    [Tooltip("Chiêu 4 - Đòn 3 (Skill4_3_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill4Hit3Clip;
+    [Tooltip("Chiêu 4 - Đòn 4 (Skill4_4_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill4Hit4Clip;
+    [Tooltip("Chiêu 5 (Skill5_RI)")]
+    [SerializeField] private AudioClip redIgnisSkill5Clip;
+    [Tooltip("Âm thanh khi bị tiêu diệt (Dead_RI)")]
+    [SerializeField] private AudioClip redIgnisDeadClip;
+
+    [Header("=== ÂM THANH BOSS DARKNESS IGNIS (DARKNESS IGNIS SFX) ===")]
+    [Tooltip("Âm thanh di chuyển bước chân giáp (Walk_DI)")]
+    [SerializeField] private AudioClip darknessIgnisWalkClip;
+    [Tooltip("Poise 1: Tiếng kim loại vỡ khi cạn thanh Poise (WeakenRoutineDI)")]
+    [SerializeField] private AudioClip darknessIgnisPoiseBreakClip;
+    [Tooltip("Poise 2: Tiếng khi quỳ xuống (WeakenFrontDI)")]
+    [SerializeField] private AudioClip darknessIgnisWeakenKneelClip;
+    [Tooltip("Poise 3: Câu nói khi đứng dậy (WeakenBackDI)")]
+    [SerializeField] private AudioClip darknessIgnisWeakenStandUpClip;
+    [Tooltip("Chiêu 1: Chém ngang phóng kiếm khí (Skill1_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill1Clip;
+    [Tooltip("Hiệu ứng lửa bay ra của Chiêu 1 (FireSlashRI)")]
+    [SerializeField] private AudioClip darknessIgnisFireSlashClip;
+    [Tooltip("Chiêu 2: Nhảy lên (Skill2_Start_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill2StartClip;
+    [Tooltip("Chiêu 2: Đáp xuống chém (Skill2_End_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill2EndClip;
+    [Tooltip("Chiêu 3 - Đòn 1 (Skill3_1_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill3Hit1Clip;
+    [Tooltip("Chiêu 3 - Đòn 2 (Skill3_2_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill3Hit2Clip;
+    [Tooltip("Chiêu 3 - Đòn 3 (Skill3_3_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill3Hit3Clip;
+    [Tooltip("Chiêu 4: Biến mất dịch chuyển (Skill4_Start_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill4StartClip;
+    [Tooltip("Chiêu 4: Chém cắm kiếm nổ dậm đất (Skill4_End_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill4EndClip;
+    [Tooltip("Chiêu 5: Lướt chém ngang cận chiến (Skill5_DI)")]
+    [SerializeField] private AudioClip darknessIgnisSkill5Clip;
+    [Tooltip("Âm thanh khi bị tiêu diệt (Dead_DI)")]
+    [SerializeField] private AudioClip darknessIgnisDeadClip;
+
     // AudioSources phục vụ BGM
     private AudioSource exploreSource;
     private AudioSource combatSource;
@@ -514,6 +718,54 @@ public class AudioManager : MonoBehaviour
     public float VolStoryPanel5 => volStoryPanel5;
     public float VolStoryPanel9 => volStoryPanel9;
 
+    public float VolIceGolemWalk => volIceGolemWalk;
+    public float IceGolemWalkFootstepInterval => iceGolemWalkFootstepInterval;
+    public float VolIceGolemIdle => volIceGolemIdle;
+    public float IceGolemIdleInterval => iceGolemIdleInterval;
+    public float VolIceGolemPoiseBreak => volIceGolemPoiseBreak;
+    public float VolIceGolemPhase2 => volIceGolemPhase2;
+    public float VolIceGolemDead => volIceGolemDead;
+    public float VolIceGolemSkill1 => volIceGolemSkill1;
+    public float VolIceGolemSkill2 => volIceGolemSkill2;
+    public float VolIceGolemSkill3 => volIceGolemSkill3;
+    public float VolIceGolemSkill4Start => volIceGolemSkill4Start;
+    public float VolIceGolemSkill4End => volIceGolemSkill4End;
+    public float VolIceGolemSkill5 => volIceGolemSkill5;
+    public float VolIceGolemSkill6 => volIceGolemSkill6;
+    public float VolIceGolemSkill7P1 => volIceGolemSkill7P1;
+    public float VolIceGolemSkill7P2 => volIceGolemSkill7P2;
+    public float VolIceGolemSkill7P3 => volIceGolemSkill7P3;
+    public AudioClip IceGolemIdleClip => iceGolemIdleClip;
+    public AudioClip IceGolemSkill3Clip => iceGolemSkill3Clip;
+    public AudioClip IceGolemSkill5Clip => iceGolemSkill5Clip;
+
+    public float VolRedIgnisWalk => volRedIgnisWalk;
+    public float RedIgnisWalkFootstepInterval => redIgnisWalkFootstepInterval;
+    public float VolRedIgnisPhase2 => volRedIgnisPhase2;
+    public float VolRedIgnisPoiseBreak => volRedIgnisPoiseBreak;
+    public float VolRedIgnisWeakenKneel => volRedIgnisWeakenKneel;
+    public float VolRedIgnisWeakenStandUp => volRedIgnisWeakenStandUp;
+    public float VolRedIgnisSkill1 => volRedIgnisSkill1;
+    public float VolRedIgnisSkill2 => volRedIgnisSkill2;
+    public float VolRedIgnisFireSlash => volRedIgnisFireSlash;
+    public float VolRedIgnisSkill3Start => volRedIgnisSkill3Start;
+    public float VolRedIgnisSkill3End => volRedIgnisSkill3End;
+    public float VolRedIgnisSkill4Hit1 => volRedIgnisSkill4Hit1;
+    public float VolRedIgnisSkill4Hit2 => volRedIgnisSkill4Hit2;
+    public float VolRedIgnisSkill4Hit3 => volRedIgnisSkill4Hit3;
+    public float VolRedIgnisSkill4Hit4 => volRedIgnisSkill4Hit4;
+    public float VolRedIgnisSkill5 => volRedIgnisSkill5;
+    public float VolRedIgnisDead => volRedIgnisDead;
+    public AudioClip RedIgnisWalkClip => redIgnisWalkClip;
+    public AudioClip RedIgnisFireSlashClip => redIgnisFireSlashClip;
+    public float EffectiveSfxMultiplier => currentRuntimeSfx * currentRuntimeMaster;
+
+    public float VolDarknessIgnisWalk => volDarknessIgnisWalk;
+    public float DarknessIgnisWalkFootstepInterval => darknessIgnisWalkFootstepInterval;
+    public float VolDarknessIgnisFireSlash => volDarknessIgnisFireSlash;
+    public AudioClip DarknessIgnisWalkClip => darknessIgnisWalkClip;
+    public AudioClip DarknessIgnisFireSlashClip => darknessIgnisFireSlashClip;
+
     /// <summary>
     /// Lấy âm lượng cân bằng cho từng tấm Story Comic theo chỉ số 0-based (Panel 1 = 0 .. Panel 10 = 9).
     /// </summary>
@@ -609,6 +861,59 @@ public class AudioManager : MonoBehaviour
         volStoryPanel4 = 1.0f;
         volStoryPanel5 = 0.95f;
         volStoryPanel9 = 0.95f;
+
+        volIceGolemWalk = 0.85f;
+        iceGolemWalkFootstepInterval = 0.65f;
+        volIceGolemIdle = 0.70f;
+        iceGolemIdleInterval = 9.0f;
+        volIceGolemPoiseBreak = 1.0f;
+        volIceGolemPhase2 = 1.0f;
+        volIceGolemDead = 1.0f;
+        volIceGolemSkill1 = 1.0f;
+        volIceGolemSkill2 = 1.0f;
+        volIceGolemSkill3 = 1.0f;
+        volIceGolemSkill4Start = 0.95f;
+        volIceGolemSkill4End = 1.0f;
+        volIceGolemSkill5 = 1.0f;
+        volIceGolemSkill6 = 1.0f;
+        volIceGolemSkill7P1 = 1.0f;
+        volIceGolemSkill7P2 = 1.0f;
+        volIceGolemSkill7P3 = 1.0f;
+
+        volRedIgnisWalk = 0.85f;
+        redIgnisWalkFootstepInterval = 0.55f;
+        volRedIgnisPhase2 = 1.0f;
+        volRedIgnisPoiseBreak = 1.0f;
+        volRedIgnisWeakenKneel = 1.0f;
+        volRedIgnisWeakenStandUp = 1.0f;
+        volRedIgnisSkill1 = 1.0f;
+        volRedIgnisSkill2 = 1.0f;
+        volRedIgnisFireSlash = 0.9f;
+        volRedIgnisSkill3Start = 1.0f;
+        volRedIgnisSkill3End = 1.0f;
+        volRedIgnisSkill4Hit1 = 1.0f;
+        volRedIgnisSkill4Hit2 = 1.0f;
+        volRedIgnisSkill4Hit3 = 1.0f;
+        volRedIgnisSkill4Hit4 = 1.0f;
+        volRedIgnisSkill5 = 1.0f;
+        volRedIgnisDead = 1.0f;
+
+        volDarknessIgnisWalk = 0.85f;
+        darknessIgnisWalkFootstepInterval = 0.55f;
+        volDarknessIgnisPoiseBreak = 1.0f;
+        volDarknessIgnisWeakenKneel = 1.0f;
+        volDarknessIgnisWeakenStandUp = 1.0f;
+        volDarknessIgnisSkill1 = 1.0f;
+        volDarknessIgnisFireSlash = 0.9f;
+        volDarknessIgnisSkill2Start = 1.0f;
+        volDarknessIgnisSkill2End = 1.0f;
+        volDarknessIgnisSkill3Hit1 = 1.0f;
+        volDarknessIgnisSkill3Hit2 = 1.0f;
+        volDarknessIgnisSkill3Hit3 = 1.0f;
+        volDarknessIgnisSkill4Start = 1.0f;
+        volDarknessIgnisSkill4End = 1.0f;
+        volDarknessIgnisSkill5 = 1.0f;
+        volDarknessIgnisDead = 1.0f;
     }
 
     /// <summary>
@@ -696,6 +1001,59 @@ public class AudioManager : MonoBehaviour
         volStoryPanel4 = other.volStoryPanel4;
         volStoryPanel5 = other.volStoryPanel5;
         volStoryPanel9 = other.volStoryPanel9;
+
+        volIceGolemWalk = other.volIceGolemWalk;
+        iceGolemWalkFootstepInterval = other.iceGolemWalkFootstepInterval;
+        volIceGolemIdle = other.volIceGolemIdle;
+        iceGolemIdleInterval = other.iceGolemIdleInterval;
+        volIceGolemPoiseBreak = other.volIceGolemPoiseBreak;
+        volIceGolemPhase2 = other.volIceGolemPhase2;
+        volIceGolemDead = other.volIceGolemDead;
+        volIceGolemSkill1 = other.volIceGolemSkill1;
+        volIceGolemSkill2 = other.volIceGolemSkill2;
+        volIceGolemSkill3 = other.volIceGolemSkill3;
+        volIceGolemSkill4Start = other.volIceGolemSkill4Start;
+        volIceGolemSkill4End = other.volIceGolemSkill4End;
+        volIceGolemSkill5 = other.volIceGolemSkill5;
+        volIceGolemSkill6 = other.volIceGolemSkill6;
+        volIceGolemSkill7P1 = other.volIceGolemSkill7P1;
+        volIceGolemSkill7P2 = other.volIceGolemSkill7P2;
+        volIceGolemSkill7P3 = other.volIceGolemSkill7P3;
+
+        volRedIgnisWalk = other.volRedIgnisWalk;
+        redIgnisWalkFootstepInterval = other.redIgnisWalkFootstepInterval;
+        volRedIgnisPhase2 = other.volRedIgnisPhase2;
+        volRedIgnisPoiseBreak = other.volRedIgnisPoiseBreak;
+        volRedIgnisWeakenKneel = other.volRedIgnisWeakenKneel;
+        volRedIgnisWeakenStandUp = other.volRedIgnisWeakenStandUp;
+        volRedIgnisSkill1 = other.volRedIgnisSkill1;
+        volRedIgnisSkill2 = other.volRedIgnisSkill2;
+        volRedIgnisFireSlash = other.volRedIgnisFireSlash;
+        volRedIgnisSkill3Start = other.volRedIgnisSkill3Start;
+        volRedIgnisSkill3End = other.volRedIgnisSkill3End;
+        volRedIgnisSkill4Hit1 = other.volRedIgnisSkill4Hit1;
+        volRedIgnisSkill4Hit2 = other.volRedIgnisSkill4Hit2;
+        volRedIgnisSkill4Hit3 = other.volRedIgnisSkill4Hit3;
+        volRedIgnisSkill4Hit4 = other.volRedIgnisSkill4Hit4;
+        volRedIgnisSkill5 = other.volRedIgnisSkill5;
+        volRedIgnisDead = other.volRedIgnisDead;
+
+        volDarknessIgnisWalk = other.volDarknessIgnisWalk;
+        darknessIgnisWalkFootstepInterval = other.darknessIgnisWalkFootstepInterval;
+        volDarknessIgnisPoiseBreak = other.volDarknessIgnisPoiseBreak;
+        volDarknessIgnisWeakenKneel = other.volDarknessIgnisWeakenKneel;
+        volDarknessIgnisWeakenStandUp = other.volDarknessIgnisWeakenStandUp;
+        volDarknessIgnisSkill1 = other.volDarknessIgnisSkill1;
+        volDarknessIgnisFireSlash = other.volDarknessIgnisFireSlash;
+        volDarknessIgnisSkill2Start = other.volDarknessIgnisSkill2Start;
+        volDarknessIgnisSkill2End = other.volDarknessIgnisSkill2End;
+        volDarknessIgnisSkill3Hit1 = other.volDarknessIgnisSkill3Hit1;
+        volDarknessIgnisSkill3Hit2 = other.volDarknessIgnisSkill3Hit2;
+        volDarknessIgnisSkill3Hit3 = other.volDarknessIgnisSkill3Hit3;
+        volDarknessIgnisSkill4Start = other.volDarknessIgnisSkill4Start;
+        volDarknessIgnisSkill4End = other.volDarknessIgnisSkill4End;
+        volDarknessIgnisSkill5 = other.volDarknessIgnisSkill5;
+        volDarknessIgnisDead = other.volDarknessIgnisDead;
     }
 
     /// <summary>
@@ -2060,6 +2418,311 @@ public class AudioManager : MonoBehaviour
     }
 
     // =========================================================================
+    // CÁC HÀM PHÁT SFX CHO BOSS ICE GOLEM (3D SPATIAL ARENA)
+    // =========================================================================
+
+    public AudioSource PlayIceGolemWalk(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemWalkClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemWalk, pitchMin: 0.92f, pitchMax: 1.06f, minDistance: 4.0f, maxDistance: 40.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemIdle(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemIdleClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemIdle, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 4.0f, maxDistance: 35.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemPoiseBreak(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemPoiseClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemPoiseBreak, pitchMin: 0.98f, pitchMax: 1.02f, minDistance: 6.0f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemPhase2(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemPhase2Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemPhase2, pitchMin: 0.98f, pitchMax: 1.02f, minDistance: 6.0f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemDead(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemDeadClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemDead, pitchMin: 0.98f, pitchMax: 1.02f, minDistance: 6.0f, maxDistance: 50.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemSkill1(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemSkill1Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemSkill1, pitchMin: 0.94f, pitchMax: 1.06f, minDistance: 5.0f, maxDistance: 42.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemSkill2(Vector3 pos, AudioClip overrideClip = null, float pitchMultiplier = 1.0f, float startTime = 0f)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemSkill2Clip;
+        float basePitch = Mathf.Clamp(pitchMultiplier, 0.5f, 2.5f);
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemSkill2, pitchMin: basePitch * 0.95f, pitchMax: basePitch * 1.05f, minDistance: 5.0f, maxDistance: 45.0f, startTime: startTime) : null;
+    }
+
+    public AudioSource PlayIceGolemSkill3(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemSkill3Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemSkill3, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 6.0f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemSkill4Start(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemSkill4StartClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemSkill4Start, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 5.0f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemSkill4End(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemSkill4EndClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemSkill4End, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 6.0f, maxDistance: 48.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemSkill5(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemSkill5Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemSkill5, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 5.0f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemSkill6(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : iceGolemSkill6Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volIceGolemSkill6, pitchMin: 0.94f, pitchMax: 1.06f, minDistance: 5.0f, maxDistance: 42.0f) : null;
+    }
+
+    public AudioSource PlayIceGolemSkill7(int orbIndex, Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip;
+        float vol;
+        switch (orbIndex)
+        {
+            case 1:
+                if (clip == null) clip = iceGolemSkill7P2Clip;
+                vol = volIceGolemSkill7P2;
+                break;
+            case 2:
+                if (clip == null) clip = iceGolemSkill7P3Clip;
+                vol = volIceGolemSkill7P3;
+                break;
+            default:
+                if (clip == null) clip = iceGolemSkill7P1Clip;
+                vol = volIceGolemSkill7P1;
+                break;
+        }
+        return clip != null ? Play3DSource(clip, pos, volume: vol, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 6.0f, maxDistance: 45.0f) : null;
+    }
+
+    // =========================================================================
+    // CÁC HÀM PHÁT SFX CHO BOSS RED IGNIS (3D SPATIAL ARENA)
+    // =========================================================================
+
+    public AudioSource PlayRedIgnisWalk(Vector3 pos, AudioClip overrideClip = null, float pitchMultiplier = 1.0f, bool loop = false)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisWalkClip;
+        float basePitch = Mathf.Clamp(pitchMultiplier, 0.7f, 1.4f);
+        float pMin = loop ? basePitch : basePitch * 0.95f;
+        float pMax = loop ? basePitch : basePitch * 1.05f;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisWalk, pitchMin: pMin, pitchMax: pMax, minDistance: 4.5f, maxDistance: 36.0f, loop: loop) : null;
+    }
+
+    public AudioSource PlayRedIgnisPhase2(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisPhase2Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisPhase2, pitchMin: 0.98f, pitchMax: 1.02f, minDistance: 6.0f, maxDistance: 48.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisPoiseBreak(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisPoiseBreakClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisPoiseBreak, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 6.0f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisWeakenKneel(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisWeakenKneelClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisWeakenKneel, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 5.5f, maxDistance: 42.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisWeakenStandUp(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisWeakenStandUpClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisWeakenStandUp, pitchMin: 0.99f, pitchMax: 1.01f, minDistance: 6.0f, maxDistance: 48.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisSkill1(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisSkill1Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisSkill1, pitchMin: 0.95f, pitchMax: 1.05f, minDistance: 5.5f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisSkill2(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisSkill2Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisSkill2, pitchMin: 0.95f, pitchMax: 1.05f, minDistance: 5.5f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisFireSlash(Vector3 pos, AudioClip overrideClip = null, bool loop = true)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisFireSlashClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisFireSlash, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 4.5f, maxDistance: 42.0f, loop: loop) : null;
+    }
+
+    public AudioSource PlayRedIgnisSkill3Start(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisSkill3StartClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisSkill3Start, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 5.5f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisSkill3End(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisSkill3EndClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisSkill3End, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 6.0f, maxDistance: 48.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisSkill4Hit(int hitIndexZeroBased, Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip;
+        float vol;
+        switch (hitIndexZeroBased)
+        {
+            case 1:
+                if (clip == null) clip = redIgnisSkill4Hit2Clip;
+                vol = volRedIgnisSkill4Hit2;
+                break;
+            case 2:
+                if (clip == null) clip = redIgnisSkill4Hit3Clip;
+                vol = volRedIgnisSkill4Hit3;
+                break;
+            case 3:
+                if (clip == null) clip = redIgnisSkill4Hit4Clip;
+                vol = volRedIgnisSkill4Hit4;
+                break;
+            default:
+                if (clip == null) clip = redIgnisSkill4Hit1Clip;
+                vol = volRedIgnisSkill4Hit1;
+                break;
+        }
+        return clip != null ? Play3DSource(clip, pos, volume: vol, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 5.0f, maxDistance: 42.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisSkill5(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisSkill5Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisSkill5, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 5.5f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayRedIgnisDead(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : redIgnisDeadClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volRedIgnisDead, pitchMin: 0.98f, pitchMax: 1.02f, minDistance: 6.0f, maxDistance: 50.0f) : null;
+    }
+
+    // =========================================================================
+    // CÁC HÀM PHÁT SFX CHO BOSS DARKNESS IGNIS (3D SPATIAL ARENA)
+    // =========================================================================
+
+    public AudioSource PlayDarknessIgnisWalk(Vector3 pos, AudioClip overrideClip = null, float pitchMultiplier = 1.0f, bool loop = false)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisWalkClip;
+        float basePitch = Mathf.Clamp(pitchMultiplier, 0.7f, 1.4f);
+        float pMin = loop ? basePitch : basePitch * 0.95f;
+        float pMax = loop ? basePitch : basePitch * 1.05f;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisWalk, pitchMin: pMin, pitchMax: pMax, minDistance: 4.5f, maxDistance: 36.0f, loop: loop) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisPoiseBreak(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisPoiseBreakClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisPoiseBreak, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 6.0f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisWeakenKneel(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisWeakenKneelClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisWeakenKneel, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 5.5f, maxDistance: 42.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisWeakenStandUp(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisWeakenStandUpClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisWeakenStandUp, pitchMin: 0.99f, pitchMax: 1.01f, minDistance: 6.0f, maxDistance: 48.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisSkill1(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisSkill1Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisSkill1, pitchMin: 0.95f, pitchMax: 1.05f, minDistance: 5.5f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisFireSlash(Vector3 pos, AudioClip overrideClip = null, bool loop = true)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisFireSlashClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisFireSlash, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 4.5f, maxDistance: 42.0f, loop: loop) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisSkill2Start(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisSkill2StartClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisSkill2Start, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 5.5f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisSkill2End(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisSkill2EndClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisSkill2End, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 6.0f, maxDistance: 48.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisSkill3Hit(int hitIndexZeroBased, Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip;
+        float vol;
+        switch (hitIndexZeroBased)
+        {
+            case 1:
+                if (clip == null) clip = darknessIgnisSkill3Hit2Clip;
+                vol = volDarknessIgnisSkill3Hit2;
+                break;
+            case 2:
+                if (clip == null) clip = darknessIgnisSkill3Hit3Clip;
+                vol = volDarknessIgnisSkill3Hit3;
+                break;
+            default:
+                if (clip == null) clip = darknessIgnisSkill3Hit1Clip;
+                vol = volDarknessIgnisSkill3Hit1;
+                break;
+        }
+        return clip != null ? Play3DSource(clip, pos, volume: vol, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 5.0f, maxDistance: 42.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisSkill4Start(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisSkill4StartClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisSkill4Start, pitchMin: 0.97f, pitchMax: 1.03f, minDistance: 5.5f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisSkill4End(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisSkill4EndClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisSkill4End, pitchMin: 0.96f, pitchMax: 1.04f, minDistance: 6.0f, maxDistance: 48.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisSkill5(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisSkill5Clip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisSkill5, pitchMin: 0.95f, pitchMax: 1.05f, minDistance: 5.5f, maxDistance: 45.0f) : null;
+    }
+
+    public AudioSource PlayDarknessIgnisDead(Vector3 pos, AudioClip overrideClip = null)
+    {
+        AudioClip clip = overrideClip != null ? overrideClip : darknessIgnisDeadClip;
+        return clip != null ? Play3DSource(clip, pos, volume: volDarknessIgnisDead, pitchMin: 0.98f, pitchMax: 1.02f, minDistance: 6.0f, maxDistance: 50.0f) : null;
+    }
+
+    // =========================================================================
     // TIỆN ÍCH CORE PHÁT 2D VÀ 3D (GENERIC AUDIO CORE)
     // =========================================================================
 
@@ -2086,10 +2749,15 @@ public class AudioManager : MonoBehaviour
 
     public void Play3D(AudioClip clip, Vector3 position, float volume = 1.0f, float pitchMin = 0.95f, float pitchMax = 1.05f, float minDistance = 2.0f, float maxDistance = 25.0f, AudioCategory category = AudioCategory.SFX)
     {
-        if (clip == null) return;
+        Play3DSource(clip, position, volume, pitchMin, pitchMax, minDistance, maxDistance, category);
+    }
+
+    public AudioSource Play3DSource(AudioClip clip, Vector3 position, float volume = 1.0f, float pitchMin = 0.95f, float pitchMax = 1.05f, float minDistance = 2.0f, float maxDistance = 25.0f, AudioCategory category = AudioCategory.SFX, float startTime = 0f, bool loop = false)
+    {
+        if (clip == null) return null;
 
         AudioSource src = GetAvailable3DSource();
-        if (src == null) return;
+        if (src == null) return null;
 
         float catVol = category == AudioCategory.Voice ? currentRuntimeVoice : (category == AudioCategory.UI ? currentRuntimeUi : currentRuntimeSfx);
         src.transform.position = position;
@@ -2098,7 +2766,10 @@ public class AudioManager : MonoBehaviour
         src.pitch = Random.Range(pitchMin, pitchMax);
         src.minDistance = minDistance;
         src.maxDistance = maxDistance;
+        src.loop = loop;
+        src.time = startTime > 0f ? Mathf.Clamp(startTime, 0f, Mathf.Max(0f, clip.length - 0.05f)) : 0f;
         src.Play();
+        return src;
     }
 
     private AudioSource GetAvailable2DSource()
@@ -2120,11 +2791,17 @@ public class AudioManager : MonoBehaviour
         {
             if (sfx3DPool[i] != null && !sfx3DPool[i].isPlaying)
             {
+                sfx3DPool[i].loop = false;
                 return sfx3DPool[i];
             }
         }
         // Nếu tất cả đều bận, mượn nguồn đầu tiên
-        return sfx3DPool.Count > 0 ? sfx3DPool[0] : null;
+        if (sfx3DPool.Count > 0 && sfx3DPool[0] != null)
+        {
+            sfx3DPool[0].loop = false;
+            return sfx3DPool[0];
+        }
+        return null;
     }
 
     private AudioClip GetRandomClip(AudioClip[] array)

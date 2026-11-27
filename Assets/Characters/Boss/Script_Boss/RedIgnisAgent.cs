@@ -97,6 +97,7 @@ public class RedIgnisAgent : Agent
 
     private bool isDelayingAttack = false;
     private Coroutine delayedAttackCoroutine = null;
+    private int lastUsedSkillIndex = -1;
 
     private Vector3 initialBossPosition;
     private Quaternion initialBossRotation;
@@ -327,6 +328,7 @@ public class RedIgnisAgent : Agent
         isPlayerInRollRecovery = false;
         isPlayerHealingWindow = false;
         isDelayingAttack = false;
+        lastUsedSkillIndex = -1;
 
         if (rollRecoveryCoroutine != null) { StopCoroutine(rollRecoveryCoroutine); rollRecoveryCoroutine = null; }
         if (healWindowCoroutine != null) { StopCoroutine(healWindowCoroutine); healWindowCoroutine = null; }
@@ -429,13 +431,13 @@ public class RedIgnisAgent : Agent
     }
 
     /// <summary>
-    /// Thu thập 27 Vector Observations môi trường
+    /// Thu thập 30 Vector Observations môi trường
     /// </summary>
     public override void CollectObservations(VectorSensor sensor)
     {
         if (playerTransform == null)
         {
-            for (int i = 0; i < 27; i++) sensor.AddObservation(0f);
+            for (int i = 0; i < 30; i++) sensor.AddObservation(0f);
             return;
         }
 
@@ -463,8 +465,8 @@ public class RedIgnisAgent : Agent
         // 7. Boss đang bận (IsBusy)
         sensor.AddObservation((controller != null && controller.IsBusy()) ? 1f : 0f);
 
-        // 8-11. Thời gian hồi chiêu của 4 kỹ năng (0..1)
-        for (int i = 0; i < 4; i++)
+        // 8-12. Thời gian hồi chiêu của 5 kỹ năng (0..1)
+        for (int i = 0; i < 5; i++)
         {
             float cd = (controller != null) ? controller.GetCooldownNormalized(i) : 0f;
             sensor.AddObservation(cd);
@@ -508,10 +510,16 @@ public class RedIgnisAgent : Agent
         sensor.AddObservation(GetWallDistance(-transform.right));
         sensor.AddObservation(GetWallDistance(transform.right));
 
-        // 26-27. Vị trí Boss so với tâm đấu trường
+        // 27-28. Vị trí Boss so với tâm đấu trường
         Vector3 toCenter = arenaCenter - transform.position;
         sensor.AddObservation(Mathf.Clamp(toCenter.x / arenaRadius, -1f, 1f));
         sensor.AddObservation(Mathf.Clamp(toCenter.z / arenaRadius, -1f, 1f));
+
+        // 29. Cửa sổ Heal-Punish (Player đang uống máu)
+        sensor.AddObservation(isPlayerHealingWindow ? 1f : 0f);
+
+        // 30. Chiêu thức vừa sử dụng gần nhất (chuẩn hóa 0..1 để AI học tránh lặp)
+        sensor.AddObservation((lastUsedSkillIndex + 1) / 6.0f);
     }
 
     private float GetWallDistance(Vector3 direction)
@@ -527,7 +535,7 @@ public class RedIgnisAgent : Agent
     /// <summary>
     /// Nhận quyết định hành động từ mạng nơ-ron:
     /// Branch 0: Di chuyển & Đi vòng (5 nhánh: 0=Đứng yên, 1=Tới, 2=Lùi, 3=Trái, 4=Phải)
-    /// Branch 1: Kỹ năng (5 nhánh: 0=Không đánh, 1=AttackSlash, 2=HorizontalSlash, 3=JumpAttack, 4=ComboAttack)
+    /// Branch 1: Kỹ năng (6 nhánh: 0=Không đánh, 1=AttackSlash, 2=HorizontalSlash, 3=JumpAttack, 4=ComboAttack, 5=Attack5)
     /// Branch 2: Timing Mixup (2 nhánh: 0=Đánh ngay, 1=Đánh trễ 0.35s bắt bài roll)
     /// </summary>
     public override void OnActionReceived(ActionBuffers actions)
@@ -664,7 +672,7 @@ public class RedIgnisAgent : Agent
         // 2. Xử lý tấn công
         if (attackAction > 0 && !controller.IsBusy() && !isDelayingAttack)
         {
-            int skillIndex = attackAction - 1; // 0..3
+            int skillIndex = attackAction - 1; // 0..4
             if (controller.CanCastAttack(skillIndex))
             {
                 if (playerController != null && playerController.IsRolling)
@@ -674,7 +682,7 @@ public class RedIgnisAgent : Agent
 
                 // Thưởng / Phạt theo cự ly hiệu dụng đồng bộ trực tiếp với thông số Inspector trên Controller:
                 float skillMaxRange = GetSkillEffectiveMaxRange(skillIndex);
-                if (skillIndex == 3) // Combo Attack (Cận chiến 4 nhát)
+                if (skillIndex == 3 || skillIndex == 4) // Combo Attack & Attack 5 (Cận chiến)
                 {
                     if (distToPlayer <= skillMaxRange) AddReward(0.35f);
                     else AddReward(-0.8f); // Phạt nặng chém gió cận chiến ở cự ly xa
@@ -690,6 +698,14 @@ public class RedIgnisAgent : Agent
                     if (distToPlayer >= minJumpDist && distToPlayer <= skillMaxRange) AddReward(0.45f);
                     else if (distToPlayer < minJumpDist) AddReward(-0.8f); // Phạt nặng nếu dùng Chiêu 3 khi ở gần
                 }
+
+                // Thưởng đa dạng hóa chiêu thức (Diversity reward)
+                if (lastUsedSkillIndex != -1)
+                {
+                    if (skillIndex != lastUsedSkillIndex) AddReward(0.25f);
+                    else AddReward(-0.2f);
+                }
+                lastUsedSkillIndex = skillIndex;
 
                 // Xử lý Timing: Đánh ngay hay giữ nhịp khựng lấy đà (Timing Mixup Type 2 trong Animation)
                 bool forceMixup = (timingAction == 1);
@@ -814,7 +830,7 @@ public class RedIgnisAgent : Agent
         }
         discreteActions[0] = move;
 
-        // 2. Phím số 1..4 tung chiêu
+        // 2. Phím số 1..5 tung chiêu
         int attack = 0;
         if (UnityEngine.InputSystem.Keyboard.current != null)
         {
@@ -823,6 +839,7 @@ public class RedIgnisAgent : Agent
             else if (kb.digit2Key.wasPressedThisFrame) attack = 2;
             else if (kb.digit3Key.wasPressedThisFrame) attack = 3;
             else if (kb.digit4Key.wasPressedThisFrame) attack = 4;
+            else if (kb.digit5Key.wasPressedThisFrame) attack = 5;
         }
         else
         {
@@ -830,6 +847,7 @@ public class RedIgnisAgent : Agent
             else if (Input.GetKeyDown(KeyCode.Alpha2)) attack = 2;
             else if (Input.GetKeyDown(KeyCode.Alpha3)) attack = 3;
             else if (Input.GetKeyDown(KeyCode.Alpha4)) attack = 4;
+            else if (Input.GetKeyDown(KeyCode.Alpha5)) attack = 5;
         }
         discreteActions[1] = attack;
 
@@ -846,14 +864,26 @@ public class RedIgnisAgent : Agent
         discreteActions[2] = timing;
     }
 
+    private void SafeMask(IDiscreteActionMask mask, int branch, int actionIndex, bool isEnabled = false)
+    {
+        try
+        {
+            mask.SetActionEnabled(branch, actionIndex, isEnabled);
+        }
+        catch (System.Exception)
+        {
+            // Phòng ngừa trường hợp Unity Editor chưa reload scene/prefab
+        }
+    }
+
     public override void WriteDiscreteActionMask(IDiscreteActionMask actionMask)
     {
         if (controller == null || playerTransform == null) return;
 
         if (controller.IsCinematicStandby || controller.IsOpeningSequence)
         {
-            for (int m = 1; m <= 4; m++) actionMask.SetActionEnabled(0, m, false);
-            for (int i = 1; i <= 4; i++) actionMask.SetActionEnabled(1, i, false);
+            for (int m = 1; m <= 4; m++) SafeMask(actionMask, 0, m, false);
+            for (int i = 1; i <= 5; i++) SafeMask(actionMask, 1, i, false);
             return;
         }
 
@@ -862,47 +892,47 @@ public class RedIgnisAgent : Agent
         // Branch 0: Cự ly di chuyển theo Spacing & Approach chuẩn Ice Golem
         if (dist > optimalDistanceMax)
         {
-            actionMask.SetActionEnabled(0, 2, false); // Khóa lùi khi ở xa
-            actionMask.SetActionEnabled(0, 3, false); // Khóa dạt trái khi ở xa
-            actionMask.SetActionEnabled(0, 4, false); // Khóa dạt phải khi ở xa
+            SafeMask(actionMask, 0, 2, false); // Khóa lùi khi ở xa
+            SafeMask(actionMask, 0, 3, false); // Khóa dạt trái khi ở xa
+            SafeMask(actionMask, 0, 4, false); // Khóa dạt phải khi ở xa
             activeStrafeDirection = 0;
         }
         else if (dist < optimalDistanceMin)
         {
-            actionMask.SetActionEnabled(0, 1, false); // Khóa tiến tới, chống húc vào mặt Player!
+            SafeMask(actionMask, 0, 1, false); // Khóa tiến tới, chống húc vào mặt Player!
         }
         else
         {
             // Trong cự ly vàng lý tưởng: Cho phép dạt ngang vờn quanh, khóa hướng ngược lại nếu chưa đi đủ quãng
-            if (activeStrafeDirection == 3) actionMask.SetActionEnabled(0, 4, false);
-            else if (activeStrafeDirection == 4) actionMask.SetActionEnabled(0, 3, false);
+            if (activeStrafeDirection == 3) SafeMask(actionMask, 0, 4, false);
+            else if (activeStrafeDirection == 4) SafeMask(actionMask, 0, 3, false);
         }
 
-        if (controller.IsWeakened || controller.IsCastingSword)
+        if (controller.IsBusy() || controller.IsDead)
         {
-            for (int m = 1; m <= 4; m++) actionMask.SetActionEnabled(0, m, false);
-            for (int i = 1; i <= 4; i++) actionMask.SetActionEnabled(1, i, false);
+            for (int m = 1; m <= 4; m++) SafeMask(actionMask, 0, m, false);
+            for (int i = 1; i <= 5; i++) SafeMask(actionMask, 1, i, false);
             return;
         }
 
-        // Khóa toàn bộ 4 kỹ năng nếu đang trong nhịp nghỉ Combat Pacing (ép Boss đi bộ vờn cự ly giống Ice Golem)
+        // Khóa toàn bộ 5 kỹ năng nếu đang trong nhịp nghỉ Combat Pacing (ép Boss đi bộ vờn cự ly giống Ice Golem)
         if (Time.time < controller.NextAttackAllowedTime)
         {
-            for (int i = 1; i <= 4; i++)
+            for (int i = 1; i <= 5; i++)
             {
-                actionMask.SetActionEnabled(1, i, false);
+                SafeMask(actionMask, 1, i, false);
             }
             return;
         }
 
         // Branch 1: Kỹ năng
-        for (int skillIdx = 0; skillIdx < 4; skillIdx++)
+        for (int skillIdx = 0; skillIdx < 5; skillIdx++)
         {
-            int actionIndex = skillIdx + 1; // 1..4
+            int actionIndex = skillIdx + 1; // 1..5
 
             if (!controller.CanCastAttack(skillIdx))
             {
-                actionMask.SetActionEnabled(1, actionIndex, false);
+                SafeMask(actionMask, 1, actionIndex, false);
                 continue;
             }
 
@@ -913,6 +943,7 @@ public class RedIgnisAgent : Agent
                 case 0: // AttackSlash (Chém dọc: 0m - attackSlashMaxDistance)
                 case 1: // HorizontalSlash (Chém ngang: 0m - horizontalSlashMaxDistance)
                 case 3: // ComboAttack (Combo cận chiến: tối đa 3.8m)
+                case 4: // Attack5 (Bổ kiếm AoE nặng cận chiến)
                     if (dist > skillMaxRange) isRangeValid = false;
                     break;
                 case 2: // JumpAttack (Chỉ cho phép dùng khi ở xa Player: >= jumpAttackMinDistance)
@@ -923,7 +954,7 @@ public class RedIgnisAgent : Agent
 
             if (!isRangeValid)
             {
-                actionMask.SetActionEnabled(1, actionIndex, false);
+                SafeMask(actionMask, 1, actionIndex, false);
             }
         }
     }
@@ -938,6 +969,10 @@ public class RedIgnisAgent : Agent
                 return (controller != null) ? Mathf.Max(0.5f, controller.HorizontalSlashMaxDistance) : 32.0f;
             case 2:
                 return (controller != null) ? Mathf.Max(controller.JumpAttackMinDistance, controller.JumpLeapDistance + controller.JumpStopOffset) : 26.3f;
+            case 3:
+                return 4.2f;
+            case 4:
+                return (controller != null) ? Mathf.Max(0.5f, controller.Attack5MaxDistance) : 5.5f;
             default:
                 return 3.8f;
         }

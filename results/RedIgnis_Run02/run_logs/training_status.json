@@ -2,22 +2,22 @@
     "RedIgnisSoulsAI": {
         "checkpoints": [
             {
-                "steps": 1019,
-                "file_path": "results\\RedIgnis_Run02\\RedIgnisSoulsAI\\RedIgnisSoulsAI-1019.onnx",
-                "reward": 45.36399728059769,
-                "creation_time": 1794331057.5664318,
+                "steps": 35687,
+                "file_path": "results\\RedIgnis_Run02\\RedIgnisSoulsAI\\RedIgnisSoulsAI-35687.onnx",
+                "reward": null,
+                "creation_time": 1795787734.5217896,
                 "auxillary_file_paths": [
-                    "results\\RedIgnis_Run02\\RedIgnisSoulsAI\\RedIgnisSoulsAI-1019.pt"
+                    "results\\RedIgnis_Run02\\RedIgnisSoulsAI\\RedIgnisSoulsAI-35687.pt"
                 ]
             }
         ],
         "final_checkpoint": {
-            "steps": 1019,
+            "steps": 35687,
             "file_path": "results\\RedIgnis_Run02\\RedIgnisSoulsAI.onnx",
-            "reward": 45.36399728059769,
-            "creation_time": 1794331057.5664318,
+            "reward": null,
+            "creation_time": 1795787734.5217896,
             "auxillary_file_paths": [
-                "results\\RedIgnis_Run02\\RedIgnisSoulsAI\\RedIgnisSoulsAI-1019.pt"
+                "results\\RedIgnis_Run02\\RedIgnisSoulsAI\\RedIgnisSoulsAI-35687.pt"
             ]
         }
     },
