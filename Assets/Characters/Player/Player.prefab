@@ -1904,6 +1904,12 @@ MonoBehaviour:
   rollDuration: 0.65
   rollIFrameDuration: 0.35
   rollSpeed: 8.5
+  edgeCheckDistance: 0.85
+  fallRecoveryThreshold: 3.5
+  maxHealsPerEpisode: 2
+  healHealthThreshold: 0.4
+  healPercent: 0.25
+  healCooldownDuration: 25
   bossTransform: {fileID: 0}
   bossController: {fileID: 0}
   ignisController: {fileID: 0}

@@ -244,10 +244,13 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
     [Space(10)]
     [Header("=== NHỊP NGHỈ CHIẾN ĐẤU (COMBAT PACING - TRÁNH SPAM CHIÊU) ===")]
-    [Tooltip("Khoảng thời gian giãn cách tối thiểu giữa 2 lần tung chiêu liên tiếp (giây) - Ép Boss lùi lại vờn cự ly")]
-    [SerializeField] private float attackPacingInterval = 5.0f;
+    [Tooltip("Khoảng thời gian giãn cách tối thiểu khi random giữa 2 lần tung chiêu liên tiếp (giây)")]
+    [SerializeField] private float attackPacingMinInterval = 3.0f;
+    [Tooltip("Khoảng thời gian giãn cách tối đa khi random giữa 2 lần tung chiêu liên tiếp (giây) - Ép Boss lùi lại vờn cự ly")]
+    [SerializeField] private float attackPacingInterval = 3.5f;
 
     private float nextAttackAllowedTime = 0f;
+    private float currentAttackPacingDuration = 3.5f;
     public float NextAttackAllowedTime => nextAttackAllowedTime;
     private int lastUsedSkillIndex = -1; // Chống lặp chiêu: Lưu chiêu vừa sử dụng để không dùng 2 lần liên tiếp
 
@@ -1872,7 +1875,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     }
 
     /// <summary>
-    /// Kết thúc chuỗi đòn tấn công và kích hoạt Nhịp nghỉ Combat Pacing (5.0s)
+    /// Kết thúc chuỗi đòn tấn công và kích hoạt Nhịp nghỉ Combat Pacing (random 3.0s - 3.5s)
     /// </summary>
     private void FinishAttack()
     {
@@ -1881,7 +1884,10 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         if (anim != null) anim.speed = 1.0f;
         if (!isSwordBuffActive && !previewFlameAlwaysOn && weaponFlame != null) weaponFlame.Extinguish();
         currentAttackRoutine = null;
-        nextAttackAllowedTime = Time.time + attackPacingInterval;
+        float minPacing = Mathf.Max(0f, Mathf.Min(attackPacingMinInterval, attackPacingInterval));
+        float maxPacing = Mathf.Max(minPacing, attackPacingInterval);
+        currentAttackPacingDuration = Random.Range(minPacing, maxPacing);
+        nextAttackAllowedTime = Time.time + currentAttackPacingDuration;
     }
 
     private void DealAreaDamage(Vector3 center, float radius, float dmg, float knock)
@@ -2441,7 +2447,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     public bool CanCastAttack(int index)
     {
         if (index < 0 || index >= skillCooldownTimers.Length) return false;
-        // 1. Kiểm tra nhịp nghỉ Combat Pacing (5.0s giữa các lần tung chiêu)
+        // 1. Kiểm tra nhịp nghỉ Combat Pacing giữa các lần tung chiêu
         if (Time.time < nextAttackAllowedTime) return false;
         // 2. Chống lặp chiêu: Tuyệt đối không được dùng cùng 1 chiêu 2 lần liên tiếp
         if (index == lastUsedSkillIndex) return false;
@@ -2467,7 +2473,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         if (skillCooldownMax[index] <= 0f) return 0f;
         float skillCdNorm = Mathf.Clamp01(skillCooldownTimers[index] / skillCooldownMax[index]);
         float pacingRemaining = Mathf.Max(0f, nextAttackAllowedTime - Time.time);
-        float pacingNorm = (attackPacingInterval > 0f) ? Mathf.Clamp01(pacingRemaining / attackPacingInterval) : 0f;
+        float pacingDenom = (currentAttackPacingDuration > 0f) ? currentAttackPacingDuration : attackPacingInterval;
+        float pacingNorm = (pacingDenom > 0f) ? Mathf.Clamp01(pacingRemaining / pacingDenom) : 0f;
         return Mathf.Max(skillCdNorm, pacingNorm);
     }
 

@@ -47,6 +47,24 @@ public class PlayerBotAI : MonoBehaviour
     [SerializeField] private float rollIFrameDuration = 0.35f;
     [SerializeField] private float rollSpeed = 8.5f;
 
+    [Header("=== CÀI ĐẶT CHỐNG RƠI SÀN (LEDGE & FALL PROTECTION) ===")]
+    [Tooltip("Khoảng cách dò mặt sàn phía trước hướng di chuyển/lăn (mét)")]
+    [SerializeField] private float edgeCheckDistance = 0.85f;
+    [Tooltip("Độ sâu tối đa bên dưới mực sàn ban đầu trước khi tự dịch chuyển về vị trí an toàn")]
+    [SerializeField] private float fallRecoveryThreshold = 3.5f;
+
+    [Header("=== CÀI ĐẶT HỒI MÁU (HEAL SETTINGS) ===")]
+    [Tooltip("Số lần hồi máu tối đa mỗi hiệp/episode khi train (đặt 0 để tắt hồi máu, < 0 để không giới hạn)")]
+    [SerializeField] private int maxHealsPerEpisode = 2;
+    [Tooltip("Ngưỡng máu (% Max HP) để Bot bắt đầu tìm cơ hội uống máu")]
+    [Range(0.1f, 0.9f)]
+    [SerializeField] private float healHealthThreshold = 0.40f;
+    [Tooltip("Lượng máu hồi mỗi lần (% Max HP)")]
+    [Range(0.05f, 1.0f)]
+    [SerializeField] private float healPercent = 0.25f;
+    [Tooltip("Thời gian hồi chiêu giữa các lần uống máu (giây)")]
+    [SerializeField] private float healCooldownDuration = 25f;
+
     [Header("=== THAM CHIẾU ===")]
     [SerializeField] private Transform bossTransform;
     [SerializeField] private IceGolemController bossController;
@@ -90,6 +108,7 @@ public class PlayerBotAI : MonoBehaviour
     private int currentComboStep = 0;
     private float rollCooldown = 0f;
     private float healCooldown = 0f;
+    private int healsUsedInEpisode = 0;
     private bool wasBossBusy = false;
     private bool isBotRolling = false;
     private bool isDrinkingPotion = false;
@@ -97,6 +116,10 @@ public class PlayerBotAI : MonoBehaviour
     private Coroutine attackRoutine = null;
     private Coroutine healRoutine = null;
     private GUIStyle cachedBoxStyle = null;
+    private Vector3 lastSafePosition;
+    private float initialGroundY = 0f;
+    private bool hasSafePosition = false;
+    private readonly RaycastHit[] groundHits = new RaycastHit[4];
 
     public bool IsBotEnabled => botEnabled;
 
@@ -150,6 +173,9 @@ public class PlayerBotAI : MonoBehaviour
         FindBossReferences();
         EnsureWeaponEquipped();
         if (playerStats != null) playerStats.RefillSpiritToFull();
+        lastSafePosition = transform.position;
+        initialGroundY = transform.position.y;
+        hasSafePosition = true;
         ApplyBotState(botEnabled);
     }
 
@@ -369,8 +395,9 @@ public class PlayerBotAI : MonoBehaviour
         // 7. Máy trạng thái chiến đấu (FSM)
         UpdateFSM(distToBoss);
 
-        // 8. Áp dụng trọng lực giữ chân Player bám sàn
+        // 8. Áp dụng trọng lực giữ chân Player bám sàn & kiểm tra chống rơi khỏi đấu trường
         ApplyGravity();
+        CheckFallRecovery();
     }
 
     public void ToggleBot(bool enable)
@@ -413,8 +440,16 @@ public class PlayerBotAI : MonoBehaviour
         isDrinkingPotion = false;
         rollCooldown = 0f;
         healCooldown = 0f;
+        healsUsedInEpisode = 0;
         nextActionDelay = 0f;
         stateTimer = 0f;
+        verticalVelocity = 0f;
+        if (HasGroundAt(transform.position))
+        {
+            lastSafePosition = transform.position;
+            initialGroundY = transform.position.y;
+            hasSafePosition = true;
+        }
         currentState = BotState.Approaching;
 
         if (playerCombat != null)
@@ -514,8 +549,9 @@ public class PlayerBotAI : MonoBehaviour
     {
         // Kiểm tra cơ hội hồi máu (Heal-Punish test khi máu thấp):
         // Mô phỏng người chơi thật: tận dụng lúc Boss đang trong nhịp nghỉ 5s hoặc lùi xa (> 5.5m) để uống máu
-        bool lowHealth = playerHealth != null && playerHealth.CurrentHealth < playerHealth.MaxHealth * 0.50f;
-        bool safeHealWindow = lowHealth && (distToBoss > 5.5f || !IsBossBusy());
+        bool canHealMore = (maxHealsPerEpisode < 0) || (healsUsedInEpisode < maxHealsPerEpisode);
+        bool lowHealth = playerHealth != null && playerHealth.CurrentHealth < playerHealth.MaxHealth * healHealthThreshold;
+        bool safeHealWindow = canHealMore && lowHealth && (distToBoss > 5.5f || !IsBossBusy());
         if (safeHealWindow && healCooldown <= 0f && currentState != BotState.Healing && !isDrinkingPotion && !isBotRolling)
         {
             if (attackRoutine != null)
@@ -620,8 +656,8 @@ public class PlayerBotAI : MonoBehaviour
                 break;
 
             case BotState.Healing:
-                // Lùi xa để uống máu
-                if (distToBoss < 8.0f && !isDrinkingPotion)
+                // Lùi xa để uống máu (dừng lùi nếu gặp mép sàn hoặc quá 1.8s để tránh kẹt mép)
+                if (distToBoss < 8.0f && !isDrinkingPotion && stateTimer < 1.8f && HasGroundAhead(-transform.forward, edgeCheckDistance))
                 {
                     MoveInDirection(-transform.forward, 4.5f);
                     SetSpeedAnimation(0.8f);
@@ -743,14 +779,16 @@ public class PlayerBotAI : MonoBehaviour
     private IEnumerator DrinkPotionRoutine()
     {
         isDrinkingPotion = true;
+        healsUsedInEpisode++;
         SetSpeedAnimation(0f);
 
-        // Hồi máu theo tỷ lệ chuẩn (khoảng 35% Max HP = 70 HP khi Player có 200 HP)
+        // Hồi máu theo tỷ lệ cấu hình (mặc định 25% Max HP = 50 HP khi Player có 200 HP)
         if (playerHealth != null)
         {
-            float healAmount = (playerHealth.MaxHealth > 0f) ? playerHealth.MaxHealth * 0.35f : 70f;
+            float healAmount = (playerHealth.MaxHealth > 0f) ? playerHealth.MaxHealth * healPercent : 50f;
             playerHealth.Heal(healAmount);
-            Debug.Log($"<color=cyan>[Player Bot AI]</color> 🧪 Player vừa uống máu (+{healAmount:0} HP, hiện có {playerHealth.CurrentHealth:0}/{playerHealth.MaxHealth:0} HP)! (Kích hoạt cửa sổ Heal-Punish cho Boss)");
+            string limitText = (maxHealsPerEpisode >= 0) ? $"{healsUsedInEpisode}/{maxHealsPerEpisode}" : $"{healsUsedInEpisode}/∞";
+            Debug.Log($"<color=cyan>[Player Bot AI]</color> 🧪 Player vừa uống máu ({limitText}, +{healAmount:0} HP, hiện có {playerHealth.CurrentHealth:0}/{playerHealth.MaxHealth:0} HP)! (Kích hoạt cửa sổ Heal-Punish cho Boss)");
         }
 
         // Cửa sổ sơ hở (Heal Vulnerability Window - 1.2s):
@@ -768,7 +806,7 @@ public class PlayerBotAI : MonoBehaviour
             yield return null;
         }
 
-        healCooldown = 15f; // Không spam hồi máu liên tục
+        healCooldown = healCooldownDuration; // Không spam hồi máu liên tục
         isDrinkingPotion = false;
         healRoutine = null;
         currentState = BotState.Circling;
@@ -778,8 +816,71 @@ public class PlayerBotAI : MonoBehaviour
     private void MoveInDirection(Vector3 direction, float speed)
     {
         if (characterController == null || !characterController.enabled) return;
-        Vector3 moveVel = direction.normalized * speed;
+
+        Vector3 flatDir = new Vector3(direction.x, 0f, direction.z);
+        if (flatDir.sqrMagnitude < 0.0001f) return;
+        flatDir.Normalize();
+
+        // Chặn di chuyển nếu phía trước sắp hết mặt sàn (tránh rơi khỏi đấu trường)
+        if (!HasGroundAhead(flatDir, edgeCheckDistance))
+        {
+            if (currentState == BotState.Circling)
+            {
+                strafeDirection *= -1f;
+            }
+            else if (currentState == BotState.Retreating)
+            {
+                currentState = BotState.Circling;
+                stateTimer = 0f;
+            }
+            return;
+        }
+
+        Vector3 moveVel = flatDir * speed;
         characterController.Move(moveVel * Time.deltaTime);
+    }
+
+    private bool HasGroundAhead(Vector3 flatDir, float distance)
+    {
+        Vector3 checkPos = transform.position + flatDir * distance;
+        return HasGroundAt(checkPos);
+    }
+
+    private bool HasGroundAt(Vector3 worldPos)
+    {
+        Vector3 rayOrigin = worldPos + Vector3.up * 1.0f;
+        int mask = ~(1 << gameObject.layer);
+        int hitCount = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, groundHits, 3.5f, mask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hitCount; i++)
+        {
+            Transform hitTransform = groundHits[i].transform;
+            if (hitTransform == null) continue;
+            if (hitTransform.IsChildOf(transform)) continue;
+            if (bossTransform != null && hitTransform.IsChildOf(bossTransform)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    private void CheckFallRecovery()
+    {
+        if (characterController == null || !characterController.enabled) return;
+
+        if (characterController.isGrounded && HasGroundAt(transform.position))
+        {
+            lastSafePosition = transform.position;
+            hasSafePosition = true;
+            return;
+        }
+
+        if (hasSafePosition && transform.position.y < initialGroundY - fallRecoveryThreshold)
+        {
+            characterController.enabled = false;
+            transform.position = lastSafePosition + Vector3.up * 0.25f;
+            verticalVelocity = 0f;
+            characterController.enabled = true;
+            Debug.LogWarning("<color=orange>[Player Bot AI]</color> ⚠️ Bot rơi khỏi sàn đấu, đã tự động đưa về vị trí an toàn!");
+        }
     }
 
     private void SetSpeedAnimation(float speed)
@@ -931,7 +1032,23 @@ public class PlayerBotAI : MonoBehaviour
             playerHealth.SetInvulnerable(true);
         }
 
-        Vector3 moveDir = rollDir.sqrMagnitude > 0.01f ? rollDir.normalized : transform.forward;
+        Vector3 moveDir = rollDir.sqrMagnitude > 0.01f ? new Vector3(rollDir.x, 0f, rollDir.z).normalized : transform.forward;
+
+        // Nếu hướng lăn ban đầu sắp lao xuống vực -> ưu tiên đảo hướng hoặc lăn về phía tâm/vị trí an toàn
+        if (!HasGroundAhead(moveDir, edgeCheckDistance * 1.5f))
+        {
+            if (HasGroundAhead(-moveDir, edgeCheckDistance * 1.5f))
+            {
+                moveDir = -moveDir;
+            }
+            else if (hasSafePosition)
+            {
+                Vector3 toSafe = lastSafePosition - transform.position;
+                toSafe.y = 0f;
+                if (toSafe.sqrMagnitude > 0.01f) moveDir = toSafe.normalized;
+            }
+        }
+
         float elapsed = 0f;
         bool iFrameActive = true;
 
@@ -949,7 +1066,7 @@ public class PlayerBotAI : MonoBehaviour
                 }
             }
 
-            // Trọng lực khi lăn
+            // Trọng lực khi lăn & chống lăn quá mép sàn
             if (characterController != null && characterController.enabled)
             {
                 if (characterController.isGrounded)
@@ -961,10 +1078,12 @@ public class PlayerBotAI : MonoBehaviour
                     verticalVelocity += Physics.gravity.y * 2.5f * Time.deltaTime;
                 }
 
-                Vector3 move = moveDir * rollSpeed + new Vector3(0f, verticalVelocity, 0f);
+                Vector3 horizontalMove = HasGroundAhead(moveDir, edgeCheckDistance) ? moveDir * rollSpeed : Vector3.zero;
+                Vector3 move = horizontalMove + new Vector3(0f, verticalVelocity, 0f);
                 characterController.Move(move * Time.deltaTime);
             }
 
+            CheckFallRecovery();
             yield return null;
         }
 

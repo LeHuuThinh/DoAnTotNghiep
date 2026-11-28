@@ -250,8 +250,10 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
 
     [Space(10)]
     [Header("=== NHỊP NGHỈ CHIẾN ĐẤU (COMBAT PACING - TRÁNH SPAM CHIÊU) ===")]
-    [Tooltip("Khoảng thời gian giãn cách tối thiểu giữa 2 lần tung chiêu liên tiếp (giây)")]
-    [SerializeField] private float attackPacingInterval = 4.5f;
+    [Tooltip("Khoảng thời gian giãn cách tối thiểu khi random giữa 2 lần tung chiêu liên tiếp (giây)")]
+    [SerializeField] private float attackPacingMinInterval = 3.0f;
+    [Tooltip("Khoảng thời gian giãn cách tối đa khi random giữa 2 lần tung chiêu liên tiếp (giây)")]
+    [SerializeField] private float attackPacingInterval = 3.5f;
     [Tooltip("Bật/tắt cân bằng tần suất dùng chiêu trong 1 trận đấu để mọi chiêu khả dụng được xoay vòng đều đặn")]
     [SerializeField] private bool enforceBalancedSkillRotation = true;
     [Tooltip("Số lần chênh lệch tối đa cho phép giữa chiêu đang dùng nhiều nhất và chiêu khả dụng dùng ít nhất")]
@@ -259,6 +261,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private int maxSkillUsageLead = 1;
 
     private float nextAttackAllowedTime = 0f;
+    private float currentAttackPacingDuration = 3.5f;
     private int lastUsedSkillIndex = -1; // Chống lặp chiêu liên tiếp
     private readonly int[] skillUseCounts = new int[5];
 
@@ -2137,7 +2140,10 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         isAttacking = false;
         currentAttackRoutine = null;
         if (anim != null) anim.speed = 1.0f;
-        nextAttackAllowedTime = Time.time + attackPacingInterval;
+        float minPacing = Mathf.Max(0f, Mathf.Min(attackPacingMinInterval, attackPacingInterval));
+        float maxPacing = Mathf.Max(minPacing, attackPacingInterval);
+        currentAttackPacingDuration = Random.Range(minPacing, maxPacing);
+        nextAttackAllowedTime = Time.time + currentAttackPacingDuration;
     }
 
     /// <summary>
@@ -2748,7 +2754,8 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         if (skillCooldownMax[index] <= 0f) return 0f;
         float skillCdNorm = Mathf.Clamp01(skillCooldownTimers[index] / skillCooldownMax[index]);
         float pacingRemaining = Mathf.Max(0f, nextAttackAllowedTime - Time.time);
-        float pacingNorm = (attackPacingInterval > 0f) ? Mathf.Clamp01(pacingRemaining / attackPacingInterval) : 0f;
+        float pacingDenom = (currentAttackPacingDuration > 0f) ? currentAttackPacingDuration : attackPacingInterval;
+        float pacingNorm = (pacingDenom > 0f) ? Mathf.Clamp01(pacingRemaining / pacingDenom) : 0f;
         return Mathf.Max(skillCdNorm, pacingNorm);
     }
 
@@ -3013,6 +3020,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         else
         {
             if (characterController != null && !isDead) characterController.enabled = true;
+            currentAttackPacingDuration = 0.5f;
             nextAttackAllowedTime = Time.time + 0.5f;
         }
     }

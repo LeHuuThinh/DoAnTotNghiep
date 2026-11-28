@@ -207,7 +207,8 @@ MonoBehaviour:
   weakenBackFacingOffset: 20
   comboAttackReach: 2.4
   comboAttackMaxAngle: 65
-  attackPacingInterval: 5
+  attackPacingMinInterval: 3
+  attackPacingInterval: 3.5
   enforceBalancedSkillRotation: 1
   maxSkillUsageLead: 1
   hitFlashDuration: 0.12
@@ -258,7 +259,7 @@ MonoBehaviour:
     VectorActionDescriptions: []
     VectorActionSpaceType: 0
     hasUpgradedBrainParametersWithActionSpec: 1
-  m_Model: {fileID: 5022602860645237092, guid: 55b26f64a5e49024cb9000c0d4ae60d0, type: 3}
+  m_Model: {fileID: 0}
   m_InferenceDevice: 0
   m_BehaviorType: 0
   m_BehaviorName: DarknessIgnisSoulsAI

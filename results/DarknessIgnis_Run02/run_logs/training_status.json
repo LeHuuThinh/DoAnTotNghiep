@@ -9,15 +9,33 @@
                 "auxillary_file_paths": [
                     "results\\DarknessIgnis_Run02\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-38941.pt"
                 ]
+            },
+            {
+                "steps": 39069,
+                "file_path": "results\\DarknessIgnis_Run02\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-39069.onnx",
+                "reward": null,
+                "creation_time": 1795813464.8398883,
+                "auxillary_file_paths": [
+                    "results\\DarknessIgnis_Run02\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-39069.pt"
+                ]
+            },
+            {
+                "steps": 51165,
+                "file_path": "results\\DarknessIgnis_Run02\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-51165.onnx",
+                "reward": 20.806998550891876,
+                "creation_time": 1795814152.0476363,
+                "auxillary_file_paths": [
+                    "results\\DarknessIgnis_Run02\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-51165.pt"
+                ]
             }
         ],
         "final_checkpoint": {
-            "steps": 38941,
+            "steps": 51165,
             "file_path": "results\\DarknessIgnis_Run02\\DarknessIgnisSoulsAI.onnx",
-            "reward": null,
-            "creation_time": 1795789535.2276566,
+            "reward": 20.806998550891876,
+            "creation_time": 1795814152.0476363,
             "auxillary_file_paths": [
-                "results\\DarknessIgnis_Run02\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-38941.pt"
+                "results\\DarknessIgnis_Run02\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-51165.pt"
             ]
         }
     },

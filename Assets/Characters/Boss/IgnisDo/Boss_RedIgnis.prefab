@@ -559,7 +559,8 @@ MonoBehaviour:
   attack5ImpactHeightOffset: 0
   attack5TotalDuration: 2.17
   attack5FacingOffset: 55
-  attackPacingInterval: 5
+  attackPacingMinInterval: 3
+  attackPacingInterval: 3.5
   hitFlashDuration: 0.12
   hitFlashColor: {r: 1, g: 1, b: 1, a: 1}
   hitFlashEmissionIntensity: 2.5
