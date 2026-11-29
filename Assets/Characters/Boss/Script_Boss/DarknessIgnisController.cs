@@ -55,7 +55,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     [Tooltip("Tốc độ di chuyển ngang (strafe) trái / phải (m/s)")]
     [SerializeField] private float strafeSpeed = 1.9f;
     [Tooltip("Gia tốc tăng tốc khi bắt đầu di chuyển")]
-    [SerializeField] private float moveAcceleration = 9.0f;
+    [SerializeField] private float moveAcceleration = 6.5f;
     [Tooltip("Gia tốc giảm tốc khi dừng")]
     [SerializeField] private float moveDeceleration = 12.0f;
     [Tooltip("Thời gian làm mượt thông số Animator (DampTime)")]
@@ -383,6 +383,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     public float AttackSlashTrailDuration => attackSlashTrailDuration;
     public float AttackSlashMaxDistance => attackSlashReach + attackSlashLungeDistance;
     public float NextAttackAllowedTime => nextAttackAllowedTime;
+    public bool HasManualArrowInput => hasManualArrowInput;
     public float ComboAttackReach => comboAttackReach;
     public float ComboAttackEffectiveRange
     {
@@ -981,7 +982,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
             {
                 1 => 3.0f,  // WalkDN (2.80s cho 2 chu kỳ bước ~3.0 m/s ở scale 2.0)
                 2 => 1.75f, // WalkBackDI (1.367s bước lùi ngắn ~1.75 m/s ở scale 2.0)
-                _ => 1.11f  // WalkLeftDI / WalkRightDI (1.467s bước ngang ~1.11 m/s ở scale 2.0)
+                _ => 1.08f  // WalkLeftDI / WalkRightDI (dùng clip 1.833s chuẩn RedIgnis ~1.08 m/s ở scale 2.0)
             };
             targetWalkSpeed = Mathf.Clamp(horizontalSpeed / referenceSpeed, 0.55f, 2.00f);
         }

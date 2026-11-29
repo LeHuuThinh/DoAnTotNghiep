@@ -610,7 +610,7 @@ MonoBehaviour:
     VectorActionDescriptions: []
     VectorActionSpaceType: 0
     hasUpgradedBrainParametersWithActionSpec: 1
-  m_Model: {fileID: 5022602860645237092, guid: 8199accb26e92904cb0fe1d9e2b64be1, type: 3}
+  m_Model: {fileID: 5022602860645237092, guid: 55b7fdc28b42ae24b93074bb9127e311, type: 3}
   m_InferenceDevice: 0
   m_BehaviorType: 0
   m_BehaviorName: RedIgnisSoulsAI
@@ -661,7 +661,7 @@ MonoBehaviour:
   respawnBossOnDeath: 0
   movePersistenceTime: 0.6
   minStrafeDistance: 2.2
-  minStrafeDuration: 1
+  minStrafeDuration: 2
   isManagedByArena: 0
 --- !u!114 &4052892601178878195
 MonoBehaviour:

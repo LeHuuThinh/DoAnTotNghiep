@@ -75,8 +75,8 @@ public class RedIgnisAgent : Agent
     [SerializeField] private float movePersistenceTime = 0.50f;
     [Tooltip("Khoảng cách tối thiểu Boss phải đi ngang trước khi được phép đảo chiều (mét)")]
     [SerializeField] private float minStrafeDistance = 2.5f;
-    [Tooltip("Thời gian tối thiểu duy trì hướng đi ngang trước khi đổi hướng (giây)")]
-    [SerializeField] private float minStrafeDuration = 1.2f;
+    [Tooltip("Thời gian tối thiểu duy trì hướng đi ngang trước khi đổi sang hướng ngược lại (giây)")]
+    [SerializeField] private float minStrafeDuration = 2.0f;
 
     private int currentCommittedMoveAction = 0;
     private float moveCommitTimer = 0f;
@@ -177,7 +177,7 @@ public class RedIgnisAgent : Agent
         if (optimalDistanceMax < 4.0f) optimalDistanceMax = 6.5f;
         if (backwardLockDistance < optimalDistanceMax) backwardLockDistance = optimalDistanceMax;
         if (minStrafeDistance < 1.5f) minStrafeDistance = 2.5f;
-        if (minStrafeDuration < 0.5f) minStrafeDuration = 1.2f;
+        if (minStrafeDuration < 0.5f) minStrafeDuration = 2.0f;
     }
 
     private void AutoDetectPlayerReferences()

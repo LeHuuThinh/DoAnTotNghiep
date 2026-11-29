@@ -98,7 +98,7 @@ flowchart TD
 * **Chiêu thức vừa dùng (1):** `(lastUsedSkillIndex + 1) / 6.0f` (0 nếu chưa dùng chiêu, giúp AI học tránh lặp chiêu liên tục)
 
 ### B. Không Gian Hành Động & Action Masking (`[5, 6, 2]`)
-* **Branch 0 - Di chuyển (5):** Idle, Tiến, Lùi, Dạt Trái, Dạt Phải (`movePersistenceTime = 0.50s`, `minStrafeDistance = 2.5m`, `minStrafeDuration = 1.2s`).
+* **Branch 0 - Di chuyển (5):** Idle, Tiến, Lùi, Dạt Trái, Dạt Phải (`movePersistenceTime = 0.50s`, `minStrafeDistance = 2.5m`, `minStrafeDuration = 2.0s`).
 * **Branch 1 - Kỹ năng (6):** `0` Chờ, `1` Attack Slash (tầm 35m xuyên mục tiêu), `2` Horizontal Slash (tầm 32m xuyên mục tiêu), `3` Jump Attack (chỉ mở khi $\ge$ `jumpAttackMinDistance = 7.0m`, phạt `-0.8f` nếu dùng gần), `4` Combo Attack (4 nhát, tầm `4.2m`), `5` Attack 5 (bổ kiếm AoE nặng cận chiến, tầm ~`5.46m`, bán kính `3.2m`).
 * **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Giữ nhịp khựng lấy đà bắt bài roll (mặc định áp dụng cho `ComboAttack`; loại trừ `AttackSlash`, `JumpAttack`, `Attack5`, và tách tùy chọn cho `HorizontalSlash`).
 * **Spacing & Anti-Kiting:** Vùng vờn lý tưởng `optimalDistanceMin = 3.5m` đến `optimalDistanceMax = 6.5m`, khóa tiến khi `< 3.5m` và khóa lùi khi `> 6.5m` (`backwardLockDistance = 6.5m`); khóa Action Mask khi `IsBusy() || IsDead`.

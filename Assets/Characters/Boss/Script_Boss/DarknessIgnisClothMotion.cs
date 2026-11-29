@@ -50,9 +50,9 @@ public class DarknessIgnisClothMotion : IgnisClothMotionBase
             // WalkDN.anim spans 2.800s and contains 2 complete R-L stride cycles per clip loop
             new WalkStateSpec("WalkDN", 2f),
             new WalkStateSpec("WalkForwardDN", 1f),
-            new WalkStateSpec("WalkBackDN", 1f),
-            new WalkStateSpec("WalkLeftDN", 1f),
-            new WalkStateSpec("WalkRightDN", 1f),
+            new WalkStateSpec("WalkBackDI", 1f),
+            new WalkStateSpec("WalkLeftDI", 1f),
+            new WalkStateSpec("WalkRightDI", 1f),
             new WalkStateSpec("Walk", 1f),
             new WalkStateSpec("RunDN", 1f)
         },
