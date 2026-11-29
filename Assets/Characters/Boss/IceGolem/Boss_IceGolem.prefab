@@ -277,8 +277,8 @@ MonoBehaviour:
   attackLTKnockback: 0.6
   attackLTFinalKnockback: 1.5
   attackLTHitTime1: 0.8
-  attackLTHitTime2: 1.7
-  attackLTHitTime3: 2.6
+  attackLTHitTime2: 1.63
+  attackLTHitTime3: 2.23
   attackLTTotalDuration: 3.5
   iceBallPrefab: {fileID: 2912649582257537473, guid: a40488617941dc34399bca8359e6fe26, type: 3}
   iceBallCastDelay: 1.15
@@ -386,7 +386,6 @@ MonoBehaviour:
   attack1VfxDelay: 0
   attack1ImpactVfxScale: 1.2
   attack1ImpactVfxPrefab: {fileID: 76078083177719801, guid: 44f0b01fbe834a74e82a27ae8e7fe80b, type: 3}
-  attack1HitSfx: {fileID: 0}
   leftHandBone: {fileID: 6607775300521178199}
   rightHandBone: {fileID: 4904379116028943908}
   handSlamImpactVfx: {fileID: 186731537552307344, guid: fc014707b582176468fc71c9933a0c57, type: 3}
@@ -399,8 +398,8 @@ MonoBehaviour:
   gumoHandMinHeight: 0.45
   gumoHandReleaseHeight: 1.15
   gumoHandForwardOffset: 0.25
-  gumoSlamStartTime: 0.55
-  gumoSlamEndTime: 3.3
+  gumoSlamStartTime: 0.6
+  gumoSlamEndTime: 3.95
   gumoSlamInterval: 0.35
   enableGumoProceduralRing: 0
   gumoShockwaveSpeed: 12
@@ -443,13 +442,30 @@ MonoBehaviour:
   phase2PushDistance: 4.5
   phase2PushDuration: 0.25
   phase2ShockwaveVfxPrefab: {fileID: 0}
-  phase2PushSfx: {fileID: 0}
   jumpDownImpactVfx: {fileID: 3432958286849152088, guid: 87ee7299dd44ed747af24dbb91bcd33b, type: 3}
   jumpAttackImpactVfx: {fileID: 5112403345868107898, guid: 6f34ef0d986e9db4199cf75805f79753, type: 3}
-  flameBreathSfx: {fileID: 0}
+  walkSfx: {fileID: 8300000, guid: b1de5891c5166784b8af38fe316ce192, type: 3}
+  idleSfx: {fileID: 8300000, guid: c0ade0c1774213f478b7d72c8e18b89d, type: 3}
+  poiseBreakSfx: {fileID: 8300000, guid: b29201b0f22322640b2be6fb0843437c, type: 3}
+  phase2TransitionSfx: {fileID: 8300000, guid: 09c0de3a4b6e95b4f847eb2b20453807, type: 3}
+  deathSfx: {fileID: 0}
+  phase2PushSfx: {fileID: 0}
+  attack1HitSfx: {fileID: 8300000, guid: 33ef718e77963814f872c6353b1bb900, type: 3}
+  handSlamImpactSfx: {fileID: 8300000, guid: bc829b1ec0df04e4cb909693cdaac72b, type: 3}
+  gumoSlamSfxCutPrevious: 1
+  gumoSlamSfxPitch: 1
+  gumoSlamSfxStartTime: 0.04
+  flameBreathSfx: {fileID: 8300000, guid: 86889d9efdbbec34f95f702eaac07102, type: 3}
+  jumpAttackStartSfx: {fileID: 8300000, guid: 1c68923fa8e59414d8bf30a9c00a8bfd, type: 3}
+  jumpAttackImpactSfx: {fileID: 8300000, guid: 57c7dae63f013cc439ec535bca1e6e54, type: 3}
   jumpDownImpactSfx: {fileID: 0}
-  jumpAttackImpactSfx: {fileID: 0}
-  handSlamImpactSfx: {fileID: 0}
+  runAttackSfx: {fileID: 8300000, guid: 680851a29a5515b4fbddceed3dc7f897, type: 3}
+  attackLTSfx: {fileID: 8300000, guid: 5722aecd05beeae4ebc36d9885675247, type: 3}
+  attackLTFirstTwoSfxLeadTime: 0.16
+  attackLTFinisherSfxLeadTime: 0.3
+  iceBallP1Sfx: {fileID: 8300000, guid: 898063704ca20044f98a9412ad1a28d7, type: 3}
+  iceBallP2Sfx: {fileID: 8300000, guid: 898063704ca20044f98a9412ad1a28d7, type: 3}
+  iceBallP3Sfx: {fileID: 8300000, guid: 898063704ca20044f98a9412ad1a28d7, type: 3}
   targetLayers:
     serializedVersion: 2
     m_Bits: 264
@@ -473,7 +489,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.Policies.BehaviorParameters
   m_BrainParameters:
-    VectorObservationSize: 29
+    VectorObservationSize: 31
     NumStackedVectorObservations: 1
     m_ActionSpec:
       m_NumContinuousActions: 0
@@ -482,7 +498,7 @@ MonoBehaviour:
     VectorActionDescriptions: []
     VectorActionSpaceType: 0
     hasUpgradedBrainParametersWithActionSpec: 1
-  m_Model: {fileID: 5022602860645237092, guid: aa667ccf6bf968d4784d2526a1f0765e, type: 3}
+  m_Model: {fileID: 5022602860645237092, guid: 6b043e5e22c57d54988c49bd5ef6f6cd, type: 3}
   m_InferenceDevice: 0
   m_BehaviorType: 0
   m_BehaviorName: IceGolemSoulsAI

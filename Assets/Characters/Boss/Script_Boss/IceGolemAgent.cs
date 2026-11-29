@@ -427,13 +427,13 @@ public class IceGolemAgent : Agent
     }
 
     /// <summary>
-    /// Thu thập 29 thông tin môi trường quan sát (Vector Observations)
+    /// Thu thập 31 thông tin môi trường quan sát (Vector Observations)
     /// </summary>
     public override void CollectObservations(VectorSensor sensor)
     {
         if (playerTransform == null)
         {
-            for (int i = 0; i < 29; i++) sensor.AddObservation(0f);
+            for (int i = 0; i < 31; i++) sensor.AddObservation(0f);
             return;
         }
 
@@ -507,6 +507,12 @@ public class IceGolemAgent : Agent
         Vector3 toCenter = arenaCenter - transform.position;
         sensor.AddObservation(Mathf.Clamp(toCenter.x / arenaRadius, -1f, 1f));
         sensor.AddObservation(Mathf.Clamp(toCenter.z / arenaRadius, -1f, 1f));
+
+        // 30. Player đang trong cửa sổ hồi máu (Heal-Punish window)
+        sensor.AddObservation(isPlayerHealingWindow ? 1f : 0f);
+
+        // 31. Chiêu thức vừa sử dụng gần nhất (chuẩn hóa 0..1 để AI học tránh lặp; 7 chiêu -> / 8.0f)
+        sensor.AddObservation((lastUsedSkillIndex + 1) / 8.0f);
     }
 
     private float GetWallDistance(Vector3 direction)

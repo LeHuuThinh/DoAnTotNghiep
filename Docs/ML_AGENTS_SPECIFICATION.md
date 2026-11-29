@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. Đặc Tả Trùm Băng: Ice Golem (`IceGolemAgent.cs`)
 
-### A. Không Gian Quan Sát (Observation Vector - 29 Floats)
+### A. Không Gian Quan Sát (Observation Vector - 31 Floats)
 
 | Nhóm dữ liệu | Số chiều | Ý nghĩa chi tiết |
 | :--- | :---: | :--- |
@@ -54,6 +54,8 @@ flowchart TD
 | **Vận tốc di chuyển Player** | 2 | Vận tốc tương đối dọc và ngang của Player theo góc nhìn Boss (`Mathf.Clamp(vel / 10f, -1f, 1f)`) |
 | **Cảm biến tường đấu trường** | 4 | Raycast khoảng cách tới tường 4 hướng: Trước, Sau, Trái, Phải |
 | **Vị trí Boss so với tâm sàn** | 2 | Tọa độ phẳng của Boss so với tâm đấu trường (`toCenter.x / arenaRadius`, `toCenter.z / arenaRadius`) |
+| **Cửa sổ Heal-Punish** | 1 | Player đang trong cửa sổ hồi máu (`isPlayerHealingWindow ? 1f : 0f`) |
+| **Chiêu thức vừa dùng gần nhất** | 1 | Chỉ số chiêu vừa tung gần nhất chuẩn hóa (`(lastUsedSkillIndex + 1) / 8.0f`) để AI học tránh lặp chiêu |
 
 ### B. Không Gian Hành Động (Action Space - Discrete Branches `[5, 8, 2]`)
 * **Branch 0 - Di chuyển & Vờn đối thủ (5):** `0` Idle, `1` Move Forward, `2` Move Backward, `3` Strafe Left, `4` Strafe Right.
@@ -79,25 +81,27 @@ flowchart TD
 
 ## 3. Đặc Tả Trùm Lửa: Red Ignis (`RedIgnisAgent.cs`)
 
-### A. Không Gian Quan Sát (Observation Vector - 27 Floats)
+### A. Không Gian Quan Sát (Observation Vector - 30 Floats)
 * **Tọa độ phẳng tới Player (2):** `toPlayer.x / arenaRadius`, `toPlayer.z / arenaRadius`
 * **Khoảng cách tới Player (1):** `dist / arenaRadius`
 * **Góc mặt (2):** `cosAngle`, `sinAngle` đối diện Player
 * **Sinh mệnh & Trạng thái Boss (2):** `bossHealth / 1200f`, `IsBusy`
-* **Hồi chiêu 4 kỹ năng (4):** `GetCooldownNormalized(0..3)`
+* **Hồi chiêu 5 kỹ năng (5):** `GetCooldownNormalized(0..4)`
 * **Thức tỉnh Phase 2 (1):** `IsPhase2 ? 1f : 0f`
 * **Sinh mệnh & Thể lực Player (2):** `playerHealth.Normalized`, `playerStamina.Normalized`
 * **Trạng thái Player (5):** `IsAttacking`, `IsBlockingOrParrying`, `IsRolling` (I-frame), `isPlayerInRollRecovery` (0.4s), `IsGrounded`
 * **Vận tốc tương đối Player (2):** Vận tốc dọc/ngang chuẩn hóa
 * **Cảm biến tường (4):** 4 tia raycast cản tường 12m (Trước, Sau, Trái, Phải)
 * **Vị trí tới tâm sàn (2):** `toCenter.x / arenaRadius`, `toCenter.z / arenaRadius`
+* **Cửa sổ Heal-Punish (1):** `isPlayerHealingWindow ? 1f : 0f`
+* **Chiêu thức vừa dùng (1):** `(lastUsedSkillIndex + 1) / 6.0f` (0 nếu chưa dùng chiêu, giúp AI học tránh lặp chiêu liên tục)
 
-### B. Không Gian Hành Động & Action Masking (`[5, 5, 2]`)
-* **Branch 0 - Di chuyển (5):** Idle, Tiến, Lùi, Dạt Trái, Dạt Phải (`movePersistenceTime = 0.50s`, `minStrafeDistance = 2.5m`, `minStrafeDuration = 1.2s`).
-* **Branch 1 - Kỹ năng (5):** `0` Chờ, `1` Attack Slash (tầm 35m xuyên mục tiêu), `2` Horizontal Slash (tầm 32m xuyên mục tiêu), `3` Jump Attack (chỉ mở khi $\ge$ `jumpAttackMinDistance = 7.0m`, phạt `-0.8f` nếu dùng gần), `4` Combo Attack (4 nhát).
-* **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Hoãn `0.35s` bắt bài roll.
-* **Spacing & Anti-Kiting:** Vùng vờn lý tưởng `optimalDistanceMin = 3.5m` đến `optimalDistanceMax = 6.5m`, khóa tiến khi `< 3.5m` và khóa lùi khi `> 6.5m` (`backwardLockDistance = 6.5m`).
-* **Model ONNX xuất xưởng:** `Assets/TrainingAI/RedIgnis_Run06/RedIgnisSoulsAI/RedIgnisSoulsAI-52580.onnx` (`52,580` steps) gắn lên `Boss_RedIgnis.prefab`.
+### B. Không Gian Hành Động & Action Masking (`[5, 6, 2]`)
+* **Branch 0 - Di chuyển (5):** Idle, Tiến, Lùi, Dạt Trái, Dạt Phải (`movePersistenceTime = 0.60s`, `minStrafeDistance = 2.2m`, `minStrafeDuration = 2.0s`).
+* **Branch 1 - Kỹ năng (6):** `0` Chờ, `1` Attack Slash (tầm 35m xuyên mục tiêu), `2` Horizontal Slash (tầm 32m xuyên mục tiêu), `3` Jump Attack (chỉ mở khi $\ge$ `jumpAttackMinDistance = 7.0m`, phạt `-0.8f` nếu dùng gần), `4` Combo Attack (4 nhát, tầm `4.2m`), `5` Attack 5 (bổ kiếm AoE nặng cận chiến, tầm ~`5.46m`, bán kính `3.2m`).
+* **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Giữ nhịp khựng lấy đà bắt bài roll (mặc định áp dụng cho `ComboAttack`; loại trừ `AttackSlash`, `JumpAttack`, `Attack5`, và tách tùy chọn cho `HorizontalSlash`).
+* **Spacing & Anti-Kiting:** Vùng vờn lý tưởng `optimalDistanceMin = 3.5m` đến `optimalDistanceMax = 6.5m`, khóa tiến khi `< 3.5m` và khóa lùi khi `> 6.5m` (`backwardLockDistance = 6.5m`); khóa Action Mask khi `IsBusy() || IsDead`.
+* **Model ONNX xuất xưởng:** `Assets/TrainingAI/RedIgnis_Run03/RedIgnisSoulsAI/RedIgnisSoulsAI-716002.onnx` (`716,002` steps, bản 5 kỹ năng) gắn lên `Boss_RedIgnis.prefab`.
 
 ---
 
@@ -118,10 +122,10 @@ flowchart TD
 * **Chiêu thức vừa dùng (1):** `(lastUsedSkillIndex + 1) / 6.0f` (giúp AI học tránh lặp 1 chiêu liên tục)
 
 ### B. Không Gian Hành Động & Action Masking (`[5, 6, 2]`)
-* **Branch 0 - Di chuyển (5):** Spacing chuẩn `3.5m - 6.5m`, `movePersistenceTime = 0.50s`, `minStrafeDistance = 2.5m`, `minStrafeDuration = 1.2s`.
-* **Branch 1 - Kỹ năng (6):** `0` Chờ, `1` `HorizontalSlashDI` ($\le 16.0\text{m}$), `2` `JumpAttackDI` ($3.5\text{m} - 28.3\text{m}$, AoE `2.4m`), `3` `ComboAttackDI` ($\le 3.6\text{m}$), `4` `TeleportSlashDI` (`3.0m - 22.0m`, dịch chuyển áp sát `1.8m` nổ AoE `3.0m`), `5` `AttackSlashDI` ($\le 3.5\text{m}$).
-* **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Hoãn `0.35s` bắt bài roll (áp dụng cho `HorizontalSlashDI` & `ComboAttackDI`).
-* **Model ONNX xuất xưởng:** `Assets/TrainingAI/DarknessIgnis_Run01/DarknessIgnisSoulsAI/DarknessIgnisSoulsAI-38272.onnx` (`38,272` steps) gắn lên `Boss_DarknessIgnis.prefab`.
+* **Branch 0 - Di chuyển (5):** Spacing chuẩn `3.2m - 6.0m`, `movePersistenceTime = 0.75s`, `minStrafeDistance = 2.5m`, `minStrafeDuration = 2.0s`.
+* **Branch 1 - Kỹ năng (6):** `0` Chờ, `1` `HorizontalSlashDI` ($\le 20.0\text{m}$, CD `10s`), `2` `JumpAttackDI` (chỉ mở khi $\ge$ `jumpAttackMinDistance = 10.0m`, AoE `2.4m`, CD `20s`), `3` `ComboAttackDI` (tầm hiệu dụng `4.6m`, CD `10s`), `4` `TeleportSlashDI` (`3.0m - 22.0m`, dịch chuyển áp sát `1.8m` nổ AoE `3.0m`, CD `20s`), `5` `AttackSlashDI` ($\le 4.7\text{m}$, CD `8s`). Áp dụng xoay vòng chiêu công bằng (`enforceBalancedSkillRotation = true`, `maxSkillUsageLead = 1`) để mọi chiêu khả dụng luân phiên đều đặn.
+* **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Hoãn `0.35s` bắt bài roll (mặc định áp dụng cho `ComboAttackDI`; loại trừ `JumpAttackDI`, `TeleportSlashDI`, `AttackSlashDI`, và tùy chọn `applyTimingMixupToHorizontalSlash`).
+* **Model ONNX xuất xưởng:** `Assets/TrainingAI/DarknessIgnis_Run04/DarknessIgnisSoulsAI/DarknessIgnisSoulsAI-510845.onnx` (`510,845` steps) gắn lên `Boss_DarknessIgnis.prefab`.
 
 ---
 
@@ -142,7 +146,7 @@ flowchart TD
 2. **Cấu Hình PPO (`MLAgents/Config/`):**
    * `IceGolem_PPO.yaml`, `RedIgnis_PPO.yaml`, `DarknessIgnis_PPO.yaml` (cấu hình PPO: `batch_size: 256`, `buffer_size: 2048`, `hidden_units: 256`, `num_layers: 3`).
 3. **Đóng Gói & Xuất Xưởng (Inference Only):**
-   * `Assets/TrainingAI/IceGolem_Run11/IceGolemSoulsAI/IceGolemSoulsAI-39888.onnx` (`IceGolemSoulsAI`, kế thừa từ `IceGolem_Run10`)
-   * `Assets/TrainingAI/RedIgnis_Run06/RedIgnisSoulsAI/RedIgnisSoulsAI-52580.onnx` (`RedIgnisSoulsAI`)
-   * `Assets/TrainingAI/DarknessIgnis_Run01/DarknessIgnisSoulsAI/DarknessIgnisSoulsAI-38272.onnx` (`DarknessIgnisSoulsAI`)
+   * `Assets/TrainingAI/IceGolem_Run12/IceGolemSoulsAI/IceGolemSoulsAI-1000103.onnx` (`IceGolemSoulsAI`, `1,000,103` steps)
+   * `Assets/TrainingAI/RedIgnis_Run03/RedIgnisSoulsAI/RedIgnisSoulsAI-716002.onnx` (`RedIgnisSoulsAI`, `716,002` steps)
+   * `Assets/TrainingAI/DarknessIgnis_Run04/DarknessIgnisSoulsAI/DarknessIgnisSoulsAI-510845.onnx` (`DarknessIgnisSoulsAI`, `510,845` steps)
    * Game chạy hoàn toàn độc lập trong Unity Build (Windows `.exe` / Android `.apk`) thông qua Unity AI Inference mà không cần Python.

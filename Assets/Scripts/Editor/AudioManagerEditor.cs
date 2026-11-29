@@ -19,6 +19,9 @@ public class AudioManagerEditor : Editor
     private static bool foldoutEnv = true;
     private static bool foldoutUI = true;
     private static bool foldoutStory = true;
+    private static bool foldoutIceGolem = true;
+    private static bool foldoutRedIgnis = true;
+    private static bool foldoutDarknessIgnis = true;
     private static bool foldoutClips = false;
 
     // Serialized Properties
@@ -250,6 +253,134 @@ public class AudioManagerEditor : Editor
         }
 
         // =====================================================================
+        // 9. BOSS ICE GOLEM (ICE GOLEM SFX)
+        // =====================================================================
+        DrawSectionHeader(ref foldoutIceGolem, "🧊 9. BOSS ICE GOLEM (ICE GOLEM SFX)", new Color(0.25f, 0.78f, 0.98f));
+        if (foldoutIceGolem)
+        {
+            EditorGUI.indentLevel++;
+            EditorGUILayout.LabelField("Di Chuyển & Đứng Yên (Locomotion & Idle)", EditorStyles.miniBoldLabel);
+            DrawVolumeSlider("volIceGolemWalk", "Bước Chân Di Chuyển (Walk_IG)");
+            DrawIntervalSlider("iceGolemWalkFootstepInterval", "Nhịp Bước Chân (Walk Interval - s)", 0.2f, 2.0f);
+            DrawVolumeSlider("volIceGolemIdle", "Âm Thanh Đứng Yên (Idle_IG)");
+            DrawIntervalSlider("iceGolemIdleInterval", "Chu Kỳ Phát Idle (Idle Interval - s)", 2.0f, 25.0f);
+
+            EditorGUILayout.Space(2);
+            EditorGUILayout.LabelField("Trạng Thái Đặc Biệt (Poise & 50% HP)", EditorStyles.miniBoldLabel);
+            DrawVolumeSlider("volIceGolemPoiseBreak", "Cạn Thanh Poise (Poise_IG)");
+            DrawVolumeSlider("volIceGolemPhase2", "Về 50% Máu (50%HP_IG)");
+            DrawVolumeSlider("volIceGolemDead", "Khi Boss Chết (Dead_IG)");
+
+            EditorGUILayout.Space(2);
+            EditorGUILayout.LabelField("7 Kỹ Năng Chiến Đấu (7 Skills)", EditorStyles.miniBoldLabel);
+            DrawVolumeSlider("volIceGolemSkill1", "Chiêu 1: Đấm Thường (Skill1_IG)");
+            DrawVolumeSlider("volIceGolemSkill2", "Chiêu 2: Đấm Đất Liên Hoàn (Skill2_IG)");
+            DrawVolumeSlider("volIceGolemSkill3", "Chiêu 3: Phun Lửa/Băng (Skill3_IG)");
+            DrawVolumeSlider("volIceGolemSkill4Start", "Chiêu 4: Nhảy Lên (Skill4_Start_IG)");
+            DrawVolumeSlider("volIceGolemSkill4End", "Chiêu 4: Đáp Xuống (Skill4_End_IG)");
+            DrawVolumeSlider("volIceGolemSkill5", "Chiêu 5: Chạy Húc (Skill5_IG)");
+            DrawVolumeSlider("volIceGolemSkill6", "Chiêu 6: Combo 3 Đòn (Skill6_IG)");
+            DrawVolumeSlider("volIceGolemSkill7P1", "Chiêu 7: Cầu Băng 1 (IceBallP1IG)");
+            DrawVolumeSlider("volIceGolemSkill7P2", "Chiêu 7: Cầu Băng 2 (IceBallP2IG)");
+            DrawVolumeSlider("volIceGolemSkill7P3", "Chiêu 7: Cầu Băng 3 (IceBallP3IG)");
+
+            EditorGUILayout.Space(4);
+            GUI.backgroundColor = new Color(0.55f, 0.88f, 1.0f);
+            if (GUILayout.Button("🎵 Tự Động Nạp 15 Clip Ice Golem Từ Assets/Audio/Boss/IceGolem", GUILayout.Height(24)))
+            {
+                AssignIceGolemClips(serializedObject);
+            }
+            GUI.backgroundColor = Color.white;
+
+            EditorGUI.indentLevel--;
+            EditorGUILayout.Space(4);
+        }
+
+        // =====================================================================
+        // 10. BOSS RED IGNIS (RED IGNIS SFX)
+        // =====================================================================
+        DrawSectionHeader(ref foldoutRedIgnis, "🔥 10. BOSS RED IGNIS (RED IGNIS SFX)", new Color(0.95f, 0.38f, 0.22f));
+        if (foldoutRedIgnis)
+        {
+            EditorGUI.indentLevel++;
+            EditorGUILayout.LabelField("Di Chuyển & Giai Đoạn Đặc Biệt (Walk, Poise & 50% HP)", EditorStyles.miniBoldLabel);
+            DrawVolumeSlider("volRedIgnisWalk", "Bước Chân Di Chuyển (Walk_RI)");
+            DrawIntervalSlider("redIgnisWalkFootstepInterval", "Nhịp Bước Chân Nếu File Ngắn (Walk Interval - s)", 0.2f, 2.0f);
+            DrawVolumeSlider("volRedIgnisPhase2", "Về 50% Máu Thức Tỉnh Kiếm Lửa (50%HP_RI)");
+            DrawVolumeSlider("volRedIgnisDead", "Khi Boss Chết (Dead_RI)");
+
+            EditorGUILayout.Space(2);
+            EditorGUILayout.LabelField("Cạn Thanh Poise (3 Giai Đoạn Vỡ Thế)", EditorStyles.miniBoldLabel);
+            DrawVolumeSlider("volRedIgnisPoiseBreak", "Poise 1: Tiếng Kim Loại Vỡ (WeakenRoutineRI)");
+            DrawVolumeSlider("volRedIgnisWeakenKneel", "Poise 2: Tiếng Quỳ Xuống (WeakenFrontRI)");
+            DrawVolumeSlider("volRedIgnisWeakenStandUp", "Poise 3: Câu Thoại Đứng Dậy (WeakenBackRI)");
+
+            EditorGUILayout.Space(2);
+            EditorGUILayout.LabelField("Kỹ Năng Chiến Đấu (Skills)", EditorStyles.miniBoldLabel);
+            DrawVolumeSlider("volRedIgnisSkill1", "Chiêu 1: Chém Dọc Phóng Kiếm Khí (Skill1_RI)");
+            DrawVolumeSlider("volRedIgnisSkill2", "Chiêu 2: Chém Ngang Phóng Kiếm Khí (Skill2_RI)");
+            DrawVolumeSlider("volRedIgnisFireSlash", "Hiệu Ứng Lửa Bay Chiêu 1 & 2 (FireSlashRI)");
+            DrawVolumeSlider("volRedIgnisSkill3Start", "Chiêu 3: Nhảy Bật Lên (Skill3_Start_RI)");
+            DrawVolumeSlider("volRedIgnisSkill3End", "Chiêu 3: Chém Dậm Đất (Skill3_End_RI)");
+            DrawVolumeSlider("volRedIgnisSkill4Hit1", "Chiêu 4 - Đòn 1 (Skill4_1_RI)");
+            DrawVolumeSlider("volRedIgnisSkill4Hit2", "Chiêu 4 - Đòn 2 (Skill4_2_RI)");
+            DrawVolumeSlider("volRedIgnisSkill4Hit3", "Chiêu 4 - Đòn 3 (Skill4_3_RI)");
+            DrawVolumeSlider("volRedIgnisSkill4Hit4", "Chiêu 4 - Đòn 4 (Skill4_4_RI)");
+            DrawVolumeSlider("volRedIgnisSkill5", "Chiêu 5: Kỹ Năng 5 (Skill5_RI)");
+
+            EditorGUILayout.Space(4);
+            GUI.backgroundColor = new Color(1.0f, 0.55f, 0.35f);
+            if (GUILayout.Button("🔥 Tự Động Nạp 16 Clip Red Ignis Từ Assets/Audio/Boss/RedIgnis", GUILayout.Height(24)))
+            {
+                AssignRedIgnisClips(serializedObject);
+            }
+            GUI.backgroundColor = Color.white;
+
+            EditorGUI.indentLevel--;
+            EditorGUILayout.Space(4);
+        }
+
+        // =====================================================================
+        // 11. BOSS DARKNESS IGNIS (DARKNESS IGNIS SFX)
+        // =====================================================================
+        DrawSectionHeader(ref foldoutDarknessIgnis, "🟣 11. BOSS DARKNESS IGNIS (DARKNESS IGNIS SFX)", new Color(0.62f, 0.35f, 0.95f));
+        if (foldoutDarknessIgnis)
+        {
+            EditorGUI.indentLevel++;
+            EditorGUILayout.LabelField("Di Chuyển, Poise & Kết Liễu", EditorStyles.miniBoldLabel);
+            DrawVolumeSlider("volDarknessIgnisWalk", "Bước Chân Di Chuyển (Walk_DI)");
+            DrawIntervalSlider("darknessIgnisWalkFootstepInterval", "Nhịp Bước Chân Nếu File Ngắn (Walk Interval - s)", 0.2f, 2.0f);
+            DrawVolumeSlider("volDarknessIgnisPoiseBreak", "Poise 1: Tiếng Kim Loại Vỡ (WeakenRoutineDI)");
+            DrawVolumeSlider("volDarknessIgnisWeakenKneel", "Poise 2: Tiếng Quỳ Xuống (WeakenFrontDI)");
+            DrawVolumeSlider("volDarknessIgnisWeakenStandUp", "Poise 3: Câu Thoại Đứng Dậy (WeakenBackDI)");
+            DrawVolumeSlider("volDarknessIgnisDead", "Khi Boss Chết (Dead_DI)");
+
+            EditorGUILayout.Space(2);
+            EditorGUILayout.LabelField("5 Kỹ Năng Chiến Đấu (5 Skills)", EditorStyles.miniBoldLabel);
+            DrawVolumeSlider("volDarknessIgnisSkill1", "Chiêu 1: Chém Ngang Phóng Sóng (Skill1_DI)");
+            DrawVolumeSlider("volDarknessIgnisFireSlash", "Chiêu 1: Lửa Bay Ra (FireSlashRI)");
+            DrawVolumeSlider("volDarknessIgnisSkill2Start", "Chiêu 2: Nhảy Bật Lên (Skill2_Start_DI)");
+            DrawVolumeSlider("volDarknessIgnisSkill2End", "Chiêu 2: Đáp Xuống Chém (Skill2_End_DI)");
+            DrawVolumeSlider("volDarknessIgnisSkill3Hit1", "Chiêu 3 - Đòn 1 (Skill3_1_DI)");
+            DrawVolumeSlider("volDarknessIgnisSkill3Hit2", "Chiêu 3 - Đòn 2 (Skill3_2_DI)");
+            DrawVolumeSlider("volDarknessIgnisSkill3Hit3", "Chiêu 3 - Đòn 3 (Skill3_3_DI)");
+            DrawVolumeSlider("volDarknessIgnisSkill4Start", "Chiêu 4: Biến Mất Dịch Chuyển (Skill4_Start_DI)");
+            DrawVolumeSlider("volDarknessIgnisSkill4End", "Chiêu 4: Chém Cắm Kiếm (Skill4_End_DI)");
+            DrawVolumeSlider("volDarknessIgnisSkill5", "Chiêu 5: Lướt Chém Cận Chiến (Skill5_DI)");
+
+            EditorGUILayout.Space(4);
+            GUI.backgroundColor = new Color(0.75f, 0.55f, 1.0f);
+            if (GUILayout.Button("🟣 Tự Động Nạp 15 Clip Darkness Ignis Từ Assets/Audio/Boss/DarknessIgnis", GUILayout.Height(24)))
+            {
+                AssignDarknessIgnisClips(serializedObject);
+            }
+            GUI.backgroundColor = Color.white;
+
+            EditorGUI.indentLevel--;
+            EditorGUILayout.Space(4);
+        }
+
+        // =====================================================================
         // CÔNG CỤ RESET VỀ MẶC ĐỊNH
         // =====================================================================
         EditorGUILayout.Space(10);
@@ -341,7 +472,11 @@ public class AudioManagerEditor : Editor
                 prop.name == "defaultFadeDuration" ||
                 prop.name.StartsWith("vol") ||
                 prop.name.StartsWith("player") ||
-                prop.name.StartsWith("monster"))
+                prop.name.StartsWith("monster") ||
+                prop.name == "iceGolemWalkFootstepInterval" ||
+                prop.name == "iceGolemIdleInterval" ||
+                prop.name == "redIgnisWalkFootstepInterval" ||
+                prop.name == "darknessIgnisWalkFootstepInterval")
             {
                 continue;
             }
@@ -386,6 +521,112 @@ public class AudioManagerEditor : Editor
 
         Debug.Log($"<color=green>[AudioManagerEditor]</color> Đã lưu thành công thiết lập âm lượng vào {savedCount} Prefabs!");
         EditorUtility.DisplayDialog("Lưu Thành Công", $"Đã lưu toàn bộ thiết lập âm lượng hiện tại vào {savedCount} Prefab của dự án!\nKhi thoát Play Mode, các thiết lập mới vẫn sẽ được bảo toàn nguyên vẹn.", "Tuyệt vời");
+    }
+
+    private static void AssignIceGolemClips(SerializedObject so)
+    {
+        var mappings = new (string propName, string fileName)[]
+        {
+            ("iceGolemWalkClip", "Walk_IG"),
+            ("iceGolemIdleClip", "Idle_IG"),
+            ("iceGolemPoiseClip", "Poise_IG"),
+            ("iceGolemPhase2Clip", "50%HP_IG"),
+            ("iceGolemDeadClip", "Dead_IG"),
+            ("iceGolemSkill1Clip", "Skill1_IG"),
+            ("iceGolemSkill2Clip", "Skill2_IG"),
+            ("iceGolemSkill3Clip", "Skill3_IG"),
+            ("iceGolemSkill4StartClip", "Skill4_Start_IG"),
+            ("iceGolemSkill4EndClip", "Skill4_End_IG"),
+            ("iceGolemSkill5Clip", "Skill5_IG"),
+            ("iceGolemSkill6Clip", "Skill6_IG"),
+            ("iceGolemSkill7P1Clip", "IceBallP1IG"),
+            ("iceGolemSkill7P2Clip", "IceBallP2IG"),
+            ("iceGolemSkill7P3Clip", "IceBallP3IG")
+        };
+
+        AssignBossClipsFromFolder(so, "Assets/Audio/Boss/IceGolem", "Boss Ice Golem", mappings);
+    }
+
+    private static void AssignRedIgnisClips(SerializedObject so)
+    {
+        var mappings = new (string propName, string fileName)[]
+        {
+            ("redIgnisWalkClip", "Walk_RI"),
+            ("redIgnisPhase2Clip", "50%HP_RI"),
+            ("redIgnisPoiseBreakClip", "WeakenRoutineRI"),
+            ("redIgnisWeakenKneelClip", "WeakenFrontRI"),
+            ("redIgnisWeakenStandUpClip", "WeakenBackRI"),
+            ("redIgnisSkill1Clip", "Skill1_RI"),
+            ("redIgnisSkill2Clip", "Skill2_RI"),
+            ("redIgnisFireSlashClip", "FireSlashRI"),
+            ("redIgnisSkill3StartClip", "Skill3_Start_RI"),
+            ("redIgnisSkill3EndClip", "Skill3_End_RI"),
+            ("redIgnisSkill4Hit1Clip", "Skill4_1_RI"),
+            ("redIgnisSkill4Hit2Clip", "Skill4_2_RI"),
+            ("redIgnisSkill4Hit3Clip", "Skill4_3_RI"),
+            ("redIgnisSkill4Hit4Clip", "Skill4_4_RI"),
+            ("redIgnisSkill5Clip", "Skill5_RI"),
+            ("redIgnisDeadClip", "Dead_RI")
+        };
+
+        AssignBossClipsFromFolder(so, "Assets/Audio/Boss/RedIgnis", "Boss Red Ignis", mappings);
+    }
+
+    private static void AssignDarknessIgnisClips(SerializedObject so)
+    {
+        var mappings = new (string propName, string fileName)[]
+        {
+            ("darknessIgnisWalkClip", "Walk_DI"),
+            ("darknessIgnisPoiseBreakClip", "WeakenRoutineDI"),
+            ("darknessIgnisWeakenKneelClip", "WeakenFrontDI"),
+            ("darknessIgnisWeakenStandUpClip", "WeakenBackDI"),
+            ("darknessIgnisSkill1Clip", "Skill1_DI"),
+            ("darknessIgnisFireSlashClip", "FireSlashRI"),
+            ("darknessIgnisSkill2StartClip", "Skill2_Start_DI"),
+            ("darknessIgnisSkill2EndClip", "Skill2_End_DI"),
+            ("darknessIgnisSkill3Hit1Clip", "Skill3_1_DI"),
+            ("darknessIgnisSkill3Hit2Clip", "Skill3_2_DI"),
+            ("darknessIgnisSkill3Hit3Clip", "Skill3_3_DI"),
+            ("darknessIgnisSkill4StartClip", "Skill4_Start_DI"),
+            ("darknessIgnisSkill4EndClip", "Skill4_End_DI"),
+            ("darknessIgnisSkill5Clip", "Skill5_DI"),
+            ("darknessIgnisDeadClip", "Dead_DI")
+        };
+
+        AssignBossClipsFromFolder(so, "Assets/Audio/Boss/DarknessIgnis", "Boss Darkness Ignis", mappings);
+    }
+
+    private static void AssignBossClipsFromFolder(SerializedObject so, string folderPath, string bossLabel, (string propName, string fileName)[] mappings)
+    {
+        int assignedCount = 0;
+        string[] extensions = new string[] { ".mp3", ".wav", ".ogg" };
+
+        foreach (var (propName, fileName) in mappings)
+        {
+            SerializedProperty prop = so.FindProperty(propName);
+            if (prop == null) continue;
+
+            AudioClip clip = null;
+            foreach (string ext in extensions)
+            {
+                string path = $"{folderPath}/{fileName}{ext}";
+                clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (clip != null) break;
+            }
+
+            if (clip != null)
+            {
+                prop.objectReferenceValue = clip;
+                assignedCount++;
+            }
+            else
+            {
+                Debug.LogWarning($"[AudioManagerEditor] Không tìm thấy file âm thanh {bossLabel}: {folderPath}/{fileName}");
+            }
+        }
+
+        so.ApplyModifiedProperties();
+        Debug.Log($"<color=cyan>[AudioManagerEditor]</color> Đã tự động nạp {assignedCount}/{mappings.Length} âm thanh {bossLabel}.");
     }
 }
 #endif

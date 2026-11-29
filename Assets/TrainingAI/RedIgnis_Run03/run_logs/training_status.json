@@ -2,22 +2,31 @@
     "RedIgnisSoulsAI": {
         "checkpoints": [
             {
-                "steps": 33411,
-                "file_path": "results\\RedIgnis_Run03\\RedIgnisSoulsAI\\RedIgnisSoulsAI-33411.onnx",
-                "reward": 43.28566646575928,
-                "creation_time": 1794332821.9485517,
+                "steps": 499958,
+                "file_path": "results\\RedIgnis_Run03\\RedIgnisSoulsAI\\RedIgnisSoulsAI-499958.onnx",
+                "reward": 39.38499814271927,
+                "creation_time": 1795900416.2829766,
                 "auxillary_file_paths": [
-                    "results\\RedIgnis_Run03\\RedIgnisSoulsAI\\RedIgnisSoulsAI-33411.pt"
+                    "results\\RedIgnis_Run03\\RedIgnisSoulsAI\\RedIgnisSoulsAI-499958.pt"
+                ]
+            },
+            {
+                "steps": 716002,
+                "file_path": "results\\RedIgnis_Run03\\RedIgnisSoulsAI\\RedIgnisSoulsAI-716002.onnx",
+                "reward": 41.90549808740616,
+                "creation_time": 1795910317.929044,
+                "auxillary_file_paths": [
+                    "results\\RedIgnis_Run03\\RedIgnisSoulsAI\\RedIgnisSoulsAI-716002.pt"
                 ]
             }
         ],
         "final_checkpoint": {
-            "steps": 33411,
+            "steps": 716002,
             "file_path": "results\\RedIgnis_Run03\\RedIgnisSoulsAI.onnx",
-            "reward": 43.28566646575928,
-            "creation_time": 1794332821.9485517,
+            "reward": 41.90549808740616,
+            "creation_time": 1795910317.929044,
             "auxillary_file_paths": [
-                "results\\RedIgnis_Run03\\RedIgnisSoulsAI\\RedIgnisSoulsAI-33411.pt"
+                "results\\RedIgnis_Run03\\RedIgnisSoulsAI\\RedIgnisSoulsAI-716002.pt"
             ]
         }
     },

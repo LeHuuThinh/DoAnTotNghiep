@@ -107,12 +107,12 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     [SerializeField] private float attackLTKnockback = 1.8f;
     [Tooltip("Lực đẩy lùi của đòn thứ 3")]
     [SerializeField] private float attackLTFinalKnockback = 3.5f;
-    [Tooltip("Thời điểm trúng đòn 1 (giây từ đầu animation)")]
-    [SerializeField] private float attackLTHitTime1 = 0.8f;
-    [Tooltip("Thời điểm trúng đòn 2 (giây)")]
-    [SerializeField] private float attackLTHitTime2 = 1.7f;
-    [Tooltip("Thời điểm trúng đòn 3 dứt điểm (giây)")]
-    [SerializeField] private float attackLTHitTime3 = 2.6f;
+    [Tooltip("Thời điểm trúng đòn 1 (giây từ đầu animation AttackLT_IG)")]
+    [SerializeField] private float attackLTHitTime1 = 0.80f;
+    [Tooltip("Thời điểm trúng đòn 2 (giây từ đầu animation AttackLT_IG)")]
+    [SerializeField] private float attackLTHitTime2 = 1.63f;
+    [Tooltip("Thời điểm trúng đòn 3 dứt điểm (giây từ đầu animation AttackLT_IG)")]
+    [SerializeField] private float attackLTHitTime3 = 2.23f;
     [Tooltip("Thời lượng tổng của chiêu thức (giây, animation 3.5s)")]
     [SerializeField] private float attackLTTotalDuration = 3.5f;
 
@@ -314,8 +314,6 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     [SerializeField] private float attack1ImpactVfxScale = 1.0f;
     [Tooltip("Prefab hiệu ứng Impact khi đánh trúng Player (Tự động gán từ Assets/VFX/A VFX Prefabs/Explosiion/Impact.prefab)")]
     [SerializeField] private GameObject attack1ImpactVfxPrefab;
-    [Tooltip("Âm thanh va đập khi đánh trúng mục tiêu (tùy chọn)")]
-    [SerializeField] private AudioClip attack1HitSfx;
 
     [Header("=== CÀI ĐẶT ATTACK 2 - GUMOGUMO (ĐÁNH LIÊN TỤC XUỐNG ĐẤT) ===")]
     [Tooltip("Transform xương bàn tay trái (để trống code tự động tìm theo Hitbox/Bone)")]
@@ -348,12 +346,12 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     [Tooltip("Độ lệch tiến về phía trước theo hướng mặt của bàn tay để đặt hiệu ứng nổ ngay tâm nắm đấm (m)")]
     [SerializeField] private float gumoHandForwardOffset = 0.20f;
 
-    [Header("GumoGumo Timing (Dự phòng thời gian)")]
-    [Tooltip("Thời điểm bắt đầu đập tay xuống đất (giây từ đầu animation)")]
-    [SerializeField] private float gumoSlamStartTime = 0.55f;
-    [Tooltip("Thời điểm kết thúc đập tay (giây)")]
-    [SerializeField] private float gumoSlamEndTime = 3.3f;
-    [Tooltip("Khoảng cách giữa các cú đập luân phiên hai tay (giây)")]
+    [Header("GumoGumo Timing (Dự phòng thời gian theo clip animation)")]
+    [Tooltip("Thời điểm sớm nhất bắt đầu tính cú đập tay (giây từ đầu animation GumoGumoGun)")]
+    [SerializeField] private float gumoSlamStartTime = 0.60f;
+    [Tooltip("Thời điểm kết thúc cửa sổ đập tay (giây từ đầu animation GumoGumoGun)")]
+    [SerializeField] private float gumoSlamEndTime = 3.95f;
+    [Tooltip("Khoảng cách tối thiểu giữa các cú đập luân phiên hai tay (giây)")]
     [SerializeField] private float gumoSlamInterval = 0.35f;
 
     [Header("GumoGumo Shockwave Ring (Tùy Chọn Vòng Sóng Xoáy Cũ)")]
@@ -457,18 +455,74 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     [SerializeField] private float phase2PushDuration = 0.25f;
     [Tooltip("TỰ CHỌN: Prefab VFX sóng chấn động khi hất văng Player (Để trống = Tự dùng VFX Gumo/Jump)")]
     [SerializeField] private GameObject phase2ShockwaveVfxPrefab;
-    [Tooltip("TỰ CHỌN: Âm thanh gầm phát lực khi hất văng Player")]
-    [SerializeField] private AudioClip phase2PushSfx;
     [Tooltip("Prefab hiệu ứng va đập khi JumpDown tiếp đất")]
     [SerializeField] private GameObject jumpDownImpactVfx;
     [Tooltip("Prefab hiệu ứng va đập khi JumpAttack đập đất")]
     [SerializeField] private GameObject jumpAttackImpactVfx;
 
-    [Header("SFX Feedback")]
-    [SerializeField] private AudioClip flameBreathSfx;
-    [SerializeField] private AudioClip jumpDownImpactSfx;
-    [SerializeField] private AudioClip jumpAttackImpactSfx;
+    [Header("=== ÂM THANH BOSS (ICE GOLEM SFX - TÙY CHỌN GHI ĐÈ AUDIOMANAGER) ===")]
+    [Tooltip("Âm thanh bước chân di chuyển chung (Walk_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip walkSfx;
+    [Tooltip("Âm thanh đứng yên (Idle_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip idleSfx;
+    [Tooltip("Âm thanh khi cạn thanh Poise (Poise_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip poiseBreakSfx;
+    [Tooltip("Âm thanh khi về 50% HP (50%HP_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip phase2TransitionSfx;
+    [Tooltip("Âm thanh khi Boss bị tiêu diệt (Dead_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip deathSfx;
+    [Tooltip("TỰ CHỌN: Âm thanh gầm phát lực khi hất văng Player lúc chuyển Phase 2.")]
+    [SerializeField] private AudioClip phase2PushSfx;
+    [Tooltip("Chiêu 1: Âm thanh đấm thường (Skill1_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip attack1HitSfx;
+    [Tooltip("Chiêu 2: Âm thanh đấm đất GumoGumo (Skill2_IG). Để trống sẽ tự dùng từ AudioManager.")]
     [SerializeField] private AudioClip handSlamImpactSfx;
+    [Tooltip("Chiêu 2: Ngắt âm thanh cú đấm trước ngay khi cú đấm mới giáng xuống (tránh bị chồng âm 1.3s giữa 5 nhịp).")]
+    [SerializeField] private bool gumoSlamSfxCutPrevious = true;
+    [Tooltip("Chiêu 2: Tốc độ phát âm thanh đập đất (1.0 = bình thường; tăng lên 1.3 - 1.8 để rút gọn âm 1.3s khớp khít với nhịp 0.65s mỗi cú đập).")]
+    [Range(0.7f, 2.0f)]
+    [SerializeField] private float gumoSlamSfxPitch = 1.0f;
+    [Tooltip("Chiêu 2: Bỏ qua đoạn đầu clip (giây) nếu đầu file có khoảng lặng trước tiếng nổ.")]
+    [Range(0f, 0.5f)]
+    [SerializeField] private float gumoSlamSfxStartTime = 0.04f;
+    [Tooltip("Chiêu 3: Âm thanh phun lửa/băng (Skill3_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip flameBreathSfx;
+    [Tooltip("Chiêu 4 (Nhảy lên): Âm thanh khi bật nhảy lên không trung (Skill4_Start_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip jumpAttackStartSfx;
+    [Tooltip("Chiêu 4 (Đáp xuống): Âm thanh khi đáp đất nổ chấn động (Skill4_End_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip jumpAttackImpactSfx;
+    [Tooltip("Mở màn: Âm thanh khi đáp xuống từ bục đá lúc mở đầu (nếu để trống tự dùng Skill4_End_IG).")]
+    [SerializeField] private AudioClip jumpDownImpactSfx;
+    [Tooltip("Chiêu 5: Âm thanh chạy húc (Skill5_IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip runAttackSfx;
+    [Tooltip("Chiêu 6 (Đòn 3 kết liễu): Âm thanh cho nhát đánh cuối (Skill6_IG). Đòn 1 và đòn 2 dùng chung âm thanh của Skill 1. Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip attackLTSfx;
+    [Tooltip("Chiêu 6: Phát âm thanh 2 đòn đầu sớm trước lúc chạm hitbox (giây) để phần vung tay khớp đúng tiếng nổ của Skill1_IG.")]
+    [Range(0f, 0.4f)]
+    [SerializeField] private float attackLTFirstTwoSfxLeadTime = 0.16f;
+    [Tooltip("Chiêu 6: Phát âm thanh đòn kết liễu sớm trước lúc chạm hitbox (giây) để cao trào của Skill6_IG nổ đúng khoảnh khắc giáng đòn.")]
+    [Range(0f, 0.6f)]
+    [SerializeField] private float attackLTFinisherSfxLeadTime = 0.30f;
+    [Tooltip("Chiêu 7 (Quả cầu 1): Âm thanh (IceBallP1IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip iceBallP1Sfx;
+    [Tooltip("Chiêu 7 (Quả cầu 2): Âm thanh (IceBallP2IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip iceBallP2Sfx;
+    [Tooltip("Chiêu 7 (Quả cầu 3): Âm thanh (IceBallP3IG). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip iceBallP3Sfx;
+
+    // Trạng thái âm thanh runtime của Ice Golem
+    private float walkAudioTimer = 0f;
+    private float idleAudioTimer = 0f;
+    private AudioSource activeIdleAudioSource;
+    private readonly List<(AudioSource source, AudioClip clip)> activeSkillAudioEntries = new List<(AudioSource, AudioClip)>();
+    private Coroutine jumpAudioStopCoroutine;
+    private float lastGumoSlamSfxTime = -999f;
+    private static readonly float[] GumoSlamClipTimes = { 0.85f, 1.66f, 2.48f, 3.20f, 3.72f };
+    private static readonly int[] GumoSlamHandOrder = { 1, 0, 1, 0, 1 }; // 1: Phải, 0: Trái
+    private readonly bool[] gumoSlamSlotsConsumed = new bool[5];
+    private bool allowUncheckedGumoSlamFallback = false;
+    private Transform cachedLeftFistTransform;
+    private Transform cachedRightFistTransform;
 
     [Header("=== PHÁT HIỆN SÀN & VẬT CẢN (GROUND & OBSTACLES) ===")]
     [Tooltip("Layer mục tiêu nhận sát thương (thường là Player)")]
@@ -1414,6 +1468,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             StopCoroutine(weakenCoroutine);
             weakenCoroutine = null;
         }
+        StopTrackedSkillAudio();
         isWeakened = false;
         if (anim != null)
         {
@@ -1466,6 +1521,8 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         // Dung cac don danh dang thi trien do dang
         CancelActiveAttackCoroutines();
+        StopIdleAudio();
+        PlayTrackedSkillSfx(poiseBreakSfx, transform.position, am => am.PlayIceGolemPoiseBreak(transform.position, poiseBreakSfx));
 
         if (facePlayerOnAttack)
         {
@@ -1604,6 +1661,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         isWeakened = false;
         weakenCoroutine = null;
+        StopTrackedSkillAudio();
 
         if (isDead) yield break;
 
@@ -1634,6 +1692,8 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         // Dừng và dọn dẹp các đòn đánh đang thi triển dở dang
         CancelActiveAttackCoroutines();
+        StopIdleAudio();
+        PlayTrackedSkillSfx(phase2TransitionSfx, transform.position, am => am.PlayIceGolemPhase2(transform.position, phase2TransitionSfx));
 
         if (facePlayerOnAttack)
         {
@@ -1689,6 +1749,8 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
         {
             staggerModelTf.localPosition = origStaggerLocalPos;
         }
+
+        StopTrackedSkillAudio();
 
         if (isDead)
         {
@@ -1816,8 +1878,95 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         DisableHandAuras();
         DisableRunAura();
+        StopTrackedSkillAudio();
         RestoreRunAttackPhysicsState();
         if (anim != null) anim.speed = 1f;
+    }
+
+    private void StopIdleAudio()
+    {
+        idleAudioTimer = 0f;
+        if (activeIdleAudioSource != null && activeIdleAudioSource.isPlaying && activeIdleAudioSource.clip == (idleSfx != null ? idleSfx : (AudioManager.HasInstance ? AudioManager.Instance.IceGolemIdleClip : null)))
+        {
+            activeIdleAudioSource.Stop();
+        }
+        activeIdleAudioSource = null;
+    }
+
+    private void StopTrackedSkillAudio()
+    {
+        if (jumpAudioStopCoroutine != null)
+        {
+            StopCoroutine(jumpAudioStopCoroutine);
+            jumpAudioStopCoroutine = null;
+        }
+
+        for (int i = 0; i < activeSkillAudioEntries.Count; i++)
+        {
+            var entry = activeSkillAudioEntries[i];
+            if (entry.source != null && entry.source.isPlaying && entry.source.clip == entry.clip)
+            {
+                entry.source.Stop();
+            }
+        }
+        activeSkillAudioEntries.Clear();
+    }
+
+    private void PlayTrackedSkillSfx(AudioClip localFallback, Vector3 pos, System.Func<AudioManager, AudioSource> playFunc)
+    {
+        if (AudioManager.HasInstance)
+        {
+            AudioSource src = playFunc != null ? playFunc(AudioManager.Instance) : null;
+            if (src != null && src.clip != null)
+            {
+                activeSkillAudioEntries.Add((src, src.clip));
+            }
+        }
+        else if (localFallback != null)
+        {
+            AudioSource.PlayClipAtPoint(localFallback, pos);
+        }
+    }
+
+    private IEnumerator StopSkillAudioWhenStateExits(string stateName, float maxWaitDuration)
+    {
+        if (anim == null) yield break;
+
+        float enterTimeout = 0.25f;
+        while (enterTimeout > 0f && anim != null)
+        {
+            var cur = anim.GetCurrentAnimatorStateInfo(0);
+            if (cur.IsName(stateName)) break;
+            enterTimeout -= Time.deltaTime;
+            yield return null;
+        }
+
+        float timer = 0f;
+        while (timer < maxWaitDuration && anim != null)
+        {
+            var cur = anim.GetCurrentAnimatorStateInfo(0);
+            if (!cur.IsName(stateName) && !anim.IsInTransition(0))
+            {
+                break;
+            }
+            timer += Time.deltaTime;
+            yield return null;
+        }
+
+        jumpAudioStopCoroutine = null;
+        StopTrackedSkillAudio();
+    }
+
+    private void PlayIceGolemSfx(AudioClip localFallback, Vector3 pos, System.Action<AudioManager> playAction)
+    {
+        if (AudioManager.HasInstance)
+        {
+            playAction?.Invoke(AudioManager.Instance);
+        }
+        else if (localFallback != null)
+        {
+            AudioSource.PlayClipAtPoint(localFallback, pos);
+        }
     }
 
     private IEnumerator PushPlayerBackRoutine(Transform playerTf, Vector3 pushDir, float distance, float duration)
@@ -2023,6 +2172,8 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         if (IsBusy())
         {
+            StopIdleAudio();
+            walkAudioTimer = 0f;
             desiredMoveInput = Vector2.zero;
             currentSmoothMoveInput = Vector2.zero;
             currentSmoothSpeed = 0f;
@@ -2128,6 +2279,38 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
         {
             currentActiveMoveType = newMoveType;
             anim.SetInteger(MoveTypeHash, currentActiveMoveType);
+        }
+
+        // 7. Âm thanh di chuyển chung (Walk_IG) & đứng yên (Idle_IG)
+        if (currentSmoothSpeed >= 0.12f)
+        {
+            StopIdleAudio();
+            float walkInterval = AudioManager.HasInstance ? AudioManager.Instance.IceGolemWalkFootstepInterval : 0.65f;
+            walkAudioTimer += dt;
+            if (walkAudioTimer >= walkInterval)
+            {
+                walkAudioTimer = 0f;
+                PlayIceGolemSfx(walkSfx, transform.position, am => am.PlayIceGolemWalk(transform.position, walkSfx));
+            }
+        }
+        else if (currentSmoothSpeed < 0.05f && !isCinematicStandby && !isOpeningSequence && !isDead)
+        {
+            float walkInterval = AudioManager.HasInstance ? AudioManager.Instance.IceGolemWalkFootstepInterval : 0.65f;
+            walkAudioTimer = walkInterval * 0.6f; // Bước đầu tiên phát ngay khi bắt đầu đi
+            float idleInterval = AudioManager.HasInstance ? AudioManager.Instance.IceGolemIdleInterval : 9.0f;
+            idleAudioTimer += dt;
+            if (idleAudioTimer >= idleInterval)
+            {
+                idleAudioTimer = 0f;
+                if (AudioManager.HasInstance)
+                {
+                    activeIdleAudioSource = AudioManager.Instance.PlayIceGolemIdle(transform.position, idleSfx);
+                }
+                else if (idleSfx != null)
+                {
+                    AudioSource.PlayClipAtPoint(idleSfx, transform.position);
+                }
+            }
         }
     }
 
@@ -2276,6 +2459,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             yield return null;
         }
 
+        StopTrackedSkillAudio();
         isAttack1Active = false;
         ApplyCombatPacing();
     }
@@ -2300,6 +2484,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
         }
 
         Vector3 hitCenter = transform.position + hitDirection * effectiveDist + Vector3.up * attack1HitHeight;
+        PlayTrackedSkillSfx(attack1HitSfx, hitCenter, am => am.PlayIceGolemSkill1(hitCenter, attack1HitSfx));
 
         LayerMask queryMask = targetLayers.value != 0 ? targetLayers : (LayerMask)(1 << LayerMask.NameToLayer("Player"));
         Collider[] hitColliders = Physics.OverlapSphere(hitCenter, attack1HitRadius, queryMask);
@@ -2327,11 +2512,6 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
                 // Kích hoạt hiệu ứng Impact tại vị trí trúng đòn
                 SpawnAttack1ImpactVfx(hitPoint, Quaternion.LookRotation(-hitDir, Vector3.up));
-
-                if (attack1HitSfx != null)
-                {
-                    AudioSource.PlayClipAtPoint(attack1HitSfx, hitPoint);
-                }
             }
         }
 
@@ -2510,8 +2690,12 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         DisableHandAuras();
         DisableRunAura();
+        StopIdleAudio();
+        StopTrackedSkillAudio();
         StopAllCoroutines();
         ResetFlashColors();
+
+        PlayTrackedSkillSfx(deathSfx, transform.position, am => am.PlayIceGolemDead(transform.position, deathSfx));
 
         // Tắt Collider để người chơi không tiếp tục chém trúng xác
         if (bossCollider != null) bossCollider.enabled = false;
@@ -2542,6 +2726,8 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     /// </summary>
     public void Revive()
     {
+        StopIdleAudio();
+        StopTrackedSkillAudio();
         isDead = false;
         isPhase2 = false;
         ApplyBossStats();
@@ -2709,10 +2895,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             Debug.LogWarning("[IceGolemController] Chưa gán Prefab Flame Thrower vào ô 'Flame Vfx Prefab' trên Inspector!");
         }
 
-        if (flameBreathSfx != null)
-        {
-            AudioSource.PlayClipAtPoint(flameBreathSfx, GetMouthPosition());
-        }
+        PlayTrackedSkillSfx(flameBreathSfx, GetMouthPosition(), am => am.PlayIceGolemSkill3(GetMouthPosition(), flameBreathSfx));
 
         // Kích hoạt rung màn hình trong suốt đợt phun lửa (chỉ gọi 1 lần khi bắt đầu phun, tránh spam coroutine làm đứng camera)
         if (enableFlameShake && flameShakeMagnitude > 0f)
@@ -2775,6 +2958,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             anim.ResetTrigger(RoaringHash);
         }
 
+        StopTrackedSkillAudio();
         isFlameBreathing = false;
         ApplyCombatPacing();
     }
@@ -2954,6 +3138,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         // Kích hoạt vòng sáng thiên thạch xanh dương & vệt gió bao quanh Boss khi chạy
         EnableRunAura();
+        PlayTrackedSkillSfx(runAttackSfx, transform.position, am => am.PlayIceGolemSkill5(transform.position, runAttackSfx));
 
         Vector3 dashStartPos = transform.position;
         float timer = 0f;
@@ -3063,6 +3248,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             yield return new WaitForSeconds(0.2f);
         }
 
+        StopTrackedSkillAudio();
         isRunAttacking = false;
         if (anim != null)
         {
@@ -3530,6 +3716,51 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     // COROUTINE ATTACK LT (NÚT 6 - 3 ĐÒN LIÊN TIẾP & HÀO QUANG BAO QUANH TAY)
     // =========================================================================
 
+    /// <summary>
+    /// Đọc thời gian thực tế (giây) Animator đã chạy trong State kỹ năng,
+    /// tự động bù chính xác dù Timing Mixup làm chậm hoạt ảnh hay có trễ chuyển pha.
+    /// </summary>
+    private bool TryGetSkillClipElapsedSeconds(string primaryStateName, string secondaryStateName, float defaultClipLength, out float clipElapsed)
+    {
+        clipElapsed = 0f;
+        if (anim == null) return false;
+
+        AnimatorStateInfo cur = anim.GetCurrentAnimatorStateInfo(0);
+        if (cur.IsName(primaryStateName) || (!string.IsNullOrEmpty(secondaryStateName) && cur.IsName(secondaryStateName)))
+        {
+            float clipLen = cur.length > 0.01f ? cur.length : defaultClipLength;
+            clipElapsed = Mathf.Max(0f, cur.normalizedTime) * clipLen;
+            return true;
+        }
+
+        if (anim.IsInTransition(0))
+        {
+            AnimatorStateInfo nxt = anim.GetNextAnimatorStateInfo(0);
+            if (nxt.IsName(primaryStateName) || (!string.IsNullOrEmpty(secondaryStateName) && nxt.IsName(secondaryStateName)))
+            {
+                float clipLen = nxt.length > 0.01f ? nxt.length : defaultClipLength;
+                clipElapsed = Mathf.Max(0f, nxt.normalizedTime) * clipLen;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private IEnumerator WaitForSkillStateEnter(string primaryStateName, string secondaryStateName, float timeoutSeconds = 0.35f)
+    {
+        float remaining = timeoutSeconds;
+        while (remaining > 0f && anim != null)
+        {
+            if (TryGetSkillClipElapsedSeconds(primaryStateName, secondaryStateName, 1f, out _))
+            {
+                yield break;
+            }
+            remaining -= Time.deltaTime;
+            yield return null;
+        }
+    }
+
     private IEnumerator AttackLTRoutine()
     {
         isAttackLTActive = true;
@@ -3545,6 +3776,8 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
         // Bật hiệu ứng hào quang bao quanh 2 bàn tay trong suốt chuỗi 3 đòn
         EnableHandAuras();
 
+        yield return StartCoroutine(WaitForSkillStateEnter("AttackLT_IG", "AttackLT", 0.35f));
+
         // Timing Mixup (Khựng nhát chém đầu tiên 0.5s - 0.8s)
         float ltHold = GetRandomHoldDuration(5);
         if (ltHold > 0f)
@@ -3552,17 +3785,51 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             yield return StartCoroutine(HoldWindupRoutine(ltHold));
         }
 
-        float timer = 0f;
+        float clipElapsed = 0f;
+        bool enteredLT = TryGetSkillClipElapsedSeconds("AttackLT_IG", "AttackLT", attackLTTotalDuration, out float startElapsed);
+        if (enteredLT)
+        {
+            clipElapsed = startElapsed;
+        }
+
+        bool sfx1Done = false;
+        bool sfx2Done = false;
+        bool sfx3Done = false;
         bool hit1Done = false;
         bool hit2Done = false;
         bool hit3Done = false;
 
-        while (timer < attackLTTotalDuration)
+        float sfxTime1 = Mathf.Max(0f, attackLTHitTime1 - attackLTFirstTwoSfxLeadTime);
+        float sfxTime2 = Mathf.Max(0f, attackLTHitTime2 - attackLTFirstTwoSfxLeadTime);
+        float sfxTime3 = Mathf.Max(0f, attackLTHitTime3 - attackLTFinisherSfxLeadTime);
+        float safetyTimer = 0f;
+        float maxSafetyDuration = attackLTTotalDuration + 2.0f;
+
+        while (safetyTimer < maxSafetyDuration)
         {
-            timer += Time.deltaTime;
+            safetyTimer += Time.deltaTime;
+
+            if (TryGetSkillClipElapsedSeconds("AttackLT_IG", "AttackLT", attackLTTotalDuration, out float animClipElapsed))
+            {
+                enteredLT = true;
+                clipElapsed = Mathf.Max(clipElapsed, animClipElapsed);
+            }
+            else if (enteredLT)
+            {
+                break; // Animator đã kết thúc AttackLT_IG hoặc chuyển state
+            }
+            else
+            {
+                clipElapsed += Time.deltaTime;
+            }
+
+            if (clipElapsed >= attackLTTotalDuration)
+            {
+                break;
+            }
 
             // Xoay nhẹ theo Player giữa các nhát chém
-            if (timer < attackLTHitTime3)
+            if (clipElapsed < attackLTHitTime3)
             {
                 Transform target = GetPlayerTarget();
                 if (target != null)
@@ -3571,22 +3838,37 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
                 }
             }
 
-            // Đòn 1 (vung tay nhát 1)
-            if (!hit1Done && timer >= attackLTHitTime1)
+            Vector3 comboSfxPos = transform.position + transform.forward * 1.5f;
+
+            // Đòn 1 & Đòn 2 dùng chung âm thanh của Skill 1 (theo mốc clip thực tế + lead time)
+            if (!sfx1Done && clipElapsed >= sfxTime1)
+            {
+                sfx1Done = true;
+                PlayTrackedSkillSfx(attack1HitSfx, comboSfxPos, am => am.PlayIceGolemSkill1(comboSfxPos, attack1HitSfx));
+            }
+            if (!hit1Done && clipElapsed >= attackLTHitTime1)
             {
                 hit1Done = true;
                 PerformSingleMeleeHit(attackLTDamage, attackLTKnockback, 0.15f);
             }
 
-            // Đòn 2 (vung tay nhát 2)
-            if (!hit2Done && timer >= attackLTHitTime2)
+            if (!sfx2Done && clipElapsed >= sfxTime2)
+            {
+                sfx2Done = true;
+                PlayTrackedSkillSfx(attack1HitSfx, comboSfxPos, am => am.PlayIceGolemSkill1(comboSfxPos, attack1HitSfx));
+            }
+            if (!hit2Done && clipElapsed >= attackLTHitTime2)
             {
                 hit2Done = true;
                 PerformSingleMeleeHit(attackLTDamage, attackLTKnockback, 0.15f);
             }
 
-            // Đòn 3 (dứt điểm cực mạnh vung 2 tay)
-            if (!hit3Done && timer >= attackLTHitTime3)
+            if (!sfx3Done && clipElapsed >= sfxTime3)
+            {
+                sfx3Done = true;
+                PlayTrackedSkillSfx(attackLTSfx, comboSfxPos, am => am.PlayIceGolemSkill6(comboSfxPos, attackLTSfx));
+            }
+            if (!hit3Done && clipElapsed >= attackLTHitTime3)
             {
                 hit3Done = true;
                 PerformSingleMeleeHit(attackLTFinalDamage, attackLTFinalKnockback, 0.3f);
@@ -3605,6 +3887,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             yield return null;
         }
 
+        StopTrackedSkillAudio();
         isAttackLTActive = false;
         ApplyCombatPacing();
     }
@@ -3670,6 +3953,11 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         // Trigger animation IceBallIG
         anim.SetTrigger(IceBallIGHash);
+
+        // Phát âm thanh ngay khi vừa bắt đầu chiêu 7 (mỗi quả cầu 1 âm thanh)
+        Vector3 castAudioPos = GetBetweenHandsPosition();
+        AudioClip orbOverrideClip = (castIndex == 0) ? iceBallP1Sfx : (castIndex == 1 ? iceBallP2Sfx : iceBallP3Sfx);
+        PlayTrackedSkillSfx(orbOverrideClip, castAudioPos, am => am.PlayIceGolemSkill7(castIndex, castAudioPos, orbOverrideClip));
 
         // Tự động kiểm tra liên kết Prefab Purple Orb nếu chưa gán
         if (iceBallPrefab == null)
@@ -3770,6 +4058,8 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             iceBallSafetyTimeout -= Time.deltaTime;
             yield return null;
         }
+
+        StopTrackedSkillAudio();
 
             if (castIndex < totalCasts - 1)
             {
@@ -4221,9 +4511,140 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     // COROUTINE ATTACK 2 (GUMOGUMO - ĐẬP LIÊN TỤC)
     // ==========================================
 
+    private Transform ResolveSlamFistTransform(int handIndex)
+    {
+        Transform cached = (handIndex == 0) ? cachedLeftFistTransform : cachedRightFistTransform;
+        if (cached != null && cached.gameObject.scene.IsValid() && cached.IsChildOf(transform))
+        {
+            return cached;
+        }
+
+        Transform assignedBone = (handIndex == 0) ? leftHandBone : rightHandBone;
+        bool isOffsetHitboxMarker = assignedBone == null
+            || assignedBone.name == "BossHitboxT"
+            || assignedBone.name == "BossHitboxP";
+
+        // Nếu người dùng tự gán xương riêng (không phải BossHitboxT/P vốn bị lệch tâm local), ưu tiên dùng thẳng xương đó
+        if (!isOffsetHitboxMarker && assignedBone.gameObject.scene.IsValid() && assignedBone.IsChildOf(transform))
+        {
+            if (handIndex == 0) cachedLeftFistTransform = assignedBone;
+            else cachedRightFistTransform = assignedBone;
+            return assignedBone;
+        }
+
+        // Ưu tiên xương đốt giữa nắm đấm (DotTayT5 / DotTayP5) -> xương cổ tay Humanoid -> tìm theo tên
+        string knuckleName = (handIndex == 0) ? "DotTayT5" : "DotTayP5";
+        string wristName = (handIndex == 0) ? "DotTayT4" : "DotTayP4";
+        Transform resolved = FindBoneByName(knuckleName);
+        if (resolved == null && anim != null && anim.isHuman)
+        {
+            resolved = anim.GetBoneTransform(handIndex == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+        }
+        if (resolved == null)
+        {
+            resolved = FindBoneByName(wristName);
+        }
+
+        if (resolved != null)
+        {
+            if (handIndex == 0) cachedLeftFistTransform = resolved;
+            else cachedRightFistTransform = resolved;
+        }
+        return resolved;
+    }
+
+    private Vector3 GetSlamFistPosition(int handIndex)
+    {
+        Transform fist = ResolveSlamFistTransform(handIndex);
+        if (fist != null)
+        {
+            return fist.position;
+        }
+
+        Transform assignedBone = (handIndex == 0) ? leftHandBone : rightHandBone;
+        if (assignedBone != null)
+        {
+            CapsuleCollider cap = assignedBone.GetComponent<CapsuleCollider>();
+            if (cap != null)
+            {
+                return assignedBone.TransformPoint(cap.center);
+            }
+            return assignedBone.position;
+        }
+
+        float sideOffset = (handIndex == 0) ? -0.9f : 0.9f;
+        return transform.position + transform.forward * 1.6f + transform.right * sideOffset + Vector3.up * 0.5f;
+    }
+
+    private Vector3 GetSlamOrigin(int handIndex)
+    {
+        return GetSlamFistPosition(handIndex) + transform.forward * gumoHandForwardOffset;
+    }
+
+    private int FindMatchingGumoSlamSlot(int handIndex, float clipElapsed)
+    {
+        for (int i = 0; i < GumoSlamClipTimes.Length; i++)
+        {
+            if (!gumoSlamSlotsConsumed[i]
+                && (GumoSlamHandOrder[i] == handIndex || GumoSlamHandOrder[i] == 2)
+                && clipElapsed >= GumoSlamClipTimes[i] - 0.18f
+                && clipElapsed <= GumoSlamClipTimes[i] + 0.25f)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void UpdateGumoHandSlamSensor(
+        int handIndex,
+        float clipElapsed,
+        ref bool isArmed,
+        ref float prevHandY,
+        ref bool wasDescending)
+    {
+        Vector3 fistPos = GetSlamFistPosition(handIndex);
+        float handY = fistPos.y;
+        Vector3 slamOrigin = fistPos + transform.forward * gumoHandForwardOffset;
+        Vector3 groundPos = GetSlamGroundPosition(slamOrigin, out _);
+        float relativeY = handY - groundPos.y;
+
+        // Nạp lại khi bàn tay được nhấc lên cao (chống đếm nhầm tay trái đang ở thấp đầu clip)
+        if (!isArmed && relativeY >= gumoHandReleaseHeight)
+        {
+            isArmed = true;
+            wasDescending = false;
+        }
+
+        if (isArmed)
+        {
+            if (handY < prevHandY - 0.0005f)
+            {
+                wasDescending = true;
+            }
+
+            if (clipElapsed >= gumoSlamStartTime && clipElapsed <= gumoSlamEndTime && relativeY <= gumoHandContactHeight)
+            {
+                bool hitBottom = wasDescending && (handY >= prevHandY - 0.0005f);
+                bool hitFloor = relativeY <= gumoHandMinHeight;
+
+                if ((hitBottom || hitFloor) && FindMatchingGumoSlamSlot(handIndex, clipElapsed) >= 0)
+                {
+                    TriggerHandSlam(handIndex, groundPos);
+                    isArmed = false;
+                    wasDescending = false;
+                }
+            }
+        }
+
+        prevHandY = handY;
+    }
+
     private IEnumerator GumoGumoRoutine()
     {
         isGumoGumoAttacking = true;
+        System.Array.Clear(gumoSlamSlotsConsumed, 0, gumoSlamSlotsConsumed.Length);
+        allowUncheckedGumoSlamFallback = false;
 
         // Tự động xoay người đối diện chuẩn xác về phía đối thủ trước khi đập đất liên hoàn
         if (facePlayerOnAttack)
@@ -4248,19 +4669,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             modelTransform.localPosition = originalModelLocalPos + Vector3.up * gumoVisualHeightOffset;
         }
 
-        // Chờ Animator bắt đầu vào state AttackGumoGumo (tối đa 0.4s)
-        float enterWait = 0.4f;
-        while (enterWait > 0f && anim != null)
-        {
-            var cur = anim.GetCurrentAnimatorStateInfo(0);
-            var nxt = anim.GetNextAnimatorStateInfo(0);
-            if (cur.IsName("AttackGumoGumo") || nxt.IsName("AttackGumoGumo"))
-            {
-                break;
-            }
-            enterWait -= Time.deltaTime;
-            yield return null;
-        }
+        yield return StartCoroutine(WaitForSkillStateEnter("AttackGumoGumo", null, 0.4f));
 
         // Timing Mixup (Khựng 2 tay giơ cao trước đợt đập sàn đầu tiên 0.5s - 0.8s)
         float gumoHold = GetRandomHoldDuration(1);
@@ -4269,36 +4678,44 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             yield return StartCoroutine(HoldWindupRoutine(gumoHold));
         }
 
-        // Hệ thống theo dõi chuyển động thực tế của 2 bàn tay kết hợp Timeline Backup bảo hiểm kép 100%
-        bool leftArmed = true;
-        bool rightArmed = true;
-        float prevLeftY = leftHandBone != null ? leftHandBone.position.y : transform.position.y + 2f;
-        float prevRightY = rightHandBone != null ? rightHandBone.position.y : transform.position.y + 2f;
+        bool leftArmed = false;
+        bool rightArmed = false;
+        float prevLeftY = GetSlamFistPosition(0).y;
+        float prevRightY = GetSlamFistPosition(1).y;
         bool leftWasDescending = false;
         bool rightWasDescending = false;
 
         lastLeftSlamTime = -999f;
         lastRightSlamTime = -999f;
 
-        // Các mốc thời gian cú đập thực tế chuẩn xác 100% theo animation GumoGumoGun
-        // Nhịp đập: Tay Phải (1.00s) -> Tay Trái (1.67s) -> Tay Phải (2.50s) -> Tay Trái (3.20s) -> Dứt điểm (3.85s)
-        float[] slamTimeline = new float[] { 1.00f, 1.67f, 2.50f, 3.20f, 3.85f };
-        int[] slamHands = new int[] { 1, 0, 1, 0, 2 }; // 1: Phải, 0: Trái, 2: Cả hai tay
-        bool[] timelineTriggered = new bool[slamTimeline.Length];
-
-        float attackDurationTimer = 0f;
-        float maxSafetyDuration = 12.0f; // Bảo hiểm chống kẹt trạng thái
-
-        while (anim != null && attackDurationTimer < maxSafetyDuration)
+        float clipElapsed = 0f;
+        bool enteredGumo = TryGetSkillClipElapsedSeconds("AttackGumoGumo", null, 4.033f, out float startClipElapsed);
+        if (enteredGumo)
         {
-            attackDurationTimer += Time.deltaTime;
-            var curState = anim.GetCurrentAnimatorStateInfo(0);
-            var nextState = anim.GetNextAnimatorStateInfo(0);
+            clipElapsed = startClipElapsed;
+        }
 
-            bool inGumo = curState.IsName("AttackGumoGumo") || nextState.IsName("AttackGumoGumo");
-            if (!inGumo && attackDurationTimer >= 3.90f)
+        float safetyTimer = 0f;
+        float maxSafetyDuration = 12.0f;
+
+        while (anim != null && safetyTimer < maxSafetyDuration)
+        {
+            safetyTimer += Time.deltaTime;
+
+            bool inGumo = TryGetSkillClipElapsedSeconds("AttackGumoGumo", null, 4.033f, out float animClipElapsed);
+            if (inGumo)
             {
-                break; // Animation kết thúc hoặc đã chuyển sang trạng thái kế tiếp
+                enteredGumo = true;
+                clipElapsed = Mathf.Max(clipElapsed, animClipElapsed);
+            }
+            else if (!enteredGumo)
+            {
+                clipElapsed += Time.deltaTime;
+            }
+
+            if (enteredGumo && !inGumo && clipElapsed >= gumoSlamEndTime)
+            {
+                break; // Animation kết thúc trọn vẹn và đã qua đủ 5 cú đập
             }
 
             if (leftHandBone == null || rightHandBone == null)
@@ -4306,132 +4723,67 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
                 FindBones();
             }
 
-            // ==========================================
-            // 1. THEO DÕI BÀN TAY TRÁI (LEFT HAND CONTACT)
-            // ==========================================
-            if (leftHandBone != null)
+            // 1. Theo dõi xương nắm đấm trái / phải đồng bộ theo đúng clip time
+            UpdateGumoHandSlamSensor(0, clipElapsed, ref leftArmed, ref prevLeftY, ref leftWasDescending);
+            UpdateGumoHandSlamSensor(1, clipElapsed, ref rightArmed, ref prevRightY, ref rightWasDescending);
+
+            // 2. Bảo hiểm timeline kép theo đúng mốc clip GumoGumoGun (tránh sót nhịp do FPS hoặc Collider)
+            for (int i = 0; i < GumoSlamClipTimes.Length; i++)
             {
-                float handY = leftHandBone.position.y;
-                Vector3 slamOrigin = leftHandBone.position + transform.forward * gumoHandForwardOffset;
-                Vector3 groundPos = GetSlamGroundPosition(slamOrigin, out _);
-                float relativeY = handY - groundPos.y;
-
-                // Nạp lại khi bàn tay được nhấc lên
-                if (!leftArmed && relativeY >= gumoHandReleaseHeight)
+                if (!gumoSlamSlotsConsumed[i] && clipElapsed >= GumoSlamClipTimes[i])
                 {
-                    leftArmed = true;
-                    leftWasDescending = false;
-                }
-
-                if (leftArmed)
-                {
-                    if (handY < prevLeftY - 0.0005f)
+                    int handIndex = GumoSlamHandOrder[i];
+                    if (handIndex == 0)
                     {
-                        leftWasDescending = true;
-                    }
-
-                    // Kích hoạt khi tay ở vùng sát mặt sàn
-                    if (relativeY <= gumoHandContactHeight)
-                    {
-                        bool hitBottom = leftWasDescending && (handY >= prevLeftY - 0.0005f);
-                        bool hitFloor = relativeY <= gumoHandMinHeight;
-
-                        if (hitBottom || hitFloor)
-                        {
-                            TriggerHandSlam(0, groundPos);
-                            leftArmed = false;
-                            leftWasDescending = false;
-
-                            // Đánh dấu timeline đã được kích hoạt bởi bone tracking
-                            for (int i = 0; i < slamTimeline.Length; i++)
-                            {
-                                if (!timelineTriggered[i] && (slamHands[i] == 0 || slamHands[i] == 2) && Mathf.Abs(attackDurationTimer - slamTimeline[i]) < 0.35f)
-                                {
-                                    timelineTriggered[i] = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-                prevLeftY = handY;
-            }
-
-            // ==========================================
-            // 2. THEO DÕI BÀN TAY PHẢI (RIGHT HAND CONTACT)
-            // ==========================================
-            if (rightHandBone != null)
-            {
-                float handY = rightHandBone.position.y;
-                Vector3 slamOrigin = rightHandBone.position + transform.forward * gumoHandForwardOffset;
-                Vector3 groundPos = GetSlamGroundPosition(slamOrigin, out _);
-                float relativeY = handY - groundPos.y;
-
-                // Nạp lại khi bàn tay được nhấc lên
-                if (!rightArmed && relativeY >= gumoHandReleaseHeight)
-                {
-                    rightArmed = true;
-                    rightWasDescending = false;
-                }
-
-                if (rightArmed)
-                {
-                    if (handY < prevRightY - 0.0005f)
-                    {
-                        rightWasDescending = true;
-                    }
-
-                    if (relativeY <= gumoHandContactHeight)
-                    {
-                        bool hitBottom = rightWasDescending && (handY >= prevRightY - 0.0005f);
-                        bool hitFloor = relativeY <= gumoHandMinHeight;
-
-                        if (hitBottom || hitFloor)
-                        {
-                            TriggerHandSlam(1, groundPos);
-                            rightArmed = false;
-                            rightWasDescending = false;
-
-                            for (int i = 0; i < slamTimeline.Length; i++)
-                            {
-                                if (!timelineTriggered[i] && (slamHands[i] == 1 || slamHands[i] == 2) && Mathf.Abs(attackDurationTimer - slamTimeline[i]) < 0.35f)
-                                {
-                                    timelineTriggered[i] = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-                prevRightY = handY;
-            }
-
-            // ==========================================
-            // 3. BẢO HIỂM TIMELINE KÉP: ĐẢM BẢO 100% MỌI CÚ ĐẬP ĐỀU PHÁT HIỆU ỨNG
-            // ==========================================
-            for (int i = 0; i < slamTimeline.Length; i++)
-            {
-                if (!timelineTriggered[i] && attackDurationTimer >= slamTimeline[i])
-                {
-                    timelineTriggered[i] = true;
-                    if (slamHands[i] == 0)
-                    {
-                        Vector3 origin = leftHandBone != null ? leftHandBone.position : (transform.position + transform.forward * 1.6f - transform.right * 0.8f);
+                        Vector3 origin = GetSlamOrigin(0);
                         TriggerHandSlam(0, GetSlamGroundPosition(origin, out _));
-                    }
-                    else if (slamHands[i] == 1)
-                    {
-                        Vector3 origin = rightHandBone != null ? rightHandBone.position : (transform.position + transform.forward * 1.6f + transform.right * 0.8f);
-                        TriggerHandSlam(1, GetSlamGroundPosition(origin, out _));
+                        leftArmed = false;
+                        leftWasDescending = false;
                     }
                     else
                     {
-                        // Both hands
-                        Vector3 centerOrigin = transform.position + transform.forward * 1.8f;
-                        TriggerHandSlam(0, GetSlamGroundPosition(centerOrigin - transform.right * 0.6f, out _));
-                        TriggerHandSlam(1, GetSlamGroundPosition(centerOrigin + transform.right * 0.6f, out _));
+                        Vector3 origin = GetSlamOrigin(1);
+                        TriggerHandSlam(1, GetSlamGroundPosition(origin, out _));
+                        rightArmed = false;
+                        rightWasDescending = false;
                     }
                 }
+            }
+
+            bool allDone = true;
+            for (int i = 0; i < gumoSlamSlotsConsumed.Length; i++)
+            {
+                if (!gumoSlamSlotsConsumed[i])
+                {
+                    allDone = false;
+                    break;
+                }
+            }
+
+            if (enteredGumo && !inGumo && allDone)
+            {
+                break;
+            }
+            if (enteredGumo && !inGumo && clipElapsed >= GumoSlamClipTimes[GumoSlamClipTimes.Length - 1] - 0.12f)
+            {
+                // State vừa chuyển sang Idle trước khung cuối (ExitTime 0.938): dứt điểm nhịp cuối cùng
+                allowUncheckedGumoSlamFallback = true;
+                for (int i = 0; i < GumoSlamClipTimes.Length; i++)
+                {
+                    if (!gumoSlamSlotsConsumed[i] && clipElapsed >= GumoSlamClipTimes[i] - 0.25f)
+                    {
+                        gumoSlamSlotsConsumed[i] = true;
+                        int h = GumoSlamHandOrder[i];
+                        Vector3 origin = GetSlamOrigin(h);
+                        TriggerHandSlam(h, GetSlamGroundPosition(origin, out _));
+                    }
+                }
+                allowUncheckedGumoSlamFallback = false;
+                break;
+            }
+            if (enteredGumo && !inGumo && safetyTimer >= 0.4f)
+            {
+                break; // Bị ngắt bởi Poise Break / 50% HP / Die
             }
 
             yield return null;
@@ -4450,6 +4802,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             modelTransform.localPosition = originalModelLocalPos;
         }
 
+        StopTrackedSkillAudio();
         isGumoGumoAttacking = false;
         ApplyCombatPacing();
     }
@@ -4501,7 +4854,27 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
     public void TriggerHandSlam(int handIndex, Vector3? overrideGroundPos = null)
     {
-        // 0. Debounce chống trùng lặp nếu cả Trigger Collider, Timeline và Bone Tracking cùng bắt được điểm chạm
+        // 0. Đồng bộ với đúng cửa sổ nhịp đập của GumoGumoGun (chặn Trigger Collider / Bone firing sớm lúc lấy đà hoặc trùng lặp)
+        if (!allowUncheckedGumoSlamFallback && isGumoGumoAttacking)
+        {
+            if (TryGetSkillClipElapsedSeconds("AttackGumoGumo", null, 4.033f, out float clipElapsed))
+            {
+                if (clipElapsed < gumoSlamStartTime || clipElapsed > gumoSlamEndTime)
+                {
+                    return;
+                }
+
+                int matchedSlot = FindMatchingGumoSlamSlot(handIndex, clipElapsed);
+                if (matchedSlot < 0)
+                {
+                    return;
+                }
+
+                gumoSlamSlotsConsumed[matchedSlot] = true;
+            }
+        }
+
+        // Debounce chống trùng lặp bảo hiểm thêm theo thời gian thực
         float now = Time.time;
         if (handIndex == 0)
         {
@@ -4514,20 +4887,9 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             lastRightSlamTime = now;
         }
 
-        Transform handBone = (handIndex == 0) ? leftHandBone : rightHandBone;
         Vector3 slamGroundPos;
         Vector3 groundNormal = Vector3.up;
-
-        Vector3 slamOrigin;
-        if (handBone != null)
-        {
-            slamOrigin = handBone.position + transform.forward * gumoHandForwardOffset;
-        }
-        else
-        {
-            float sideOffset = (handIndex == 0) ? -0.9f : 0.9f;
-            slamOrigin = transform.position + transform.forward * 1.6f + transform.right * sideOffset;
-        }
+        Vector3 slamOrigin = GetSlamOrigin(handIndex);
 
         if (overrideGroundPos.HasValue)
         {
@@ -4589,18 +4951,25 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             ParticleSystem[] psList = slamObj.GetComponentsInChildren<ParticleSystem>();
             foreach (var ps in psList)
             {
+                ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
                 var main = ps.main;
                 main.loop = false; // Tắt loop để nổ đúng 1 lần cho từng cú đập
-                ps.Play();
+                main.startDelay = 0f; // Triệt tiêu độ trễ để nổ ngay lập tức khớp thời điểm tay chạm đất
+                ps.Play(false);
             }
 
             Destroy(slamObj, 2.5f);
         }
 
-        // 4. Âm thanh đập đất
-        if (handSlamImpactSfx != null)
+        // 4. Âm thanh đập đất (lặp lại mỗi khi boss đấm xuống đất 1 lần, có debounce tránh phát trùng khi 2 tay chạm cùng lúc)
+        if (Time.time - lastGumoSlamSfxTime >= 0.20f)
         {
-            AudioSource.PlayClipAtPoint(handSlamImpactSfx, slamGroundPos);
+            lastGumoSlamSfxTime = Time.time;
+            if (gumoSlamSfxCutPrevious)
+            {
+                StopTrackedSkillAudio();
+            }
+            PlayTrackedSkillSfx(handSlamImpactSfx, slamGroundPos, am => am.PlayIceGolemSkill2(slamGroundPos, handSlamImpactSfx, gumoSlamSfxPitch, gumoSlamSfxStartTime));
         }
 
         // 5. Gây sát thương diện rộng xung quanh vị trí đập tay (vẫn có thể nhảy né đòn)
@@ -5130,6 +5499,9 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         yield return new WaitForSeconds(jumpTakeoffDelay);
 
+        // Âm thanh Chiêu 4 khi bật nhảy lên không trung
+        PlayTrackedSkillSfx(jumpAttackStartSfx, transform.position, am => am.PlayIceGolemSkill4Start(transform.position, jumpAttackStartSfx));
+
         bool originalKinematic = rb != null && rb.isKinematic;
         bool originalGravity = rb != null && rb.useGravity;
         if (rb != null)
@@ -5280,7 +5652,14 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
         if (jumpDownImpactSfx != null)
         {
-            AudioSource.PlayClipAtPoint(jumpDownImpactSfx, landingPos);
+            if (AudioManager.HasInstance)
+                AudioManager.Instance.Play3D(jumpDownImpactSfx, landingPos, volume: AudioManager.Instance.VolIceGolemSkill4End, minDistance: 6f, maxDistance: 48f);
+            else
+                AudioSource.PlayClipAtPoint(jumpDownImpactSfx, landingPos);
+        }
+        else
+        {
+            PlayIceGolemSfx(jumpAttackImpactSfx, landingPos, am => am.PlayIceGolemSkill4End(landingPos, jumpAttackImpactSfx));
         }
 
         // Khi Cutscene Director đang điều khiển CameraShakeRoutine thì nhường quyền rung cho Director
@@ -5303,6 +5682,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
 
     private void OnJumpAttackImpact(Vector3 landingPos)
     {
+        StopTrackedSkillAudio();
         if (jumpAttackShockwaveDelay > 0f)
         {
             StartCoroutine(DelayedJumpAttackShockwave(landingPos, jumpAttackShockwaveDelay));
@@ -5326,10 +5706,10 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
             Instantiate(jumpAttackImpactVfx, landingPos, Quaternion.identity);
         }
 
-        if (jumpAttackImpactSfx != null)
-        {
-            AudioSource.PlayClipAtPoint(jumpAttackImpactSfx, landingPos);
-        }
+        // Âm thanh Chiêu 4 khi đáp xuống đất (tự ngắt ngay khi kết thúc animation JumpAttack)
+        StopTrackedSkillAudio();
+        PlayTrackedSkillSfx(jumpAttackImpactSfx, landingPos, am => am.PlayIceGolemSkill4End(landingPos, jumpAttackImpactSfx));
+        jumpAudioStopCoroutine = StartCoroutine(StopSkillAudioWhenStateExits("JumpAttack", 1.5f));
 
         StartCoroutine(TriggerCameraShake(0.45f, 0.35f));
 

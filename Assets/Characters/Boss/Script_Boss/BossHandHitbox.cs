@@ -37,8 +37,7 @@ public class BossHandHitbox : MonoBehaviour
         // Bỏ qua Player (sát thương được tính diện rộng xung quanh vị trí bàn tay tiếp đất)
         if (bossController.TargetPlayer != null && other.transform.root == bossController.TargetPlayer.root) return;
 
-        // Lấy vị trí sàn chuẩn xác sát mặt đất
-        Vector3 groundPos = bossController.GetAccurateGroundPosition(transform.position);
-        bossController.TriggerHandSlam(handIndex, groundPos);
+        // Kích hoạt cú đập tại đúng tâm nắm đấm thực tế trên IceGolemController (tránh dùng Transform lệch của BossHitbox)
+        bossController.TriggerHandSlam(handIndex);
     }
 }

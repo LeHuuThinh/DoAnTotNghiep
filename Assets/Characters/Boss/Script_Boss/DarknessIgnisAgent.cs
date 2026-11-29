@@ -44,11 +44,11 @@ public class DarknessIgnisAgent : Agent
     [Tooltip("Bán kính đấu trường (mét)")]
     [SerializeField] private float arenaRadius = 25f;
     [Tooltip("Cự ly tối ưu tối thiểu (mét) - Dưới cự ly này Boss sẽ khóa tiến, tránh húc vào mặt Player")]
-    [SerializeField] private float optimalDistanceMin = 3.5f;
+    [SerializeField] private float optimalDistanceMin = 3.2f;
     [Tooltip("Cự ly tối ưu tối đa (mét) - Trong khoảng Min - Max là vùng vờn dạt ngang (Circling)")]
-    [SerializeField] private float optimalDistanceMax = 6.5f;
+    [SerializeField] private float optimalDistanceMax = 6.0f;
     [Tooltip("Cự ly tối đa cho phép Boss đi lùi (mét). Mặc định bằng optimalDistanceMax để cấm lùi khi ở xa")]
-    [SerializeField] private float backwardLockDistance = 6.5f;
+    [SerializeField] private float backwardLockDistance = 6.0f;
     [Tooltip("LayerMask của tường/chướng ngại vật")]
     [SerializeField] private LayerMask obstacleMask = 1; // Default layer
 
@@ -76,11 +76,11 @@ public class DarknessIgnisAgent : Agent
 
     [Header("=== LOCOMOTION SMOOTHING (CHỐNG GIẬT KHỰNG) ===")]
     [Tooltip("Thời gian tối thiểu duy trì một hướng di chuyển (giây)")]
-    [SerializeField] private float movePersistenceTime = 0.50f;
+    [SerializeField] private float movePersistenceTime = 0.75f;
     [Tooltip("Khoảng cách tối thiểu Boss phải đi ngang trước khi được phép đảo chiều (mét)")]
     [SerializeField] private float minStrafeDistance = 2.5f;
-    [Tooltip("Thời gian tối thiểu duy trì hướng đi ngang trước khi đổi hướng (giây)")]
-    [SerializeField] private float minStrafeDuration = 1.2f;
+    [Tooltip("Thời gian tối thiểu duy trì hướng đi ngang trước khi được phép đổi sang hướng ngược lại (giây)")]
+    [SerializeField] private float minStrafeDuration = 2.0f;
 
     private int currentCommittedMoveAction = 0;
     private float moveCommitTimer = 0f;
@@ -89,6 +89,7 @@ public class DarknessIgnisAgent : Agent
     private int activeStrafeDirection = 0; // 0 = Chưa khóa, 3 = Đi Trái, 4 = Đi Phải
     private Vector3 strafeStartPoint = Vector3.zero;
     private float strafeTimer = 0f;
+    private float lastManualArrowTime = -10f;
 
     // Biến theo dõi trạng thái
     private bool wasPlayerRolling = false;
@@ -165,7 +166,7 @@ public class DarknessIgnisAgent : Agent
         if (optimalDistanceMax < 4.0f) optimalDistanceMax = 6.5f;
         if (backwardLockDistance < optimalDistanceMax) backwardLockDistance = optimalDistanceMax;
         if (minStrafeDistance < 1.5f) minStrafeDistance = 2.5f;
-        if (minStrafeDuration < 0.5f) minStrafeDuration = 1.2f;
+        if (minStrafeDuration < 2.0f) minStrafeDuration = 2.0f;
     }
 
     private void AutoDetectPlayerReferences()
@@ -344,19 +345,27 @@ public class DarknessIgnisAgent : Agent
             return;
         }
 
-        // Duy trì liên tục lệnh di chuyển ở mỗi render frame
+        // Duy trì liên tục lệnh di chuyển ở mỗi render frame (bỏ qua khi người dùng đang test tay bằng phím mũi tên)
         if (!isDelayingAttack && controller != null && !controller.IsBusy() && !controller.IsCinematicStandby && !controller.IsOpeningSequence && !controller.IsDead)
         {
-            float dist = (playerTransform != null) ? Vector3.Distance(transform.position, playerTransform.position) : 0f;
-            if (dist > optimalDistanceMax && (currentAiMoveVector.x != 0f || currentAiMoveVector.y < 0f))
+            if (controller.HasManualArrowInput)
             {
-                currentAiMoveVector = new Vector2(0f, 1f);
+                lastManualArrowTime = Time.time;
+                currentAiMoveVector = Vector2.zero;
             }
-            else if (dist < optimalDistanceMin && currentAiMoveVector.y > 0f)
+            else if (Time.time - lastManualArrowTime >= 0.6f)
             {
-                currentAiMoveVector.y = 0f;
+                float dist = (playerTransform != null) ? Vector3.Distance(transform.position, playerTransform.position) : 0f;
+                if (dist > optimalDistanceMax && (activeStrafeDirection == 0 || dist > optimalDistanceMax + 1.5f) && (currentAiMoveVector.x != 0f || currentAiMoveVector.y < 0f))
+                {
+                    currentAiMoveVector = new Vector2(0f, 1f);
+                }
+                else if (dist < optimalDistanceMin && currentAiMoveVector.y > 0f)
+                {
+                    currentAiMoveVector.y = 0f;
+                }
+                controller.Move(currentAiMoveVector.x, currentAiMoveVector.y);
             }
-            controller.Move(currentAiMoveVector.x, currentAiMoveVector.y);
         }
 
         // 1. Tính vận tốc Player
@@ -520,10 +529,17 @@ public class DarknessIgnisAgent : Agent
         int attackAction = actions.DiscreteActions[1];
         int timingAction = actions.DiscreteActions[2];
 
+        if (controller.HasManualArrowInput)
+        {
+            lastManualArrowTime = Time.time;
+        }
+
+        bool isManualTestControl = controller.HasManualArrowInput || (Time.time - lastManualArrowTime < 0.6f);
+
         // 1. Xử lý di chuyển
         int selectedMoveAction = moveAction;
 
-        if (attackAction > 0)
+        if (isManualTestControl || attackAction > 0)
         {
             currentCommittedMoveAction = 0;
             moveCommitTimer = 0f;
@@ -540,9 +556,14 @@ public class DarknessIgnisAgent : Agent
                 Vector3 strafeWorldDir = (activeStrafeDirection == 3) ? -transform.right : transform.right;
                 bool wallAhead = Physics.Raycast(transform.position + Vector3.up * 1.5f, strafeWorldDir, 2.0f, obstacleMask);
 
-                if ((distTraveled >= minStrafeDistance && strafeTimer <= 0f) || wallAhead)
+                if (wallAhead || (strafeTimer <= 0f && distTraveled >= minStrafeDistance))
                 {
                     activeStrafeDirection = 0;
+                    strafeTimer = 0f;
+                }
+                else if (strafeTimer > 0f)
+                {
+                    selectedMoveAction = activeStrafeDirection;
                 }
                 else
                 {
@@ -561,7 +582,13 @@ public class DarknessIgnisAgent : Agent
                 strafeTimer = minStrafeDuration;
             }
 
-            if (moveCommitTimer > 0f)
+            if (strafeTimer > 0f && (activeStrafeDirection == 3 || activeStrafeDirection == 4))
+            {
+                selectedMoveAction = activeStrafeDirection;
+                currentCommittedMoveAction = activeStrafeDirection;
+                moveCommitTimer = Mathf.Max(moveCommitTimer - Time.fixedDeltaTime, 0f);
+            }
+            else if (moveCommitTimer > 0f)
             {
                 moveCommitTimer -= Time.fixedDeltaTime;
                 if (currentCommittedMoveAction != 0)
@@ -581,18 +608,28 @@ public class DarknessIgnisAgent : Agent
         // Kiểm soát Spacing:
         // Khi ở xa (> optimalDistanceMax): Buộc chuyển hướng tiến tới để tiếp cận đối thủ
         float distToPlayer = (playerTransform != null) ? Vector3.Distance(transform.position, playerTransform.position) : 0f;
-        if (distToPlayer > optimalDistanceMax && attackAction == 0)
+        if (!isManualTestControl)
         {
-            if (selectedMoveAction == 2 || selectedMoveAction == 3 || selectedMoveAction == 4)
+            if (distToPlayer > optimalDistanceMax && attackAction == 0 && (activeStrafeDirection == 0 || distToPlayer > optimalDistanceMax + 1.5f))
             {
-                selectedMoveAction = 1;
-                currentCommittedMoveAction = 1;
+                if (selectedMoveAction == 2 || selectedMoveAction == 3 || selectedMoveAction == 4)
+                {
+                    selectedMoveAction = 1;
+                    currentCommittedMoveAction = 1;
+                }
+            }
+            else if (distToPlayer < optimalDistanceMin && selectedMoveAction == 1)
+            {
+                // Bị áp sát quá gần: Khóa tiến tới, chuyển sang đứng yên, dạt ngang hoặc lùi bước ngắn
+                selectedMoveAction = 0;
+                currentCommittedMoveAction = 0;
+                moveCommitTimer = 0f;
             }
         }
-        else if (distToPlayer < optimalDistanceMin && selectedMoveAction == 1)
+        else
         {
-            // Bị áp sát quá gần: Khóa tiến tới, chuyển sang đứng yên, dạt ngang hoặc lùi bước ngắn
-            selectedMoveAction = 0;
+            activeStrafeDirection = 0;
+            strafeTimer = 0f;
             currentCommittedMoveAction = 0;
             moveCommitTimer = 0f;
         }
@@ -608,9 +645,9 @@ public class DarknessIgnisAgent : Agent
             default: break;
         }
 
-        currentAiMoveVector = new Vector2(horiz, vert);
+        currentAiMoveVector = isManualTestControl ? Vector2.zero : new Vector2(horiz, vert);
 
-        if (!isDelayingAttack && !controller.IsBusy())
+        if (!isManualTestControl && !isDelayingAttack && !controller.IsBusy())
         {
             controller.Move(horiz, vert);
         }
@@ -657,7 +694,7 @@ public class DarknessIgnisAgent : Agent
                 // Thưởng / Phạt theo cự ly hiệu dụng:
                 if (skillIndex == 2) // ComboAttack (Cận chiến 4 nhát)
                 {
-                    if (distToPlayer <= controller.ComboAttackReach + 1.2f) AddReward(0.35f);
+                    if (distToPlayer <= controller.ComboAttackEffectiveRange) AddReward(0.35f);
                     else AddReward(-0.8f); // Phạt nặng chém gió cận chiến ở cự ly xa
                 }
                 else if (skillIndex == 0) // HorizontalSlash (Chém ngang phóng sóng kiếm)
@@ -665,10 +702,10 @@ public class DarknessIgnisAgent : Agent
                     if (distToPlayer <= controller.HorizontalSlashMaxDistance) AddReward(0.35f);
                     else AddReward(-0.4f);
                 }
-                else if (skillIndex == 1) // JumpAttack (Nhảy dậm đất áp sát)
+                else if (skillIndex == 1) // JumpAttack (Nhảy dậm đất áp sát, chỉ dùng ngoài jumpAttackMinDistance)
                 {
-                    if (distToPlayer >= 3.5f && distToPlayer <= controller.JumpLeapDistance + controller.JumpStopOffset + 2f) AddReward(0.4f);
-                    else if (distToPlayer < 3.0f) AddReward(-0.5f);
+                    if (distToPlayer >= controller.JumpAttackMinDistance && distToPlayer <= controller.JumpLeapDistance + controller.JumpStopOffset + 2f) AddReward(0.4f);
+                    else if (distToPlayer < controller.JumpAttackMinDistance) AddReward(-0.5f);
                 }
                 else if (skillIndex == 3) // TeleportSlash (Dịch chuyển sát mặt chém bổ)
                 {
@@ -856,7 +893,10 @@ public class DarknessIgnisAgent : Agent
             SafeMask(actionMask, 0, 2, false); // Khóa lùi khi ở xa
             SafeMask(actionMask, 0, 3, false); // Khóa dạt trái khi ở xa
             SafeMask(actionMask, 0, 4, false); // Khóa dạt phải khi ở xa
-            activeStrafeDirection = 0;
+            if (dist > optimalDistanceMax + 1.5f || strafeTimer <= 0f)
+            {
+                activeStrafeDirection = 0;
+            }
         }
         else if (dist < optimalDistanceMin)
         {
@@ -897,35 +937,7 @@ public class DarknessIgnisAgent : Agent
         {
             int actionIndex = skillIdx + 1; // 1..5
 
-            if (!controller.CanCastAttack(skillIdx))
-            {
-                SafeMask(actionMask, 1, actionIndex, false);
-                continue;
-            }
-
-            bool isRangeValid = true;
-            switch (skillIdx)
-            {
-                case 0: // HorizontalSlash (Chém ngang phóng sóng kiếm)
-                    if (dist > controller.HorizontalSlashMaxDistance) isRangeValid = false;
-                    break;
-                case 1: // JumpAttack (Nhảy dậm đất: 3.5m - leapDistance)
-                    float maxJump = controller.JumpLeapDistance + controller.JumpStopOffset + 2f;
-                    if (dist < 3.5f || dist > maxJump) isRangeValid = false;
-                    break;
-                case 2: // ComboAttack (Combo cận chiến)
-                    float maxCombo = controller.ComboAttackReach + 1.2f;
-                    if (dist > maxCombo) isRangeValid = false;
-                    break;
-                case 3: // TeleportSlash (Dịch chuyển sát mặt chém bổ: 3.0m - 22.0m)
-                    if (dist < 3.0f || dist > 22.0f) isRangeValid = false;
-                    break;
-                case 4: // AttackSlash (Chém ngang tạo vệt kiếm)
-                    if (dist > controller.AttackSlashMaxDistance) isRangeValid = false;
-                    break;
-            }
-
-            if (!isRangeValid)
+            if (!controller.CanCastAttack(skillIdx) || !controller.IsSkillInEffectiveRange(skillIdx, dist))
             {
                 SafeMask(actionMask, 1, actionIndex, false);
             }

@@ -44,6 +44,10 @@ public class IceGolemBattleArena : MonoBehaviour
     private PlayerStats playerStats;
     private bool isRoundTransitioning = false;
     private int roundCount = 1;
+    private float roundStartTime;
+    private int bossWins = 0;
+    private int playerWins = 0;
+    private float totalRoundDuration = 0f;
 
     // Tự động ghi nhớ vị trí và hướng nhìn chuẩn ban đầu trên sàn đấu
     private Vector3 initialBossPosition;
@@ -67,6 +71,8 @@ public class IceGolemBattleArena : MonoBehaviour
         {
             playerStats.RefillSpiritToFull();
         }
+
+        roundStartTime = Time.time;
     }
 
     private void AutoFindReferences()
@@ -158,10 +164,13 @@ public class IceGolemBattleArena : MonoBehaviour
     private IEnumerator RoundEndRoutine(bool isBossWinner)
     {
         isRoundTransitioning = true;
+        float roundDuration = Time.time - roundStartTime;
+        totalRoundDuration += roundDuration;
 
         if (isBossWinner)
         {
-            Debug.Log($"<color=cyan>[Đấu Trường Ice Golem - Hiệp {roundCount}]</color> 🏆 Boss Ice Golem đã đánh bại Player!");
+            bossWins++;
+            Debug.Log($"<color=cyan>[Đấu Trường Ice Golem - Hiệp {roundCount}]</color> 🏆 Boss Ice Golem đã đánh bại Player! (Thời lượng: {roundDuration:F2}s)");
             if (bossAgent != null)
             {
                 bossAgent.AddReward(5.0f);
@@ -169,11 +178,21 @@ public class IceGolemBattleArena : MonoBehaviour
         }
         else
         {
-            Debug.Log($"<color=yellow>[Đấu Trường Ice Golem - Hiệp {roundCount}]</color> ⚔️ Bạn đã hạ gục Boss Ice Golem!");
+            playerWins++;
+            Debug.Log($"<color=yellow>[Đấu Trường Ice Golem - Hiệp {roundCount}]</color> ⚔️ Bạn đã hạ gục Boss Ice Golem! (Thời lượng: {roundDuration:F2}s)");
             if (bossAgent != null)
             {
                 bossAgent.AddReward(-3.0f);
             }
+        }
+
+        if (roundCount % 5 == 0)
+        {
+            float avgDuration = totalRoundDuration / 5f;
+            Debug.Log($"<color=lime>[Tổng Kết Ice Golem - N=5 hiệp]</color> Tỷ số thắng (Boss / Bot): {bossWins} / {playerWins} | Thời lượng TB: {avgDuration:F2}s");
+            bossWins = 0;
+            playerWins = 0;
+            totalRoundDuration = 0f;
         }
 
         yield return new WaitForSeconds(roundResetDelay);
@@ -217,6 +236,7 @@ public class IceGolemBattleArena : MonoBehaviour
             bossAgent.EndEpisode();
         }
 
+        roundStartTime = Time.time;
         isRoundTransitioning = false;
     }
 

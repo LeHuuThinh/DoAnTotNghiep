@@ -31,6 +31,10 @@ public class DarknessIgnisSlashProjectile : MonoBehaviour
     [Tooltip("Layer vật cản tường chắn")]
     [SerializeField] private LayerMask obstacleLayers;
 
+    [Header("=== ÂM THANH SÓNG LỬA BAY (FIRE SLASH SFX) ===")]
+    [Tooltip("Tùy chọn ghi đè âm thanh sóng lửa bay (FireSlashRI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip fireSlashSfxOverride;
+
     private Rigidbody rb;
     private BoxCollider boxCollider;
     private Transform attacker;
@@ -38,6 +42,8 @@ public class DarknessIgnisSlashProjectile : MonoBehaviour
     private float traveledDistance = 0f;
     private float aliveTimer = 0f;
     private readonly List<Transform> damagedTargets = new List<Transform>();
+    private AudioClip runtimeFireSlashClip;
+    private AudioSource activeFlightAudioSource;
 
     public float Speed { get => speed; set => speed = value; }
     public float Damage { get => damage; set => damage = value; }
@@ -100,6 +106,29 @@ public class DarknessIgnisSlashProjectile : MonoBehaviour
         }
     }
 
+    public void SetFireSlashAudio(AudioClip overrideClip)
+    {
+        runtimeFireSlashClip = overrideClip;
+    }
+
+    private void StopFlightAudio()
+    {
+        if (activeFlightAudioSource != null)
+        {
+            activeFlightAudioSource.loop = false;
+            if (activeFlightAudioSource.isPlaying)
+            {
+                activeFlightAudioSource.Stop();
+            }
+            activeFlightAudioSource = null;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        StopFlightAudio();
+    }
+
     /// <summary>
     /// Bắn sóng kiếm bay thẳng về phía trước theo launchDirection
     /// </summary>
@@ -140,10 +169,31 @@ public class DarknessIgnisSlashProjectile : MonoBehaviour
                 ps.Play(true);
             }
         }
+
+        // Phát âm thanh sóng lửa bay theo đường kiếm và tự ngắt khi biến mất
+        StopFlightAudio();
+        AudioClip clipToUse = runtimeFireSlashClip != null ? runtimeFireSlashClip : fireSlashSfxOverride;
+        if (AudioManager.HasInstance)
+        {
+            activeFlightAudioSource = AudioManager.Instance.PlayDarknessIgnisFireSlash(transform.position, clipToUse, loop: true);
+        }
+        else if (clipToUse != null)
+        {
+            AudioSource.PlayClipAtPoint(clipToUse, transform.position);
+        }
     }
 
     private void Update()
     {
+        if (activeFlightAudioSource != null && activeFlightAudioSource.isPlaying)
+        {
+            activeFlightAudioSource.transform.position = transform.position;
+            if (AudioManager.HasInstance)
+            {
+                activeFlightAudioSource.volume = AudioManager.Instance.VolDarknessIgnisFireSlash * AudioManager.Instance.EffectiveSfxMultiplier;
+            }
+        }
+
         aliveTimer += Time.deltaTime;
         float stepDist = speed * Time.deltaTime;
         if (maxDistance > 0f)

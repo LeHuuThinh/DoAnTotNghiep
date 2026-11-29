@@ -36,6 +36,10 @@ public class RedIgnisSlashProjectile : MonoBehaviour
     [Tooltip("Prefab hiệu ứng bốc khói/lửa khi đạn va chạm")]
     [SerializeField] private GameObject hitVfxPrefab;
 
+    [Header("=== ÂM THANH SÓNG LỬA BAY (FIRE SLASH SFX) ===")]
+    [Tooltip("Tùy chọn ghi đè âm thanh hiệu ứng lửa bay (FireSlashRI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip fireSlashSfxOverride;
+
     [Header("=== AN TOÀN SPAWN ===")]
     [SerializeField] private float spawnGracePeriod = 0.06f;
 
@@ -45,6 +49,8 @@ public class RedIgnisSlashProjectile : MonoBehaviour
     private bool hasHit = false;
     private float aliveTimer = 0f;
     private float traveledDistance = 0f;
+    private AudioClip runtimeFireSlashClip;
+    private AudioSource activeFlightAudioSource;
 
     // Bộ nhớ theo dõi mục tiêu đã trúng đòn để không gây sát thương trùng lặp khi bay xuyên qua
     private readonly HashSet<Health> hitHealths = new HashSet<Health>();
@@ -97,6 +103,29 @@ public class RedIgnisSlashProjectile : MonoBehaviour
             if (obstacleLayer != -1) mask |= (1 << obstacleLayer);
             obstacleLayers = mask;
         }
+    }
+
+    public void SetFireSlashAudio(AudioClip overrideClip)
+    {
+        runtimeFireSlashClip = overrideClip;
+    }
+
+    private void StopFlightAudio()
+    {
+        if (activeFlightAudioSource != null)
+        {
+            activeFlightAudioSource.loop = false;
+            if (activeFlightAudioSource.isPlaying)
+            {
+                activeFlightAudioSource.Stop();
+            }
+            activeFlightAudioSource = null;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        StopFlightAudio();
     }
 
     /// <summary>
@@ -163,10 +192,31 @@ public class RedIgnisSlashProjectile : MonoBehaviour
                 ps.Play(true);
             }
         }
+
+        // Phát âm thanh lửa bay theo đường chém và tự ngắt khi đường chém biến mất
+        StopFlightAudio();
+        AudioClip clipToUse = runtimeFireSlashClip != null ? runtimeFireSlashClip : fireSlashSfxOverride;
+        if (AudioManager.HasInstance)
+        {
+            activeFlightAudioSource = AudioManager.Instance.PlayRedIgnisFireSlash(transform.position, clipToUse, loop: true);
+        }
+        else if (clipToUse != null)
+        {
+            AudioSource.PlayClipAtPoint(clipToUse, transform.position);
+        }
     }
 
     private void Update()
     {
+        if (activeFlightAudioSource != null && activeFlightAudioSource.isPlaying)
+        {
+            activeFlightAudioSource.transform.position = transform.position;
+            if (AudioManager.HasInstance)
+            {
+                activeFlightAudioSource.volume = AudioManager.Instance.VolRedIgnisFireSlash * AudioManager.Instance.EffectiveSfxMultiplier;
+            }
+        }
+
         if (hasHit) return;
 
         aliveTimer += Time.deltaTime;

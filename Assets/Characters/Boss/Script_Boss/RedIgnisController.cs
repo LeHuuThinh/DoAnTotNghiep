@@ -102,8 +102,10 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
     [Space(10)]
     [Header("=== TIMING MIXUP / KHỰNG HOẠT ẢNH LẤY ĐÀ (HOLD WIND-UP) ===")]
-    [Tooltip("Bật/tắt cơ chế giữ nhịp đòn lấy đà (Timing Mixup / Hold Wind-up) - Áp dụng cho chiêu 2, 3, 4 (loại trừ chiêu 1)")]
+    [Tooltip("Bật/tắt cơ chế giữ nhịp đòn lấy đà (Timing Mixup / Hold Wind-up) - Mặc định áp dụng cho Chiêu 4 (ComboAttack)")]
     [SerializeField] private bool enableTimingMixup = true;
+    [Tooltip("Cho phép áp dụng Timing Mixup cho Chiêu 2 (HorizontalSlash). Tắt để sóng kiếm ngang bay ra dứt khoát, không bị trễ nhịp hiệu ứng.")]
+    [SerializeField] private bool applyTimingMixupToHorizontalSlash = false;
     [Tooltip("Tỷ lệ kích hoạt giữ nhịp đòn lấy đà (0.5 = 50% ngẫu nhiên lúc có lúc không, 1.0 = luôn luôn giữ nhịp, 0 = tắt)")]
     [Range(0f, 1f)]
     [SerializeField] private float timingMixupChance = 0.5f;
@@ -227,11 +229,42 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private float comboRecoveryDuration = 0.90f;
 
     [Space(10)]
+    [Header("=== KỸ NĂNG 5: ATTACK 5 (BỔ KIẾM NẶNG DIỆN RỘNG - PHÍM 5) ===")]
+    [Tooltip("Prefab hiệu ứng nổ lan khi bổ kiếm xuống đất (mặc định Ignis_Jump_Impact)")]
+    [SerializeField] private GameObject attack5ImpactVfxPrefab;
+    [Tooltip("Sát thương cú bổ kiếm nặng diện rộng")]
+    [SerializeField] private float attack5Damage = 75f;
+    [Tooltip("Thời gian hồi chiêu (giây)")]
+    [SerializeField] private float attack5Cooldown = 11.0f;
+    [Tooltip("Thời gian đoạn đầu đưa tay lên lấy đà trong clip Attack5RI (giây, mặc định 0.60s sau khi tua nhanh)")]
+    [SerializeField] private float attack5WindupDelay = 0.60f;
+    [Tooltip("Thời gian từ lúc vung tay lên đỉnh đến khoảnh khắc bổ kiếm chạm đất (giây, mặc định 0.33s)")]
+    [SerializeField] private float attack5ImpactDelay = 0.33f;
+    [Tooltip("Hệ số tốc độ bổ sung cho đoạn đầu đưa tay lên (1.0 = giữ nguyên tốc độ đã tua nhanh trong clip; >1.0 = tua nhanh thêm)")]
+    [Range(0.5f, 3.0f)]
+    [SerializeField] private float attack5WindupAnimSpeed = 1.0f;
+    [Tooltip("Khoảng cách lướt bước tới khi thi triển chiêu 5 (m)")]
+    [SerializeField] private float attack5LungeDistance = 1.4f;
+    [Tooltip("Khoảng bù phía trước mặt Boss cho tâm nổ bổ kiếm (m)")]
+    [SerializeField] private float attack5ImpactForwardOffset = 1.5f;
+    [Tooltip("Bán kính sát thương AoE khi bổ kiếm chạm đất (m)")]
+    [SerializeField] private float attack5HitRadius = 3.2f;
+    [Tooltip("Bù độ cao điểm nổ bổ kiếm (m)")]
+    [SerializeField] private float attack5ImpactHeightOffset = 0f;
+    [Tooltip("Tổng thời gian thực hiện động tác Attack5RI (giây)")]
+    [SerializeField] private float attack5TotalDuration = 2.17f;
+    [Tooltip("Góc bù hướng xoay cho Chiêu 5 (độ) để model luôn chém thẳng mặt vào Player (mặc định +55 bù góc xoay thân -53° của clip Attack5RI)")]
+    [SerializeField] private float attack5FacingOffset = 55f;
+
+    [Space(10)]
     [Header("=== NHỊP NGHỈ CHIẾN ĐẤU (COMBAT PACING - TRÁNH SPAM CHIÊU) ===")]
-    [Tooltip("Khoảng thời gian giãn cách tối thiểu giữa 2 lần tung chiêu liên tiếp (giây) - Ép Boss lùi lại vờn cự ly")]
-    [SerializeField] private float attackPacingInterval = 5.0f;
+    [Tooltip("Khoảng thời gian giãn cách tối thiểu khi random giữa 2 lần tung chiêu liên tiếp (giây)")]
+    [SerializeField] private float attackPacingMinInterval = 3.0f;
+    [Tooltip("Khoảng thời gian giãn cách tối đa khi random giữa 2 lần tung chiêu liên tiếp (giây) - Ép Boss lùi lại vờn cự ly")]
+    [SerializeField] private float attackPacingInterval = 3.5f;
 
     private float nextAttackAllowedTime = 0f;
+    private float currentAttackPacingDuration = 3.5f;
     public float NextAttackAllowedTime => nextAttackAllowedTime;
     private int lastUsedSkillIndex = -1; // Chống lặp chiêu: Lưu chiêu vừa sử dụng để không dùng 2 lần liên tiếp
 
@@ -239,6 +272,63 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private float hitFlashDuration = 0.12f;
     [SerializeField] private Color hitFlashColor = Color.white;
     [SerializeField] private float hitFlashEmissionIntensity = 2.5f;
+
+    [Space(10)]
+    [Header("=== ÂM THANH BOSS (RED IGNIS SFX - TÙY CHỌN GHI ĐÈ AUDIOMANAGER) ===")]
+    [Tooltip("Di chuyển: Âm thanh bước chân giáp nặng (Walk_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip walkSfx;
+    [Tooltip("Về 50% HP: Âm thanh gầm thức tỉnh kiếm lửa (50%HP_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip phase2TransitionSfx;
+    [Tooltip("Chết: Âm thanh khi Boss bị tiêu diệt (Dead_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip deathSfx;
+    [Tooltip("Cạn Poise (1/3): Tiếng kim loại vỡ ngay khi cạn thanh Poise (WeakenRoutineRI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip poiseBreakSfx;
+    [Tooltip("Cạn Poise (2/3): Tiếng khi quỳ gối xuống sàn (WeakenFrontRI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip weakenKneelSfx;
+    [Tooltip("Độ trễ nhẹ sau tiếng kim loại vỡ trước khi phát tiếng quỳ xuống (giây).")]
+    [Range(0f, 1.5f)]
+    [SerializeField] private float weakenKneelSfxDelay = 0.35f;
+    [Tooltip("Cạn Poise (3/3): Câu thoại khi Boss đứng dậy (WeakenBackRI - 'No mercy!'). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip weakenStandUpVoiceSfx;
+    [Tooltip("Độ trễ sau khi bắt đầu đứng dậy (WeakenBackRI) trước khi Boss nói câu thoại (giây).")]
+    [Range(0f, 2.0f)]
+    [SerializeField] private float weakenStandUpVoiceDelay = 0.25f;
+    [Tooltip("Chiêu 1: Âm thanh chém dọc phóng kiếm khí (Skill1_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip attackSlashSfx;
+    [Tooltip("Chiêu 1: Phát âm thanh sớm trước thời điểm phóng kiếm khí (giây) để tiếng chém & nổ khớp đúng nhát bổ xuống.")]
+    [Range(0f, 0.8f)]
+    [SerializeField] private float attackSlashSfxLeadTime = 0.25f;
+    [Tooltip("Chiêu 2: Âm thanh chém ngang phóng kiếm khí (Skill2_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip horizontalSlashSfx;
+    [Tooltip("Chiêu 2: Phát âm thanh sớm trước thời điểm phóng kiếm khí ngang (giây).")]
+    [Range(0f, 0.8f)]
+    [SerializeField] private float horizontalSlashSfxLeadTime = 0.33f;
+    [Tooltip("Hiệu ứng lửa bay ra của Chiêu 1 & Chiêu 2 (FireSlashRI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip fireSlashSfx;
+    [Tooltip("Chiêu 3 (Nhảy lên): Âm thanh khi bật nhảy (Skill3_Start_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip jumpAttackStartSfx;
+    [Tooltip("Chiêu 3 (Tiếp đất): Âm thanh chém dậm đất khi tiếp đất (Skill3_End_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip jumpAttackImpactSfx;
+    [Tooltip("Chiêu 3 (Tiếp đất): Phát âm thanh chém dậm đất sớm trước lúc chạm sàn (giây) để khớp khoảnh khắc vung kiếm chém ra.")]
+    [Range(0f, 1.0f)]
+    [SerializeField] private float jumpAttackImpactSfxLeadTime = 0.45f;
+    [Tooltip("Chiêu 4 (Đòn 1): Âm thanh nhát chém 1 (Skill4_1_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip comboHit1Sfx;
+    [Tooltip("Chiêu 4 (Đòn 2): Âm thanh nhát chém 2 (Skill4_2_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip comboHit2Sfx;
+    [Tooltip("Chiêu 4 (Đòn 3): Âm thanh nhát chém 3 (Skill4_3_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip comboHit3Sfx;
+    [Tooltip("Chiêu 4 (Đòn 4): Âm thanh nhát chém 4 (Skill4_4_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip comboHit4Sfx;
+    [Tooltip("Chiêu 4: Phát âm thanh sớm trước từng nhát chém combo (giây) để tiếng vung kiếm khớp động tác.")]
+    [Range(0f, 0.35f)]
+    [SerializeField] private float comboSlashSfxLeadTime = 0.14f;
+    [Tooltip("Chiêu 5: Đòn bổ kiếm AoE nặng Attack5RI (Skill5_RI). Để trống sẽ tự dùng từ AudioManager.")]
+    [SerializeField] private AudioClip skill5Sfx;
+
+    private float walkAudioTimer = 0f;
+    private AudioSource activeWalkAudioSource;
+    private AudioSource activeSkillAudioSource;
 
     // Private runtime state
     private Animator anim;
@@ -261,8 +351,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     private Coroutine currentAttackRoutine = null;
     private Coroutine weakenRoutine = null;
 
-    private float[] skillCooldownTimers = new float[4];
-    private float[] skillCooldownMax = new float[4];
+    private float[] skillCooldownTimers = new float[5];
+    private float[] skillCooldownMax = new float[5];
 
     // Animator Hashes
     private static readonly int MoveTypeHash = Animator.StringToHash("MoveType");
@@ -274,6 +364,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     private static readonly int HorizontalSlashHash = Animator.StringToHash("HorizontalSlash");
     private static readonly int JumpAttackHash = Animator.StringToHash("JumpAttack");
     private static readonly int ComboAttackHash = Animator.StringToHash("ComboAttack");
+    private static readonly int Attack5Hash = Animator.StringToHash("Attack5");
     private static readonly int DeadHash = Animator.StringToHash("Dead");
     private static readonly int WeakenHash = Animator.StringToHash("Weaken");
 
@@ -288,11 +379,13 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     public bool IsSwordBuffActive => isSwordBuffActive;
     public bool IsCastingSword => isCastingSword;
     public float SwordEnrageBonusDamage => swordEnrageBonusDamage;
-    public float AttackSlashMaxDistance => attackSlashMaxDistance;
     public float HorizontalSlashMaxDistance => horizontalSlashMaxDistance;
+    public float AttackSlashMaxDistance => attackSlashMaxDistance;
     public float JumpLeapDistance => jumpLeapDistance;
     public float JumpAttackMinDistance => jumpAttackMinDistance;
     public float JumpStopOffset => jumpStopOffset;
+    public float Attack5HitRadius => attack5HitRadius;
+    public float Attack5MaxDistance => Mathf.Max(0.5f, attack5LungeDistance + attack5ImpactForwardOffset + attack5HitRadius * 0.8f);
 
     [Header("=== STANDBY & INTRO HẦM NGỤC ===")]
     [SerializeField] private bool isCinematicStandby = false;
@@ -405,6 +498,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
     private void OnDisable()
     {
+        StopAllBossAudio();
         BossHitFlashHelper.ResetFlash(allRenderers);
         if (health != null)
         {
@@ -551,14 +645,19 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
     private void SyncCooldownMax()
     {
-        if (skillCooldownMax == null || skillCooldownMax.Length != 4)
+        if (skillCooldownMax == null || skillCooldownMax.Length != 5)
         {
-            skillCooldownMax = new float[4];
+            skillCooldownMax = new float[5];
+        }
+        if (skillCooldownTimers == null || skillCooldownTimers.Length != 5)
+        {
+            skillCooldownTimers = new float[5];
         }
         skillCooldownMax[0] = attackSlashCooldown;
         skillCooldownMax[1] = horizontalSlashCooldown;
         skillCooldownMax[2] = jumpAttackCooldown;
         skillCooldownMax[3] = comboAttackCooldown;
+        skillCooldownMax[4] = attack5Cooldown;
     }
 
     public void ApplyBossStats()
@@ -591,6 +690,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         jumpAttackDamage *= dmgMult;
         comboHitDamage *= dmgMult;
         swordEnrageBonusDamage *= dmgMult;
+        attack5Damage *= dmgMult;
 
         ApplyBossStats();
     }
@@ -683,11 +783,12 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
             Move(horizontal, vertical);
         }
 
-        // 2. PHÍM SỐ TẤN CÔNG (1, 2, 3, 4 HOẶC NUMPAD 1, 2, 3, 4)
+        // 2. PHÍM SỐ TẤN CÔNG (1, 2, 3, 4, 5 HOẶC NUMPAD 1..5)
         if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame) CastAttack(0); // AttackSlashRI
         if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) CastAttack(1); // HorizontalSlashRI
         if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) CastAttack(2); // JumpAttackRI
         if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) CastAttack(3); // ComboAttackRI
+        if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame) CastAttack(4); // Attack5RI
 
         // 3. Phím thử nghiệm: Trừ 50% máu để kích hoạt động tác SwordCastingRI (Phím H)
         if (keyboard.hKey.wasPressedThisFrame)
@@ -736,6 +837,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     {
         if (IsBusy())
         {
+            StopTrackedSource(ref activeWalkAudioSource);
+            walkAudioTimer = 0f;
             desiredMoveInput = Vector2.zero;
             return;
         }
@@ -758,6 +861,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
         if (IsBusy())
         {
+            StopTrackedSource(ref activeWalkAudioSource);
+            walkAudioTimer = 0f;
             desiredMoveInput = Vector2.zero;
             currentSmoothMoveInput = Vector2.zero;
             currentSmoothSpeed = 0f;
@@ -845,11 +950,145 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
             {
                 1 => 3.8f, // WalkT_RI
                 2 => 2.4f, // WalkBackRI
-                _ => 2.2f  // WalkLeftRI / WalkRightRI
+                _ => 1.08f // WalkLeftRI / WalkRightRI (clip 1.833s nhịp chậm ~1.08 m/s nên cần tăng WalkSpeed khớp strafeSpeed)
             };
-            targetWalkSpeed = Mathf.Clamp(horizontalSpeed / referenceSpeed, 0.60f, 1.55f);
+            targetWalkSpeed = Mathf.Clamp(horizontalSpeed / referenceSpeed, 0.60f, 1.90f);
         }
         anim.SetFloat(WalkSpeedHash, targetWalkSpeed, locomotionDampTime, dt);
+        UpdateWalkAudio(dt, currentActiveMoveType != 0 && currentSmoothSpeed >= 0.12f, targetWalkSpeed);
+    }
+
+    private void PlayTrackedBossSfx(AudioClip localOverride, Vector3 pos, System.Func<AudioManager, AudioSource> amPlayer, ref AudioSource trackedSlot, bool stopPreviousSlot = false)
+    {
+        if (stopPreviousSlot)
+        {
+            StopTrackedSource(ref trackedSlot);
+        }
+
+        if (AudioManager.HasInstance)
+        {
+            AudioSource src = amPlayer(AudioManager.Instance);
+            if (src != null)
+            {
+                trackedSlot = src;
+            }
+        }
+        else if (localOverride != null)
+        {
+            AudioSource.PlayClipAtPoint(localOverride, pos);
+        }
+    }
+
+    private void StopTrackedSource(ref AudioSource src)
+    {
+        if (src != null)
+        {
+            src.loop = false;
+            if (src.isPlaying)
+            {
+                src.Stop();
+            }
+            src = null;
+        }
+    }
+
+    private void StopAllBossAudio()
+    {
+        StopTrackedSource(ref activeWalkAudioSource);
+        StopTrackedSource(ref activeSkillAudioSource);
+        walkAudioTimer = 0f;
+    }
+
+    private bool TryGetRedIgnisClipElapsedSeconds(string stateName, float defaultClipLength, out float clipElapsed)
+    {
+        clipElapsed = 0f;
+        if (anim == null) return false;
+
+        AnimatorStateInfo cur = anim.GetCurrentAnimatorStateInfo(0);
+        if (cur.IsName(stateName))
+        {
+            float clipLen = cur.length > 0.01f ? cur.length : defaultClipLength;
+            clipElapsed = Mathf.Max(0f, cur.normalizedTime) * clipLen;
+            return true;
+        }
+
+        if (anim.IsInTransition(0))
+        {
+            AnimatorStateInfo nxt = anim.GetNextAnimatorStateInfo(0);
+            if (nxt.IsName(stateName))
+            {
+                float clipLen = nxt.length > 0.01f ? nxt.length : defaultClipLength;
+                clipElapsed = Mathf.Max(0f, nxt.normalizedTime) * clipLen;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private IEnumerator WaitOutAnimatorState(string stateName, float maxWaitSeconds = 0.45f)
+    {
+        float remaining = maxWaitSeconds;
+        while (remaining > 0f && anim != null && !isDead && anim.GetCurrentAnimatorStateInfo(0).IsName(stateName))
+        {
+            remaining -= Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    private void UpdateWalkAudio(float dt, bool isMoving, float walkAnimSpeed)
+    {
+        if (!isMoving || isDead)
+        {
+            StopTrackedSource(ref activeWalkAudioSource);
+            walkAudioTimer = 0f;
+            return;
+        }
+
+        AudioClip resolvedClip = walkSfx != null ? walkSfx : (AudioManager.HasInstance ? AudioManager.Instance.RedIgnisWalkClip : null);
+        if (resolvedClip == null) return;
+
+        // File nhiều bước dài (như Walk_RI 4.34s) -> loop 1 AudioSource mượt và ngắt tức thì khi dừng
+        if (resolvedClip.length > 1.1f)
+        {
+            float targetPitch = Mathf.Clamp(walkAnimSpeed, 0.85f, 1.15f);
+            if (activeWalkAudioSource == null || !activeWalkAudioSource.isPlaying || activeWalkAudioSource.clip != resolvedClip)
+            {
+                if (AudioManager.HasInstance)
+                {
+                    activeWalkAudioSource = AudioManager.Instance.PlayRedIgnisWalk(transform.position, walkSfx, targetPitch, loop: true);
+                }
+            }
+
+            if (activeWalkAudioSource != null && activeWalkAudioSource.isPlaying)
+            {
+                activeWalkAudioSource.transform.position = transform.position;
+                activeWalkAudioSource.pitch = targetPitch;
+                if (AudioManager.HasInstance)
+                {
+                    activeWalkAudioSource.volume = AudioManager.Instance.VolRedIgnisWalk * AudioManager.Instance.EffectiveSfxMultiplier;
+                }
+            }
+            return;
+        }
+
+        // File 1 bước ngắn -> phát theo chu kỳ bước chân
+        StopTrackedSource(ref activeWalkAudioSource);
+        float interval = AudioManager.HasInstance ? AudioManager.Instance.RedIgnisWalkFootstepInterval : 0.55f;
+        float speedScale = Mathf.Clamp(walkAnimSpeed, 0.7f, 1.4f);
+        walkAudioTimer -= dt * speedScale;
+        if (walkAudioTimer <= 0f)
+        {
+            walkAudioTimer = interval;
+            if (AudioManager.HasInstance)
+            {
+                AudioManager.Instance.PlayRedIgnisWalk(transform.position, walkSfx, 1.0f, loop: false);
+            }
+            else
+            {
+                AudioSource.PlayClipAtPoint(resolvedClip, transform.position);
+            }
+        }
     }
 
     private void ApplyMovementAndGravity(Vector3 horizontalVelocity, float dt)
@@ -937,6 +1176,9 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
             case 3:
                 currentAttackRoutine = StartCoroutine(ComboAttackRoutine());
                 break;
+            case 4:
+                currentAttackRoutine = StartCoroutine(Attack5Routine());
+                break;
         }
 
         pendingForceTimingMixup = null;
@@ -944,12 +1186,13 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
     /// <summary>
     /// Kiểm tra xem chiêu thức hiện tại có kích hoạt Timing Mixup (giữ nhịp đòn lấy đà) hay không.
-    /// Loại trừ hoàn toàn Chiêu 1 (AttackSlash - index 0).
+    /// Loại trừ Chiêu 1 (AttackSlash - index 0), Chiêu 3 (JumpAttack - index 2), Chiêu 5 (Attack5 - index 4), và Chiêu 2 nếu tắt applyTimingMixupToHorizontalSlash.
     /// </summary>
     public bool ShouldApplyTimingMixup(int attackIndex)
     {
-        // Loại trừ hoàn toàn Chiêu 1 (Attack Slash - index 0) và Chiêu 3 (Jump Attack - index 2) chuẩn Ice Golem
-        if (attackIndex == 0 || attackIndex == 2) return false;
+        // Loại trừ Chiêu 1 (Attack Slash - index 0), Chiêu 3 (Jump Attack - index 2) và Chiêu 5 (Attack 5 - index 4)
+        if (attackIndex == 0 || attackIndex == 2 || attackIndex == 4) return false;
+        if (attackIndex == 1 && !applyTimingMixupToHorizontalSlash) return false;
         if (!enableTimingMixup) return false;
         if (timingMixupChance <= 0f) return false;
 
@@ -1016,6 +1259,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     {
         isAttacking = true;
         desiredMoveInput = Vector2.zero;
+        StopTrackedSource(ref activeWalkAudioSource);
         if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
         if (anim != null) anim.SetTrigger(AttackSlashHash);
 
@@ -1025,11 +1269,27 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         // Xoay nhẹ hướng về player trong giai đoạn lấy đà theo attackSlashDelay
         Transform target = GetPlayerTarget();
         float elapsed = 0f;
+        bool slashSfxPlayed = false;
+        float sfxTriggerTime = Mathf.Max(0f, attackSlashDelay - attackSlashSfxLeadTime);
+
         while (elapsed < attackSlashDelay)
         {
             elapsed += Time.deltaTime;
             if (target != null) SmoothFaceTarget(target, facePlayerSpeed * 1.5f);
+
+            if (!slashSfxPlayed && elapsed >= sfxTriggerTime)
+            {
+                slashSfxPlayed = true;
+                Vector3 sfxPos = slashSpawnPoint != null ? slashSpawnPoint.position : (transform.position + transform.forward * 1.5f);
+                PlayTrackedBossSfx(attackSlashSfx, sfxPos, am => am.PlayRedIgnisSkill1(sfxPos, attackSlashSfx), ref activeSkillAudioSource, stopPreviousSlot: true);
+            }
             yield return null;
+        }
+
+        if (!slashSfxPlayed)
+        {
+            Vector3 sfxPos = slashSpawnPoint != null ? slashSpawnPoint.position : (transform.position + transform.forward * 1.5f);
+            PlayTrackedBossSfx(attackSlashSfx, sfxPos, am => am.PlayRedIgnisSkill1(sfxPos, attackSlashSfx), ref activeSkillAudioSource, stopPreviousSlot: true);
         }
 
         // 2. Phóng đường kiếm bay dọc (+10 sát thương nếu đã thức tỉnh kiếm lửa sau 50% máu)
@@ -1046,6 +1306,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
         float remainingDuration = Mathf.Max(0.05f, attackSlashTotalDuration - attackSlashDelay - activeSwingDuration);
         yield return new WaitForSeconds(remainingDuration);
+        yield return StartCoroutine(WaitOutAnimatorState("AttackSlashRI", 0.45f));
 
         FinishAttack();
     }
@@ -1057,11 +1318,20 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     {
         isAttacking = true;
         desiredMoveInput = Vector2.zero;
+        StopTrackedSource(ref activeWalkAudioSource);
         if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
         if (anim != null) anim.SetTrigger(HorizontalSlashHash);
 
         // 1. NGAY TỪ ĐẦU CHIÊU: BẬT VỆT KIẾM TỨC THÌ
         SetSwordTrailActive(true);
+
+        // Chờ bắt đầu vào state trước khi HoldWindup để đồng hồ clip chính xác tuyệt đối
+        float enterTimeout = 0.30f;
+        while (enterTimeout > 0f && !TryGetRedIgnisClipElapsedSeconds("HorizontalSlashRI", 3.0f, out _))
+        {
+            enterTimeout -= Time.deltaTime;
+            yield return null;
+        }
 
         // Timing Mixup (Khựng lấy đà 0.5s - 0.8s cho Chiêu 2)
         float holdTime = GetRandomHoldDuration(1);
@@ -1071,13 +1341,50 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         }
 
         Transform target = GetPlayerTarget();
-        float elapsed = 0f;
-        float remainingDelay = Mathf.Max(0f, horizontalSlashDelay - (holdTime > 0f ? windupWaitTime : 0f));
-        while (elapsed < remainingDelay)
+        float clipElapsed = 0f;
+        bool enteredHoriz = TryGetRedIgnisClipElapsedSeconds("HorizontalSlashRI", 3.0f, out float initialElapsed);
+        if (enteredHoriz)
         {
-            elapsed += Time.deltaTime;
+            clipElapsed = initialElapsed;
+        }
+
+        float fireTargetTime = Mathf.Max(0.25f, horizontalSlashDelay);
+        float sfxTargetTime = Mathf.Max(0f, fireTargetTime - horizontalSlashSfxLeadTime);
+        bool sfxPlayed = false;
+        float safetyTimer = 0f;
+
+        while (clipElapsed < fireTargetTime && safetyTimer < fireTargetTime + 1.5f)
+        {
+            safetyTimer += Time.deltaTime;
+            if (TryGetRedIgnisClipElapsedSeconds("HorizontalSlashRI", 3.0f, out float animElapsed))
+            {
+                enteredHoriz = true;
+                clipElapsed = Mathf.Max(clipElapsed, animElapsed);
+            }
+            else if (!enteredHoriz)
+            {
+                clipElapsed += Time.deltaTime;
+            }
+            else
+            {
+                break;
+            }
+
             if (target != null) SmoothFaceTarget(target, facePlayerSpeed * 1.5f);
+
+            if (!sfxPlayed && clipElapsed >= sfxTargetTime)
+            {
+                sfxPlayed = true;
+                Vector3 sfxPos = slashSpawnPoint != null ? slashSpawnPoint.position : (transform.position + transform.forward * 1.5f);
+                PlayTrackedBossSfx(horizontalSlashSfx, sfxPos, am => am.PlayRedIgnisSkill2(sfxPos, horizontalSlashSfx), ref activeSkillAudioSource, stopPreviousSlot: true);
+            }
             yield return null;
+        }
+
+        if (!sfxPlayed)
+        {
+            Vector3 sfxPos = slashSpawnPoint != null ? slashSpawnPoint.position : (transform.position + transform.forward * 1.5f);
+            PlayTrackedBossSfx(horizontalSlashSfx, sfxPos, am => am.PlayRedIgnisSkill2(sfxPos, horizontalSlashSfx), ref activeSkillAudioSource, stopPreviousSlot: true);
         }
 
         // 2. Phóng đường kiếm bay ngang (+10 sát thương nếu đã thức tỉnh kiếm lửa sau 50% máu)
@@ -1091,8 +1398,9 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         // Dứt đòn quét ngang: Tắt vệt kiếm
         SetSwordTrailActive(false);
 
-        float remainingDuration = Mathf.Max(0.05f, horizontalSlashTotalDuration - horizontalSlashDelay - activeSwingDuration);
+        float remainingDuration = Mathf.Max(0.05f, horizontalSlashTotalDuration - fireTargetTime - activeSwingDuration);
         yield return new WaitForSeconds(remainingDuration);
+        yield return StartCoroutine(WaitOutAnimatorState("HorizontalSlashRI", 0.45f));
 
         FinishAttack();
     }
@@ -1140,6 +1448,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
             if (knockback >= 0f) slash.Knockback = knockback;
             if (impactPrefab != null) slash.HitVfxPrefab = impactPrefab;
             slash.PierceTargets = true; // Sóng kiếm bay xuyên qua mục tiêu gây sát thương, chỉ biến mất khi đụng tường
+            slash.SetFireSlashAudio(fireSlashSfx);
             slash.Launch(transform, fireDirection, projSpeed, tiltAngle, maxDistance);
         }
     }
@@ -1158,6 +1467,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     {
         isAttacking = true;
         desiredMoveInput = Vector2.zero;
+        StopTrackedSource(ref activeWalkAudioSource);
         if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
         if (anim != null) anim.SetTrigger(JumpAttackHash);
 
@@ -1205,6 +1515,9 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         // Tạm thời tắt CharacterController để chuyển động parabol bay mượt mà, không va cấn Player trên không
         if (characterController != null) characterController.enabled = false;
 
+        // Chiêu 3 (1/2): Âm thanh khi bật nhảy lên không trung
+        PlayTrackedBossSfx(jumpAttackStartSfx, transform.position, am => am.PlayRedIgnisSkill3Start(transform.position, jumpAttackStartSfx), ref activeSkillAudioSource, stopPreviousSlot: true);
+
         // Tính thời gian bay theo tốc độ jumpLeapSpeed (m/s) và tối thiểu jumpAttackLeapDuration
         float horizontalFlightDist = Vector2.Distance(
             new Vector2(startPos.x, startPos.z),
@@ -1221,6 +1534,10 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         float dynamicAnimSpeed = Mathf.Clamp(flightAnimLength / leapDuration, 0.45f, 1.25f);
         if (anim != null) anim.speed = dynamicAnimSpeed;
 
+        bool impactSfxPlayed = false;
+        float impactSfxTriggerTime = Mathf.Max(0.05f, leapDuration - jumpAttackImpactSfxLeadTime);
+        Vector3 estimatedSlamPoint = targetLandingPos + transform.forward * stopOffset + Vector3.up * jumpImpactHeightOffset;
+
         try
         {
             float leapTimer = 0f;
@@ -1235,6 +1552,12 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
                 currentPos.y = Mathf.Lerp(startPos.y, targetLandingPos.y, t) + arcHeight;
 
                 transform.position = currentPos;
+
+                if (!impactSfxPlayed && leapTimer >= impactSfxTriggerTime)
+                {
+                    impactSfxPlayed = true;
+                    PlayTrackedBossSfx(jumpAttackImpactSfx, estimatedSlamPoint, am => am.PlayRedIgnisSkill3End(estimatedSlamPoint, jumpAttackImpactSfx), ref activeSkillAudioSource, stopPreviousSlot: true);
+                }
                 yield return null;
             }
         }
@@ -1256,6 +1579,12 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         // Điểm nổ dậm kiếm nằm ngay trước mặt Boss theo jumpStopOffset (ngay vị trí lưỡi kiếm cắm xuống mặt Player)
         Vector3 slamPoint = transform.position + transform.forward * stopOffset + Vector3.up * jumpImpactHeightOffset;
 
+        // Chiêu 3 (2/2): Dự phòng nếu thời gian bay quá ngắn chưa kịp kích hoạt trong vòng lặp bay
+        if (!impactSfxPlayed)
+        {
+            PlayTrackedBossSfx(jumpAttackImpactSfx, slamPoint, am => am.PlayRedIgnisSkill3End(slamPoint, jumpAttackImpactSfx), ref activeSkillAudioSource, stopPreviousSlot: true);
+        }
+
         // Spawn VFX dậm đất nổ lan
         if (jumpImpactVfxPrefab != null)
         {
@@ -1270,6 +1599,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         SetSwordTrailActive(false);
 
         yield return new WaitForSeconds(jumpAttackRecoveryDuration);
+        yield return StartCoroutine(WaitOutAnimatorState("JumpAttackRI", 0.45f));
 
         FinishAttack();
     }
@@ -1281,6 +1611,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     {
         isAttacking = true;
         desiredMoveInput = Vector2.zero;
+        StopTrackedSource(ref activeWalkAudioSource);
         if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
 
         // 1. NGAY LẬP TỨC XOAY THẲNG MẶT VỀ PHÍA PLAYER
@@ -1313,15 +1644,22 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         }
 
         float lungePerHit = (comboLungeDistance > 0.01f) ? comboLungeDistance : 0.55f;
+        AudioClip[] comboOverrides = new AudioClip[] { comboHit1Sfx, comboHit2Sfx, comboHit3Sfx, comboHit4Sfx };
 
         float lastTime = 0f;
         for (int hit = 0; hit < comboHitTimers.Length; hit++)
         {
             float targetTime = comboHitTimers[hit];
+            float holdAdvanced = (hit == 0 && comboHold > 0f) ? (windupWaitTime + comboHold * holdAnimationSpeed) : 0f;
             float waitDelta = (hit == 0 && comboHold > 0f)
-                ? Mathf.Max(0.01f, targetTime - windupWaitTime)
+                ? Mathf.Max(0.01f, targetTime - holdAdvanced)
                 : Mathf.Max(0.01f, targetTime - lastTime);
             lastTime = targetTime;
+
+            int capturedHit = hit;
+            AudioClip overrideClip = hit < comboOverrides.Length ? comboOverrides[hit] : null;
+            float sfxTriggerOffset = Mathf.Max(0f, waitDelta - comboSlashSfxLeadTime);
+            bool hitSfxPlayed = false;
 
             // Vừa xoay mặt bám theo Player vừa bước lướt tới trước mượt mà theo từng nhát chém
             float elapsed = 0f;
@@ -1331,30 +1669,26 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
                 float dt = Time.deltaTime;
                 elapsed += dt;
 
+                if (!hitSfxPlayed && elapsed >= sfxTriggerOffset)
+                {
+                    hitSfxPlayed = true;
+                    Vector3 slashPos = transform.position + transform.forward * 1.4f + Vector3.up * 1.1f;
+                    PlayTrackedBossSfx(overrideClip, slashPos, am => am.PlayRedIgnisSkill4Hit(capturedHit, slashPos, overrideClip), ref activeSkillAudioSource, stopPreviousSlot: true);
+                }
+
                 Transform p = GetPlayerTarget();
                 if (p != null) SmoothFaceTarget(p, 180f);
 
                 // Di chuyển vị trí thật của Boss tới trước bằng CharacterController (không xuyên tường/người)
-                Vector3 moveVelocity = transform.forward * lungeSpeed;
-                moveVelocity.y = groundedGravity;
-                if (characterController != null && characterController.enabled)
-                {
-                    characterController.Move(moveVelocity * dt);
-                    Vector3 clamped = BossArenaBoundsHelper.ClampToArenaSafeBounds(transform.position, transform, 2.0f);
-                    if ((clamped - transform.position).sqrMagnitude > 0.0001f)
-                    {
-                        characterController.enabled = false;
-                        transform.position = clamped;
-                        characterController.enabled = true;
-                    }
-                }
-                else
-                {
-                    Vector3 nextPos = GetGroundPosition(transform.position + moveVelocity * dt);
-                    transform.position = BossArenaBoundsHelper.ClampToArenaSafeBounds(nextPos, transform, 2.0f);
-                }
+                MoveGroundWithBounds(transform.forward * lungeSpeed, dt);
 
                 yield return null;
+            }
+
+            if (!hitSfxPlayed)
+            {
+                Vector3 slashPos = transform.position + transform.forward * 1.4f + Vector3.up * 1.1f;
+                PlayTrackedBossSfx(overrideClip, slashPos, am => am.PlayRedIgnisSkill4Hit(capturedHit, slashPos, overrideClip), ref activeSkillAudioSource, stopPreviousSlot: true);
             }
 
             // Gây sát thương nhát chém quét trước mặt (+10 sát thương nếu đã thức tỉnh kiếm lửa sau 50% máu)
@@ -1369,19 +1703,214 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         // Chờ hoàn tất trọn vẹn clip ComboAttackRI (3.63s) để chuyển tiếp mượt mà vào IdleRI mà không bị giật
         float remainingDuration = Mathf.Max(comboRecoveryDuration, 3.633f - lastTime);
         yield return new WaitForSeconds(remainingDuration);
+        yield return StartCoroutine(WaitOutAnimatorState("ComboAttackRI", 0.45f));
 
         FinishAttack();
     }
 
+    // ==========================================
+    // KỸ NĂNG 5: ATTACK 5 RI (ĐƯA TAY LÊN NHANH -> CHÉM BỔ XUỐNG ĐẤT NỔ AOE - PHÍM 5)
+    // ==========================================
+    private IEnumerator Attack5Routine()
+    {
+        isAttacking = true;
+        desiredMoveInput = Vector2.zero;
+        if ((isSwordBuffActive || previewFlameAlwaysOn || autoIgniteSwordOnAttack) && weaponFlame != null) weaponFlame.Ignite();
+
+        // 1. Xoay mặt thẳng về phía Player ngay khi bắt đầu chiêu
+        Transform initialTarget = GetPlayerTarget();
+        if (initialTarget != null)
+        {
+            Vector3 toTarget = initialTarget.position - transform.position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude > 0.01f)
+            {
+                transform.rotation = Quaternion.LookRotation(toTarget.normalized);
+            }
+        }
+
+        if (anim != null)
+        {
+            anim.ResetTrigger(Attack5Hash);
+            anim.SetTrigger(Attack5Hash);
+        }
+
+        // Bật vệt kiếm cho toàn bộ pha vung kiếm bổ xuống
+        SetSwordTrailActive(true);
+
+        float windupSpeed = Mathf.Clamp(attack5WindupAnimSpeed, 0.5f, 3.0f);
+        float windupClipDur = Mathf.Max(0.05f, attack5WindupDelay);
+        float windupRealDur = windupClipDur / windupSpeed;
+        float impactClipDur = Mathf.Max(0.05f, attack5ImpactDelay);
+        float totalStrikeRealTime = windupRealDur + impactClipDur;
+        float lungeSpeed = (totalStrikeRealTime > 0.01f) ? (Mathf.Max(0f, attack5LungeDistance) / totalStrikeRealTime) : 0f;
+
+        try
+        {
+            // Pha 1: Tua nhanh đoạn đầu đưa tay lên lấy đà (xoay bám hướng Player & bước áp sát)
+            if (anim != null) anim.speed = windupSpeed;
+            float elapsed = 0f;
+            while (elapsed < windupRealDur)
+            {
+                float dt = Time.deltaTime;
+                elapsed += dt;
+                float tWindup = Mathf.Clamp01(elapsed / windupRealDur);
+                float activeOffset = Mathf.Lerp(0f, attack5FacingOffset * 0.35f, tWindup);
+                StepAttack5Approach(lungeSpeed, dt, activeOffset);
+                yield return null;
+            }
+
+            // Pha 2: Trả tốc độ 1.0x cho cú vung chém bổ xuống, xoay mặt bù góc nghiêng thân để chém thẳng vào Player
+            if (anim != null) anim.speed = 1.0f;
+
+            Vector3 cleaveAudioPos = transform.position + GetFlatDirectionToPlayer() * Mathf.Max(0.5f, attack5ImpactForwardOffset) + Vector3.up * 1.0f;
+            PlayTrackedBossSfx(skill5Sfx, cleaveAudioPos, am => am.PlayRedIgnisSkill5(cleaveAudioPos, skill5Sfx), ref activeSkillAudioSource, stopPreviousSlot: true);
+
+            elapsed = 0f;
+            while (elapsed < impactClipDur)
+            {
+                float dt = Time.deltaTime;
+                elapsed += dt;
+                float tCleave = Mathf.Clamp01(elapsed / impactClipDur);
+                float activeOffset = Mathf.Lerp(attack5FacingOffset * 0.35f, attack5FacingOffset, tCleave);
+                StepAttack5Approach(lungeSpeed, dt, activeOffset);
+                yield return null;
+            }
+        }
+        finally
+        {
+            if (anim != null) anim.speed = 1.0f;
+        }
+
+        // Khóa thẳng hướng mặt vào Player tại khoảnh khắc bổ kiếm chạm đất
+        Vector3 strikeDir = GetFlatDirectionToPlayer();
+        Transform strikeTarget = GetPlayerTarget();
+        if (strikeTarget != null)
+        {
+            Quaternion strikeRot = Quaternion.LookRotation(strikeDir);
+            if (Mathf.Abs(attack5FacingOffset) > 0.01f)
+            {
+                strikeRot *= Quaternion.Euler(0f, attack5FacingOffset, 0f);
+            }
+            transform.rotation = strikeRot;
+        }
+
+        // Khoảnh khắc lưỡi kiếm bổ chạm đất: Spawn VFX nổ AoE & gây sát thương diện rộng ngay trước mặt Player
+        Vector3 slamPoint = transform.position + strikeDir * Mathf.Max(0.5f, attack5ImpactForwardOffset) + Vector3.up * attack5ImpactHeightOffset;
+        GameObject impactVfx = (attack5ImpactVfxPrefab != null) ? attack5ImpactVfxPrefab : jumpImpactVfxPrefab;
+        if (impactVfx != null)
+        {
+            Instantiate(impactVfx, slamPoint, Quaternion.identity);
+        }
+
+        float finalDmg = attack5Damage + (isSwordBuffActive ? swordEnrageBonusDamage : 0f);
+        DealAreaDamage(slamPoint, attack5HitRadius, finalDmg, 3.0f);
+
+        // Giữ vệt kiếm thêm 0.22s ở cuối cú chém rồi tắt để vệt tan mượt
+        const float followThroughTrail = 0.22f;
+        yield return new WaitForSeconds(followThroughTrail);
+        SetSwordTrailActive(false);
+
+        // Pha hồi phục: giữ hướng quay mặt về phía Player và trả dần góc bù về 0 để khớp mượt vào IdleRI
+        float remainingDuration = Mathf.Max(0.1f, attack5TotalDuration - windupClipDur - impactClipDur - followThroughTrail);
+        float recoveryElapsed = 0f;
+        while (recoveryElapsed < remainingDuration)
+        {
+            recoveryElapsed += Time.deltaTime;
+            float tRec = Mathf.Clamp01(recoveryElapsed / remainingDuration);
+            float activeOffset = Mathf.Lerp(attack5FacingOffset, 0f, tRec);
+            Transform recTarget = GetPlayerTarget();
+            if (recTarget != null)
+            {
+                SmoothFaceTargetWithOffset(recTarget, facePlayerSpeed * 2.0f, activeOffset);
+            }
+            yield return null;
+        }
+        yield return StartCoroutine(WaitOutAnimatorState("Attack5RI", 0.45f));
+
+        // Bảo đảm kết thúc chiêu luôn hướng thẳng về Player
+        Transform endTarget = GetPlayerTarget();
+        if (endTarget != null)
+        {
+            SmoothFaceTargetWithOffset(endTarget, facePlayerSpeed * 3.0f, 0f);
+        }
+
+        FinishAttack();
+    }
+
+    private Vector3 GetFlatDirectionToPlayer()
+    {
+        Transform p = GetPlayerTarget();
+        if (p != null)
+        {
+            Vector3 dir = p.position - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.01f) return dir.normalized;
+        }
+        return transform.forward;
+    }
+
+    private void StepAttack5Approach(float lungeSpeed, float dt, float facingOffsetDeg)
+    {
+        Transform p = GetPlayerTarget();
+        if (p != null) SmoothFaceTargetWithOffset(p, facePlayerSpeed * 2.5f, facingOffsetDeg);
+
+        if (lungeSpeed <= 0.01f) return;
+
+        // Chỉ bước lướt tới khi Player chưa đứng quá sát mặt Boss (luôn bước thẳng về phía Player)
+        bool shouldStep = true;
+        Vector3 moveDir = transform.forward;
+        if (p != null)
+        {
+            Vector3 toP = p.position - transform.position;
+            toP.y = 0f;
+            float dist = toP.magnitude;
+            if (dist <= 2.0f) shouldStep = false;
+            else if (dist > 0.01f) moveDir = toP / dist;
+        }
+
+        if (shouldStep)
+        {
+            MoveGroundWithBounds(moveDir * lungeSpeed, dt);
+        }
+    }
+
+    private void MoveGroundWithBounds(Vector3 horizontalVelocity, float dt)
+    {
+        Vector3 moveVelocity = horizontalVelocity;
+        moveVelocity.y = groundedGravity;
+        if (characterController != null && characterController.enabled)
+        {
+            characterController.Move(moveVelocity * dt);
+            Vector3 clamped = BossArenaBoundsHelper.ClampToArenaSafeBounds(transform.position, transform, 2.0f);
+            if ((clamped - transform.position).sqrMagnitude > 0.0001f)
+            {
+                characterController.enabled = false;
+                transform.position = clamped;
+                characterController.enabled = true;
+            }
+        }
+        else
+        {
+            Vector3 nextPos = GetGroundPosition(transform.position + moveVelocity * dt);
+            transform.position = BossArenaBoundsHelper.ClampToArenaSafeBounds(nextPos, transform, 2.0f);
+        }
+    }
+
     /// <summary>
-    /// Kết thúc chuỗi đòn tấn công và kích hoạt Nhịp nghỉ Combat Pacing (3.5s)
+    /// Kết thúc chuỗi đòn tấn công và kích hoạt Nhịp nghỉ Combat Pacing (random 3.0s - 3.5s)
     /// </summary>
     private void FinishAttack()
     {
+        StopTrackedSource(ref activeSkillAudioSource);
         isAttacking = false;
+        if (anim != null) anim.speed = 1.0f;
         if (!isSwordBuffActive && !previewFlameAlwaysOn && weaponFlame != null) weaponFlame.Extinguish();
         currentAttackRoutine = null;
-        nextAttackAllowedTime = Time.time + attackPacingInterval;
+        float minPacing = Mathf.Max(0f, Mathf.Min(attackPacingMinInterval, attackPacingInterval));
+        float maxPacing = Mathf.Max(minPacing, attackPacingInterval);
+        currentAttackPacingDuration = Random.Range(minPacing, maxPacing);
+        nextAttackAllowedTime = Time.time + currentAttackPacingDuration;
     }
 
     private void DealAreaDamage(Vector3 center, float radius, float dmg, float knock)
@@ -1446,13 +1975,18 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     {
         isWeakened = true;
         isAttacking = false;
+        StopAllBossAudio();
         SetSwordTrailActive(false);
+        if (anim != null) anim.speed = 1.0f;
         if (!isSwordBuffActive && weaponFlame != null) weaponFlame.Extinguish(instant: true);
         if (currentAttackRoutine != null)
         {
             StopCoroutine(currentAttackRoutine);
             currentAttackRoutine = null;
         }
+
+        // Poise 1/3: Tiếng kim loại vỡ ngay khi cạn thanh Poise
+        PlayTrackedBossSfx(poiseBreakSfx, transform.position, am => am.PlayRedIgnisPoiseBreak(transform.position, poiseBreakSfx), ref activeSkillAudioSource);
 
         int frontHash = Animator.StringToHash("WeakenFrontRI");
         int backHash = Animator.StringToHash("WeakenBackRI");
@@ -1471,6 +2005,9 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         desiredMoveInput = Vector2.zero;
         currentSmoothMoveInput = Vector2.zero;
         currentSmoothSpeed = 0f;
+
+        bool kneelSfxPlayed = false;
+        bool standUpVoicePlayed = false;
 
         if (anim != null)
         {
@@ -1494,10 +2031,19 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
             // 2. Chờ Animator hoàn tất WeakenFrontRI và CHUYỂN SANG WeakenBackRI (tối đa 6.0s)
             float frontTimeout = 6.0f;
+            float frontElapsed = 0f;
             while (frontTimeout > 0f && !isDead)
             {
                 Vector3 gPos = GetGroundPosition(transform.position);
                 transform.position = new Vector3(transform.position.x, gPos.y, transform.position.z);
+
+                frontElapsed += Time.deltaTime;
+                // Poise 2/3: Tiếng quỳ gối xuống đất trong pha WeakenFrontRI
+                if (!kneelSfxPlayed && frontElapsed >= weakenKneelSfxDelay)
+                {
+                    kneelSfxPlayed = true;
+                    PlayTrackedBossSfx(weakenKneelSfx, transform.position, am => am.PlayRedIgnisWeakenKneel(transform.position, weakenKneelSfx), ref activeSkillAudioSource);
+                }
 
                 AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(0);
                 // Đã chính thức vào WeakenBackRI
@@ -1512,6 +2058,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
             // 3. Khi đã ở trong WeakenBackRI, chờ cho đến khi động tác đứng dậy hoàn tất (tối đa 6.0s)
             float backTimeout = 6.0f;
+            float backElapsed = 0f;
             float minStandUpTime = 0.3f; // Chờ ít nhất 0.3s để tránh thoát nhầm khi đang transition
             while (backTimeout > 0f && !isDead)
             {
@@ -1523,6 +2070,14 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
                 if (info.shortNameHash == backHash || info.IsName("WeakenBackRI"))
                 {
+                    backElapsed += Time.deltaTime;
+                    // Poise 3/3: Câu thoại khi đứng dậy trong pha WeakenBackRI
+                    if (!standUpVoicePlayed && backElapsed >= weakenStandUpVoiceDelay)
+                    {
+                        standUpVoicePlayed = true;
+                        PlayTrackedBossSfx(weakenStandUpVoiceSfx, transform.position, am => am.PlayRedIgnisWeakenStandUp(transform.position, weakenStandUpVoiceSfx), ref activeSkillAudioSource);
+                    }
+
                     // Khi Boss đã đứng thẳng lên (normalizedTime >= 0.70f), bắt đầu xoay mặt mượt mà về phía Player
                     // để khi kết thúc động tác và vào IdleRI hoàn toàn không bị giật xoay đột ngột
                     if (info.normalizedTime >= 0.70f && alwaysFacePlayer)
@@ -1558,6 +2113,16 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
             while (timer < totalDuration && !isDead)
             {
                 timer += Time.deltaTime;
+                if (!kneelSfxPlayed && timer >= weakenKneelSfxDelay)
+                {
+                    kneelSfxPlayed = true;
+                    PlayTrackedBossSfx(weakenKneelSfx, transform.position, am => am.PlayRedIgnisWeakenKneel(transform.position, weakenKneelSfx), ref activeSkillAudioSource);
+                }
+                if (!standUpVoicePlayed && timer >= weakenFrontDuration + weakenStandUpVoiceDelay)
+                {
+                    standUpVoicePlayed = true;
+                    PlayTrackedBossSfx(weakenStandUpVoiceSfx, transform.position, am => am.PlayRedIgnisWeakenStandUp(transform.position, weakenStandUpVoiceSfx), ref activeSkillAudioSource);
+                }
                 Vector3 gPos = GetGroundPosition(transform.position);
                 transform.position = new Vector3(transform.position.x, gPos.y, transform.position.z);
                 yield return null;
@@ -1607,6 +2172,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         currentActiveMoveType = 0;
 
         // Dừng đòn tấn công hoặc trạng thái suy yếu nếu đang diễn ra
+        StopAllBossAudio();
         SetSwordTrailActive(false);
         if (currentAttackRoutine != null)
         {
@@ -1625,13 +2191,14 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         onPoiseChanged?.Invoke(currentPoise, maxPoise);
         onStaminaChanged?.Invoke(currentPoise, maxPoise);
 
-        // Kích hoạt hoạt ảnh SwordCastingRI
+        // Kích hoạt hoạt ảnh SwordCastingRI & phát âm thanh 50% HP
         if (anim != null)
         {
             anim.SetFloat(SpeedHash, 0f);
             anim.SetInteger(MoveTypeHash, 0);
             anim.SetTrigger(SwordCastingHash);
         }
+        PlayTrackedBossSfx(phase2TransitionSfx, transform.position, am => am.PlayRedIgnisPhase2(transform.position, phase2TransitionSfx), ref activeSkillAudioSource);
 
         Debug.Log("<color=red><b>[Red Ignis] MÁU DƯỚI 50%! THI TRIỂN ĐỘNG TÁC SwordCastingRI - THỨC TỈNH NGỌN LỬA KIẾM!</b></color>");
 
@@ -1741,6 +2308,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         isCastingSword = false;
         isOpeningSequence = false;
         isCinematicStandby = false;
+        StopAllBossAudio();
         if (openingSequenceCoroutine != null)
         {
             StopCoroutine(openingSequenceCoroutine);
@@ -1760,7 +2328,13 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         if (currentAttackRoutine != null) StopCoroutine(currentAttackRoutine);
         if (weakenRoutine != null) StopCoroutine(weakenRoutine);
 
-        if (anim != null) anim.SetTrigger(DeadHash);
+        if (anim != null)
+        {
+            anim.speed = 1.0f;
+            anim.SetTrigger(DeadHash);
+        }
+
+        PlayTrackedBossSfx(deathSfx, transform.position, am => am.PlayRedIgnisDead(transform.position, deathSfx), ref activeSkillAudioSource);
 
         if (characterController != null) characterController.enabled = false;
         Collider col = GetComponent<Collider>();
@@ -1769,13 +2343,16 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         OnBossDefeated?.Invoke();
         BossEncounterEvents.RaiseBossDefeated(this);
 
-        // Thưởng EXP cho Player khi hạ gục Boss (Scale theo độ sâu tầng)
-        int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
-        int expToReward = InfiniteLabyrinth.Progression.DungeonDifficultyScaler.GetBossExpReward(currentFloor);
-        if (InfiniteLabyrinth.Progression.PlayerProgression.HasInstance)
+        // Thưởng EXP cho Player khi hạ gục Boss (chỉ cộng trong chế độ Dungeon thật, tránh lên cấp khi đang train Arena)
+        if (BossArenaBoundsHelper.HasDungeonCampaign())
         {
-            InfiniteLabyrinth.Progression.PlayerProgression.Instance.GainExp(expToReward);
-            Debug.Log($"<color=gold>[RedIgnis Defeated]</color> 🏆 Người chơi nhận +{expToReward} EXP khi hạ gục Red Ignis (Tầng {currentFloor})!");
+            int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
+            int expToReward = InfiniteLabyrinth.Progression.DungeonDifficultyScaler.GetBossExpReward(currentFloor);
+            if (InfiniteLabyrinth.Progression.PlayerProgression.HasInstance)
+            {
+                InfiniteLabyrinth.Progression.PlayerProgression.Instance.GainExp(expToReward);
+                Debug.Log($"<color=gold>[RedIgnis Defeated]</color> 🏆 Người chơi nhận +{expToReward} EXP khi hạ gục Red Ignis (Tầng {currentFloor})!");
+            }
         }
     }
 
@@ -1784,6 +2361,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     /// </summary>
     public void Revive()
     {
+        StopAllBossAudio();
         isDead = false;
         isAttacking = false;
         isWeakened = false;
@@ -1825,6 +2403,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         // Reset Animator
         if (anim != null)
         {
+            anim.speed = 1.0f;
             anim.ResetTrigger(DeadHash);
             anim.ResetTrigger(WeakenHash);
             anim.ResetTrigger(SwordCastingHash);
@@ -1832,6 +2411,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
             anim.ResetTrigger(HorizontalSlashHash);
             anim.ResetTrigger(JumpAttackHash);
             anim.ResetTrigger(ComboAttackHash);
+            anim.ResetTrigger(Attack5Hash);
             anim.SetFloat(SpeedHash, 0f);
             anim.SetFloat(WalkSpeedHash, 1f);
             anim.SetInteger(MoveTypeHash, 0);
@@ -1890,7 +2470,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     public bool CanCastAttack(int index)
     {
         if (index < 0 || index >= skillCooldownTimers.Length) return false;
-        // 1. Kiểm tra nhịp nghỉ Combat Pacing (5.0s giữa các lần tung chiêu)
+        // 1. Kiểm tra nhịp nghỉ Combat Pacing giữa các lần tung chiêu
         if (Time.time < nextAttackAllowedTime) return false;
         // 2. Chống lặp chiêu: Tuyệt đối không được dùng cùng 1 chiêu 2 lần liên tiếp
         if (index == lastUsedSkillIndex) return false;
@@ -1916,7 +2496,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         if (skillCooldownMax[index] <= 0f) return 0f;
         float skillCdNorm = Mathf.Clamp01(skillCooldownTimers[index] / skillCooldownMax[index]);
         float pacingRemaining = Mathf.Max(0f, nextAttackAllowedTime - Time.time);
-        float pacingNorm = (attackPacingInterval > 0f) ? Mathf.Clamp01(pacingRemaining / attackPacingInterval) : 0f;
+        float pacingDenom = (currentAttackPacingDuration > 0f) ? currentAttackPacingDuration : attackPacingInterval;
+        float pacingNorm = (pacingDenom > 0f) ? Mathf.Clamp01(pacingRemaining / pacingDenom) : 0f;
         return Mathf.Max(skillCdNorm, pacingNorm);
     }
 
@@ -1954,11 +2535,20 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
     private void SmoothFaceTarget(Transform target, float rotSpeed)
     {
+        SmoothFaceTargetWithOffset(target, rotSpeed, 0f);
+    }
+
+    private void SmoothFaceTargetWithOffset(Transform target, float rotSpeed, float offsetDeg = 0f)
+    {
         Vector3 dir = (target.position - transform.position);
         dir.y = 0f;
         if (dir.sqrMagnitude > 0.01f)
         {
             Quaternion targetRot = Quaternion.LookRotation(dir);
+            if (Mathf.Abs(offsetDeg) > 0.01f)
+            {
+                targetRot *= Quaternion.Euler(0f, offsetDeg, 0f);
+            }
             transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, rotSpeed * Time.deltaTime);
         }
     }
@@ -2122,6 +2712,13 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
             Vector3 hitCenter = start + transform.forward * (lungePerHit * (i + 1) + 1.5f) + Vector3.up * 1.0f;
             Gizmos.DrawWireSphere(hitCenter, comboHitRadius);
         }
+
+        // 4. Kỹ năng 5: Attack5RI (Bổ kiếm AoE nặng - Màu Tím Đỏ)
+        Vector3 a5Slam = start + transform.forward * (Mathf.Max(0f, attack5LungeDistance) + Mathf.Max(0.5f, attack5ImpactForwardOffset)) + Vector3.up * attack5ImpactHeightOffset;
+        Gizmos.color = new Color(0.95f, 0.2f, 0.9f, 0.7f);
+        Gizmos.DrawLine(groundCenter, new Vector3(a5Slam.x, groundCenter.y, a5Slam.z));
+        Gizmos.DrawWireSphere(a5Slam, attack5HitRadius);
+        DrawGroundCircle(new Vector3(a5Slam.x, groundCenter.y, a5Slam.z), attack5HitRadius);
     }
 
     // =========================================================================

@@ -88,16 +88,16 @@
 
 ## 🚩 GIAI ĐOẠN 4: Điểm Nhấn Đồ Án - Bộ Ba Trùm Souls-like & ML-Agents
 
-- [x] **BOSS-01: Trùm Băng Ice Golem (`Boss_IceGolem.prefab`, `IceGolemController.cs`)** - 1500 HP, 500 Poise, 7 kỹ năng, Phase 2 Cuồng Nộ 50% HP, JumpDown intro, chống xuyên cửa.
+- [x] **BOSS-01: Trùm Băng Ice Golem (`Boss_IceGolem.prefab`, `IceGolemController.cs`)** - 1500 HP, 35 DEF, 500 Poise, 7 kỹ năng (RunAttack 22m/s), Phase 2 Cuồng Nộ 50% HP, JumpDown intro, chống xuyên cửa.
 - [x] **BOSS-02: Trùm Lửa Red Ignis - Khung Xương, Áo Choàng & Kiếm (`Boss_RedIgnis.prefab`)** - Vật lý tóc & áo choàng 14 SpringBones + 16 colliders, kiếm Siu Nhân Đỏ chuẩn hóa T-Pose.
-- [x] **BOSS-03: Trùm Lửa Red Ignis - Bộ Điều Khiển Chiến Đấu (`RedIgnisController.cs`)** - 1200 HP, 400 Poise, 4 chiêu thức (tầm 35m/32m xuyên mục tiêu, JumpAttack 17.5m/s), tách tốc độ lùi 1.8m/s.
+- [x] **BOSS-03: Trùm Lửa Red Ignis - Bộ Điều Khiển Chiến Đấu (`RedIgnisController.cs`)** - 1200 HP, 400 Poise (Prefab 500), 5 chiêu thức (bổ sung `Attack5RI` bổ kiếm AoE nặng tua nhanh windup & bù góc xoay `+55°`, tầm 35m/32m xuyên mục tiêu, JumpAttack 17.5m/s), tách tốc độ lùi 1.8m/s, đồng bộ `WalkSpeed` đi ngang `1.08f`.
 - [x] **BOSS-04: Hệ Thống Vệt Kiếm `IgnisSwordTrail.cs`, Combo 4 Nhát & Gồng Kiếm Phase 2** - Dynamic ribbon mesh Catmull-Rom, sửa root yaw combo, kiếm lửa bốc cháy $+10$ DMG.
 - [x] **BOSS-05: Tối Ưu Hóa Setup Editor Không Phá Hủy (Non-Destructive Tooling)** - Gỡ bỏ ghi đè thông số Inspector, sửa lỗi biên dịch CS0136.
-- [x] **BOSS-06: Trùm Bóng Tối Darkness Ignis (`Boss_DarknessIgnis.prefab`, `DarknessIgnisController.cs`)** - Model `IgnisTim` & `KiemTim`, 1200 HP, 500 Poise (Weaken khi vỡ thế), 5 chiêu (`HorizontalSlashDI`, `JumpAttackDI`, `ComboAttackDI`, `TeleportSlashDI`, `AttackSlashDI`), 11 SpringBones.
+- [x] **BOSS-06: Trùm Bóng Tối Darkness Ignis (`Boss_DarknessIgnis.prefab`, `DarknessIgnisController.cs`)** - Model `IgnisTim` & `KiemTim`, 1200 HP, 25 DEF, 500 Poise (Weaken khi vỡ thế, góc bù $+20^\circ$), 5 chiêu (`HorizontalSlashDI`, `JumpAttackDI`, `ComboAttackDI`, `TeleportSlashDI`, `AttackSlashDI`), xoay vòng chiêu công bằng (`enforceBalancedSkillRotation`), 11 SpringBones.
 - [x] **ML-01: Tích hợp Gói Unity ML-Agents 4.1.0 & Môi Trường Huấn Luyện Python** - Cấu hình PPO (`IceGolem_PPO`, `RedIgnis_PPO`, `DarknessIgnis_PPO`), PyTorch `2.2.2+cpu`, chuẩn Unity 6.
-- [x] **ML-02: Thiết kế & Huấn luyện Agent Ice Golem (`IceGolemAgent.cs`, `IceGolemBattleArena.cs`)** - 29 Vector Obs, 3 Branches `[5, 8, 2]`, thưởng Roll-Catch & Heal-Punish, model `IceGolem_Run11/IceGolemSoulsAI-39888.onnx` (kế thừa `Run 10`).
-- [x] **ML-03: Thiết kế Agent Red Ignis & Darkness Ignis (`RedIgnisAgent.cs`, `DarknessIgnisAgent.cs`)** - Spacing `3.5m - 6.5m`, `jumpAttackMinDistance = 7.0f`, Endless Arena Rounds, tránh lặp chiêu, chống kẹt va chạm.
-- [x] **ML-04: Huấn Luyện Đa Sàn Đấu & Đóng Gói Model ONNX Cho Bộ Ba Trùm** - Hoàn tất train và gắn model trên Prefab: `IceGolemSoulsAI-39888.onnx` (`39,888` steps), `RedIgnisSoulsAI-52580.onnx` (`52,580` steps) & `DarknessIgnisSoulsAI-38272.onnx` (`38,272` steps).
+- [x] **ML-02: Thiết kế & Huấn luyện Agent Ice Golem (`IceGolemAgent.cs`, `IceGolemBattleArena.cs`)** - 31 Vector Obs, 3 Branches `[5, 8, 2]`, thưởng Roll-Catch & Heal-Punish, model `IceGolem_Run12/IceGolemSoulsAI-1000103.onnx` (`1,000,103` steps).
+- [x] **ML-03: Thiết kế Agent Red Ignis & Darkness Ignis (`RedIgnisAgent.cs`, `DarknessIgnisAgent.cs`)** - Spacing `3.5m - 6.5m` (Red Ignis) / `3.2m - 6.0m` (Darkness Ignis), `jumpAttackMinDistance = 7.0f` / `10.0f`, Endless Arena Rounds, tránh lặp chiêu, chống kẹt va chạm; Red Ignis nâng cấp 30 Obs (thêm `isPlayerHealingWindow` & `lastUsedSkillIndex`) & Action `[5, 6, 2]` (5 skill).
+- [x] **ML-04: Huấn Luyện Đa Sàn Đấu & Đóng Gói Model ONNX Cho Bộ Ba Trùm** - Hoàn tất train và gắn model trên cả 3 Prefab (`BehaviorType = Default`): `IceGolem_Run12/IceGolemSoulsAI-1000103.onnx` (`1,000,103` steps), `RedIgnis_Run03/RedIgnisSoulsAI-716002.onnx` (`716,002` steps, bản 5 skill) & `DarknessIgnis_Run04/DarknessIgnisSoulsAI-510845.onnx` (`510,845` steps).
 
 ---
 

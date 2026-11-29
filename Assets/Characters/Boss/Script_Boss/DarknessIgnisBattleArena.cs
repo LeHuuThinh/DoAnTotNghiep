@@ -44,6 +44,10 @@ public class DarknessIgnisBattleArena : MonoBehaviour
     private PlayerStats playerStats;
     private bool isRoundTransitioning = false;
     private int roundCount = 1;
+    private float roundStartTime;
+    private int bossWins = 0;
+    private int playerWins = 0;
+    private float totalRoundDuration = 0f;
 
     // Tự động ghi nhớ vị trí và hướng nhìn chuẩn ban đầu trên sàn đấu
     private Vector3 initialBossPosition;
@@ -67,6 +71,8 @@ public class DarknessIgnisBattleArena : MonoBehaviour
         {
             playerStats.RefillSpiritToFull();
         }
+
+        roundStartTime = Time.time;
     }
 
     private void AutoFindReferences()
@@ -146,10 +152,13 @@ public class DarknessIgnisBattleArena : MonoBehaviour
     private IEnumerator RoundEndRoutine(bool isBossWinner)
     {
         isRoundTransitioning = true;
+        float roundDuration = Time.time - roundStartTime;
+        totalRoundDuration += roundDuration;
 
         if (isBossWinner)
         {
-            Debug.Log($"<color=cyan>[Đấu Trường Darkness Ignis - Hiệp {roundCount}]</color> 🏆 Boss Darkness Ignis đã đánh bại Player!");
+            bossWins++;
+            Debug.Log($"<color=cyan>[Đấu Trường Darkness Ignis - Hiệp {roundCount}]</color> 🏆 Boss Darkness Ignis đã đánh bại Player! (Thời lượng: {roundDuration:F2}s)");
             if (bossAgent != null)
             {
                 bossAgent.AddReward(5.0f);
@@ -157,11 +166,21 @@ public class DarknessIgnisBattleArena : MonoBehaviour
         }
         else
         {
-            Debug.Log($"<color=yellow>[Đấu Trường Darkness Ignis - Hiệp {roundCount}]</color> ⚔️ Bạn đã hạ gục Boss Darkness Ignis!");
+            playerWins++;
+            Debug.Log($"<color=yellow>[Đấu Trường Darkness Ignis - Hiệp {roundCount}]</color> ⚔️ Bạn đã hạ gục Boss Darkness Ignis! (Thời lượng: {roundDuration:F2}s)");
             if (bossAgent != null)
             {
                 bossAgent.AddReward(-3.0f);
             }
+        }
+
+        if (roundCount % 5 == 0)
+        {
+            float avgDuration = totalRoundDuration / 5f;
+            Debug.Log($"<color=lime>[Tổng Kết Darkness Ignis - N=5 hiệp]</color> Tỷ số thắng (Boss / Bot): {bossWins} / {playerWins} | Thời lượng TB: {avgDuration:F2}s");
+            bossWins = 0;
+            playerWins = 0;
+            totalRoundDuration = 0f;
         }
 
         yield return new WaitForSeconds(roundResetDelay);
@@ -205,6 +224,7 @@ public class DarknessIgnisBattleArena : MonoBehaviour
             bossAgent.EndEpisode();
         }
 
+        roundStartTime = Time.time;
         isRoundTransitioning = false;
     }
 

@@ -1,0 +1,56 @@
+{
+    "DarknessIgnisSoulsAI": {
+        "checkpoints": [
+            {
+                "steps": 391680,
+                "file_path": "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-391680.onnx",
+                "reward": 32.33299899101257,
+                "creation_time": 1795830447.8163948,
+                "auxillary_file_paths": [
+                    "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-391680.pt"
+                ]
+            },
+            {
+                "steps": 487033,
+                "file_path": "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-487033.onnx",
+                "reward": 34.8899992108345,
+                "creation_time": 1795957265.8084106,
+                "auxillary_file_paths": [
+                    "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-487033.pt"
+                ]
+            },
+            {
+                "steps": 499942,
+                "file_path": "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-499942.onnx",
+                "reward": null,
+                "creation_time": 1795957848.1519864,
+                "auxillary_file_paths": [
+                    "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-499942.pt"
+                ]
+            },
+            {
+                "steps": 510845,
+                "file_path": "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-510845.onnx",
+                "reward": 36.31100082397461,
+                "creation_time": 1795958308.143441,
+                "auxillary_file_paths": [
+                    "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-510845.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 510845,
+            "file_path": "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI.onnx",
+            "reward": 36.31100082397461,
+            "creation_time": 1795958308.143441,
+            "auxillary_file_paths": [
+                "results\\DarknessIgnis_Run04\\DarknessIgnisSoulsAI\\DarknessIgnisSoulsAI-510845.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cpu"
+    }
+}
