@@ -305,7 +305,7 @@ MonoBehaviour:
   volUIInteract3: 0.15
   volUIQuestReceived: 0.1
   volUIQuestCompleted: 0.1
-  volUIVictory: 0.3
+  volUIVictory: 0.15
   volStoryPanel1: 0.8
   volStoryPanel2: 1
   volStoryPanel3: 0.75
@@ -508,6 +508,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c6a23d6bb89b68744b910dec2ac829b3, type: 2}
   - {fileID: 11400000, guid: 1354c3cc2b28d2c4ca775f9bfafbe650, type: 2}
   - {fileID: 11400000, guid: 3c79820d40139cc46969f820f489d9a1, type: 2}
+  - {fileID: 11400000, guid: 48f13407fa3602c458325993b084871b, type: 2}
 --- !u!1 &777467505956135259
 GameObject:
   m_ObjectHideFlags: 0

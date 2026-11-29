@@ -26,7 +26,7 @@ MonoBehaviour:
   targetAmount: 1
   requireEliteKill: 0
   requireNoDamageTaken: 1
-  minRequiredDay: 4
+  minRequiredDay: 3
   maxAvailableDay: 0
   requiredCompletedQuest: {fileID: 11400000, guid: 1354c3cc2b28d2c4ca775f9bfafbe650, type: 2}
   isRepeatable: 0
@@ -52,4 +52,5 @@ MonoBehaviour:
   - Flawless... Not even his Phase 2 flame blade could touch you. Dragonfire Apocalypse
     and the Crimson Dragon Heart belong to you!
   turnedInDialogueLines:
-  - There is nothing left for me to teach you, Sovereign of the Labyrinth.
+  - Have you heard whispers of an exiled Void Hermit far outside Haven? Seek Malakor
+    beyond the outskirts if you crave one final abyssal trial.

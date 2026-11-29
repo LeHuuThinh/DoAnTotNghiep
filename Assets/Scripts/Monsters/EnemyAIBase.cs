@@ -215,9 +215,9 @@ public abstract class EnemyAIBase : MonoBehaviour
   }
 
   /// <summary>
-  /// Áp dụng các chỉ số đã được nhân theo độ sâu tầng hầm ngục và thuộc tính Elite
+  /// Áp dụng các chỉ số đã được nhân theo độ sâu tầng hầm ngục và thuộc tính Elite (không scale Poise theo tầng)
   /// </summary>
-  public virtual void ApplyScaledStats(float hpMultiplier, float damageMultiplier, float defenseBonus, int expBonus, bool elite)
+  public virtual void ApplyScaledStats(float hpMultiplier, float damageMultiplier, float defenseBonus, int expBonus, bool elite, float attackSpeedMultiplier = 1f, float cooldownMultiplier = 1f)
   {
     isElite = elite;
 
@@ -230,6 +230,16 @@ public abstract class EnemyAIBase : MonoBehaviour
 
     expReward += expBonus;
     enemyDefense += defenseBonus;
+
+    if (attackSpeedMultiplier > 0f && !Mathf.Approximately(attackSpeedMultiplier, 1f))
+    {
+      attackAnimationSpeed *= attackSpeedMultiplier;
+    }
+
+    if (cooldownMultiplier > 0f && !Mathf.Approximately(cooldownMultiplier, 1f))
+    {
+      attackCooldown = Mathf.Max(0.8f, attackCooldown * cooldownMultiplier);
+    }
 
     if (isElite)
     {

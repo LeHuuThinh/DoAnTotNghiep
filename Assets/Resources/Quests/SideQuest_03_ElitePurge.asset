@@ -26,15 +26,15 @@ MonoBehaviour:
   targetAmount: 3
   requireEliteKill: 1
   requireNoDamageTaken: 0
-  minRequiredDay: 3
+  minRequiredDay: 2
   maxAvailableDay: 0
   requiredCompletedQuest: {fileID: 11400000, guid: ead74c6a797a3454cb68f963f696671b, type: 2}
   isRepeatable: 0
   autoCompleteOnObjectivesMet: 0
   nextAutoQuest: {fileID: 0}
   isEndlessFloorQuest: 0
-  goldReward: 450
-  expReward: 220
+  goldReward: 500
+  expReward: 240
   itemRewards:
   - item: {fileID: 11400000, guid: 29aa6209c27f86e4b81c5651ce3bffe7, type: 2}
     quantity: 1

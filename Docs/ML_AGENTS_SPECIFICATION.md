@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > Tài liệu này mô tả chi tiết toán học, không gian quan sát (Vector Observations), không gian hành động (Action Spaces), hàm thưởng (Reward Shaping) và quy trình huấn luyện PPO cho bộ ba trùm **Ice Golem**, **Red Ignis** và **Darkness Ignis**.  
-> Tham chiếu tổng quan kiến trúc tại [Docs/SYSTEM_ARCHITECTURE.md](file:///c:/2.tapcodedienloan/Đồ%20án%20tốt%20nghiệp/Infinite%20Labyrinth/Docs/SYSTEM_ARCHITECTURE.md).
+> Tham chiếu tổng quan kiến trúc tại [Docs/SYSTEM_ARCHITECTURE.md](file:///c:/2.tapcodedienloan/DoAnTotNghiep/Infinite%20Labyrinth/Docs/SYSTEM_ARCHITECTURE.md).
 
 ---
 
@@ -60,21 +60,20 @@ flowchart TD
 * **Branch 1 - Kỹ năng chiến đấu (8):** `0` Không ra chiêu, `1` Attack 1, `2` GumoGumo Slam, `3` Flame Breath, `4` Jump Attack, `5` Run Attack, `6` AttackLT_IG (Combo 3 đòn), `7` IceBallIG.
 * **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Đánh trễ `0.35s` bắt bài roll.
 
-### C. Hàm Thưởng / Phạt (Reward Shaping)
+### C. Hàm Thưởng / Phạt (Reward Shaping - `IceGolemAgent.cs`)
 
 | Hành vi | Điểm thưởng/phạt | Mục đích huấn luyện |
 | :--- | :---: | :--- |
-| **Đánh trúng Player (khi không bị né/parry)** | $+1.0 \times \frac{\text{damage}}{20}$ | Khuyến khích tấn công chính xác |
-| **Trừng phạt thành công khi Player uống máu** | $+2.0$ | Tạo phản xạ Heal-Punish kinh điển Souls-like |
-| **Bắt trúng đòn khi Player vừa hết Roll I-frame** | $+1.5$ | Huấn luyện kỹ năng Roll-Catching |
-| **Hạ gục Player (Player HP = 0)** | $+5.0 \to \text{EndEpisode()}$ | Mục tiêu tối thượng của trận đấu |
-| **Duy trì khoảng cách combat lý tưởng (3m - 6m)** | $+0.001$ per step | Khuyến khích vờn quanh, không chạy ra góc lag |
-| **Tung chiêu trượt vào không khí** | $-0.3$ | Tránh spam chiêu vô tội vạ |
-| **Tung chiêu khi Player đang trong I-frame né đòn** | $-0.5$ | Dạy AI không đánh vào lúc đối thủ bất tử |
-| **Bị Player Parry thành công (Bị choáng)** | $-1.5$ | Dạy AI biết sợ thế thủ và không ra đòn dễ đoán |
-| **Bị Player chém trúng** | $-0.4 \times \frac{\text{damage}}{20}$ | Dạy AI biết né tránh, dạt sườn giữ khoảng cách |
-| **Boss tử trận (Boss HP = 0)** | $-5.0 \to \text{EndEpisode()}$ | Trừng phạt thất bại |
-| **Phạt thời gian tồn tại (Existence Penalty)** | $-0.0005$ per step | Ép Boss chủ động kết liễu trận, chống cù nhây |
+| **Đánh trúng Player (cơ bản)** | $+1.0$ | Khuyến khích tấn công chính xác (`hitPlayerReward`) |
+| **Trừng phạt thành công khi Player uống máu** | $+2.0$ (cộng dồn thành $+3.0$) | Tạo phản xạ Heal-Punish kinh điển Souls-like |
+| **Bắt trúng đòn khi Player vừa hết Roll I-frame** | $+1.5$ (cộng dồn thành $+2.5$) | Huấn luyện kỹ năng Roll-Catching (`0.4s` recovery window) |
+| **Hạ gục Player (`defeatPlayerReward`)** | $+5.0 \to \text{EndEpisode()}$ | Mục tiêu tối thượng của trận đấu |
+| **Duy trì khoảng cách vàng (`3.5m - 8.0m`)** | $+0.004$ / bước ($+0.006$ nếu dạt ngang) | Khuyến khích vờn quanh đối thủ, tiến khi xa ($+0.006$), lùi khi quá gần ($+0.008$) |
+| **Chọn chiêu đúng tầm & Đa dạng hóa chiêu** | $+0.30$ đến $+0.40$ (đúng tầm), $+0.25$ (đổi chiêu) | Phạt $-0.5$ đến $-0.8$ khi đánh trượt sai tầm (`whiffAttackPenalty = -0.4`), phạt $-0.2$ khi lặp chiêu |
+| **Tung đòn khi Player đang trong I-frame né đòn** | $-0.5$ | Dạy AI tránh đánh vào khung hình bất tử (`hitIFramePenalty`) |
+| **Bị Player chém trúng (`takeDamagePenalty`)** | $-0.8$ | Dạy AI giữ cự ly và né tránh phản công |
+| **Boss tử trận (`deathPenalty`)** | $-3.0 \to \text{EndEpisode()}$ | Trừng phạt thất bại |
+| **Đứng yên hoặc đi sai hướng ngoài vùng tối ưu** | $-0.005$ đến $-0.006$ / bước | Chống đứng ì và chống kéo giãn cự ly thụ động |
 
 ---
 
@@ -98,7 +97,7 @@ flowchart TD
 * **Branch 1 - Kỹ năng (5):** `0` Chờ, `1` Attack Slash (tầm 35m xuyên mục tiêu), `2` Horizontal Slash (tầm 32m xuyên mục tiêu), `3` Jump Attack (chỉ mở khi $\ge$ `jumpAttackMinDistance = 7.0m`, phạt `-0.8f` nếu dùng gần), `4` Combo Attack (4 nhát).
 * **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Hoãn `0.35s` bắt bài roll.
 * **Spacing & Anti-Kiting:** Vùng vờn lý tưởng `optimalDistanceMin = 3.5m` đến `optimalDistanceMax = 6.5m`, khóa tiến khi `< 3.5m` và khóa lùi khi `> 6.5m` (`backwardLockDistance = 6.5m`).
-* **Model ONNX xuất xưởng:** `Assets/TrainingAI/RedIgnis_Run06/RedIgnisSoulsAI.onnx` (`52,580` steps) gắn lên `Boss_RedIgnis.prefab`.
+* **Model ONNX xuất xưởng:** `Assets/TrainingAI/RedIgnis_Run06/RedIgnisSoulsAI/RedIgnisSoulsAI-52580.onnx` (`52,580` steps) gắn lên `Boss_RedIgnis.prefab`.
 
 ---
 
@@ -118,11 +117,11 @@ flowchart TD
 * **Cửa sổ Heal-Punish (1):** `isPlayerHealingWindow ? 1f : 0f`
 * **Chiêu thức vừa dùng (1):** `(lastUsedSkillIndex + 1) / 6.0f` (giúp AI học tránh lặp 1 chiêu liên tục)
 
-### B. Không Gian Hành Động & Action Masking (`[5, 5, 2]`)
+### B. Không Gian Hành Động & Action Masking (`[5, 6, 2]`)
 * **Branch 0 - Di chuyển (5):** Spacing chuẩn `3.5m - 6.5m`, `movePersistenceTime = 0.50s`, `minStrafeDistance = 2.5m`, `minStrafeDuration = 1.2s`.
-* **Branch 1 - Kỹ năng (5):** `0` Chờ, `1` `HorizontalSlashDI` (`2.0m - 16.0m`), `2` `JumpAttackDI` (`3.5m - 14.0m`, AoE `2.4m`), `3` `ComboAttackDI` (`1.5m - 3.6m`), `4` `TeleportSlashDI` (`3.0m - 22.0m`, dịch chuyển áp sát `1.8m` nổ AoE `3.0m`).
-* **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Hoãn `0.35s` bắt bài roll.
-* **Model ONNX xuất xưởng:** `Assets/TrainingAI/DarknessIgnis_Run01/DarknessIgnisSoulsAI.onnx` (`38,272` steps) gắn lên `Boss_DarknessIgnis.prefab`.
+* **Branch 1 - Kỹ năng (6):** `0` Chờ, `1` `HorizontalSlashDI` ($\le 16.0\text{m}$), `2` `JumpAttackDI` ($3.5\text{m} - 28.3\text{m}$, AoE `2.4m`), `3` `ComboAttackDI` ($\le 3.6\text{m}$), `4` `TeleportSlashDI` (`3.0m - 22.0m`, dịch chuyển áp sát `1.8m` nổ AoE `3.0m`), `5` `AttackSlashDI` ($\le 3.5\text{m}$).
+* **Branch 2 - Timing Mixup (2):** `0` Đánh ngay, `1` Hoãn `0.35s` bắt bài roll (áp dụng cho `HorizontalSlashDI` & `ComboAttackDI`).
+* **Model ONNX xuất xưởng:** `Assets/TrainingAI/DarknessIgnis_Run01/DarknessIgnisSoulsAI/DarknessIgnisSoulsAI-38272.onnx` (`38,272` steps) gắn lên `Boss_DarknessIgnis.prefab`.
 
 ---
 
@@ -133,7 +132,7 @@ flowchart TD
 * **Cầu Nối Vector Observation:** Đồng bộ cờ `isRolling` hai chiều sang `PlayerController` để Agent đọc chuẩn xác trạng thái Roll & Roll-Recovery `0.4s`.
 * **FSM 9 Trạng Thái Chiến Đấu:** `Idle & Circling` ($3.2\text{m} - 5.5\text{m}$), `Approaching & Attacking` (combo 3 đòn), `Parry & Counter` (120 Poise Damage), `Skill E & Skill Q`, `Heal-Punish Window` (đứng yên uống máu 1.2s), `PunishingWeaken`, `Stagger Handling`.
 * **Hỗ Trợ Bộ Ba Boss:** Tự động thích ứng với `IceGolemController`, `RedIgnisController` và `DarknessIgnisController`.
-* **Phím Tắt:** Phím `B` bật/tắt Bot; phím `[` và `]` điều chỉnh TimeScale (1x $\to$ 5x $\to$ 10x).
+* **Phím Tắt:** Phím `B` bật/tắt Bot; phím `T` điều chỉnh `Time.timeScale` (`1x -> 2x -> 5x`).
 
 ---
 
@@ -143,7 +142,7 @@ flowchart TD
 2. **Cấu Hình PPO (`MLAgents/Config/`):**
    * `IceGolem_PPO.yaml`, `RedIgnis_PPO.yaml`, `DarknessIgnis_PPO.yaml` (cấu hình PPO: `batch_size: 256`, `buffer_size: 2048`, `hidden_units: 256`, `num_layers: 3`).
 3. **Đóng Gói & Xuất Xưởng (Inference Only):**
-   * `Assets/TrainingAI/IceGolem_Run10/IceGolemSoulsAI.onnx` (`IceGolemSoulsAI`)
-   * `Assets/TrainingAI/RedIgnis_Run06/RedIgnisSoulsAI.onnx` (`RedIgnisSoulsAI`)
-   * `Assets/TrainingAI/DarknessIgnis_Run01/DarknessIgnisSoulsAI.onnx` (`DarknessIgnisSoulsAI`)
+   * `Assets/TrainingAI/IceGolem_Run11/IceGolemSoulsAI/IceGolemSoulsAI-39888.onnx` (`IceGolemSoulsAI`, kế thừa từ `IceGolem_Run10`)
+   * `Assets/TrainingAI/RedIgnis_Run06/RedIgnisSoulsAI/RedIgnisSoulsAI-52580.onnx` (`RedIgnisSoulsAI`)
+   * `Assets/TrainingAI/DarknessIgnis_Run01/DarknessIgnisSoulsAI/DarknessIgnisSoulsAI-38272.onnx` (`DarknessIgnisSoulsAI`)
    * Game chạy hoàn toàn độc lập trong Unity Build (Windows `.exe` / Android `.apk`) thông qua Unity AI Inference mà không cần Python.

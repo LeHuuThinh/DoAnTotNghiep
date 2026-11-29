@@ -32,13 +32,15 @@ MonoBehaviour:
   autoCompleteOnObjectivesMet: 0
   nextAutoQuest: {fileID: 0}
   isEndlessFloorQuest: 0
-  goldReward: 420
-  expReward: 210
+  goldReward: 450
+  expReward: 220
   itemRewards:
   - item: {fileID: 11400000, guid: e816844065c55dc498fd01f7533f5181, type: 2}
     quantity: 1
   - item: {fileID: 11400000, guid: e5f7f012263c6e34e9f1ca901693962e, type: 2}
     quantity: 2
+  - item: {fileID: 11400000, guid: 86f1c7eb22a49284b9686f872800e3cc, type: 2}
+    quantity: 1
   offerDialogueLines:
   - "That crimson swordsman, Red Ignis, is ruthless\u2014he charges straight through
     cautious dodges and ignites his blade at half health!"

@@ -37,9 +37,9 @@ public class SkeletonRogueAI : EnemyAIBase
     if (attackCooldown < 2.0f) attackCooldown = 2.8f;
   }
 
-  public override void ApplyScaledStats(float hpMultiplier, float damageMultiplier, float defenseBonus, int expBonus, bool elite)
+  public override void ApplyScaledStats(float hpMultiplier, float damageMultiplier, float defenseBonus, int expBonus, bool elite, float attackSpeedMultiplier = 1f, float cooldownMultiplier = 1f)
   {
-    base.ApplyScaledStats(hpMultiplier, damageMultiplier, defenseBonus, expBonus, elite);
+    base.ApplyScaledStats(hpMultiplier, damageMultiplier, defenseBonus, expBonus, elite, attackSpeedMultiplier, cooldownMultiplier);
     arrowDamage *= damageMultiplier;
   }
 

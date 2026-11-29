@@ -461,6 +461,7 @@ MonoBehaviour:
   currentPoise: 500
   weakenFrontDuration: 4.27
   weakenBackDuration: 4.27
+  enableDebugHotkeys: 0
   onPoiseChanged:
     m_PersistentCalls:
       m_Calls: []
@@ -503,6 +504,7 @@ MonoBehaviour:
   attackSlashImpactVfxPrefab: {fileID: 2504214343621411470, guid: 121cc5ae878943f5b99628271150fae4, type: 3}
   slashImpactVfxPrefab: {fileID: 2504214343621411470, guid: 121cc5ae878943f5b99628271150fae4, type: 3}
   attackSlashDamage: 19
+  attackSlashKnockback: 0.8
   attackSlashCooldown: 10
   attackSlashDelay: 1.4
   attackSlashProjectileSpeed: 22
@@ -514,6 +516,7 @@ MonoBehaviour:
   horizontalSlashPrefab: {fileID: 6882116249847192011, guid: 568e826b7f774d91902e6ac634684310, type: 3}
   horizontalSlashImpactVfxPrefab: {fileID: 2504214343621411470, guid: 121cc5ae878943f5b99628271150fae4, type: 3}
   horizontalSlashDamage: 23
+  horizontalSlashKnockback: 1
   horizontalSlashCooldown: 13
   horizontalSlashDelay: 1.2
   horizontalSlashProjectileSpeed: 20
@@ -523,6 +526,7 @@ MonoBehaviour:
   horizontalSlashTotalDuration: 1.6
   jumpImpactVfxPrefab: {fileID: 3432958286849152088, guid: 1b9373aad324493c8d86f10019999259, type: 3}
   jumpAttackDamage: 25
+  jumpAttackKnockback: 1.5
   jumpAttackCooldown: 18
   jumpAttackWindupDelay: 0.25
   jumpAttackLeapDuration: 0.85
@@ -536,6 +540,8 @@ MonoBehaviour:
   jumpAttackRecoveryDuration: 0.85
   comboSlashVfxPrefab: {fileID: 0}
   comboHitDamage: 9
+  comboHitKnockback: 0.55
+  comboFinisherKnockback: 1.35
   comboAttackCooldown: 15
   comboHitTimers:
   - 0.4

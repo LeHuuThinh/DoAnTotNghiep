@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 430" width="800" height="430" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="800" height="430" fill="#ffffff" rx="8"/>
+
+  <!-- Title -->
+  <text x="400" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">
+    Hệ số nhân HP Quái thường và Bộ ba Trùm theo Tầng (DungeonDifficultyScaler.cs)
+  </text>
+
+  <!-- Horizontal Grid & Y-Axis Labels -->
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="90" y1="350" x2="740" y2="350" stroke="#64748b" stroke-width="1.5"/>
+    <line x1="90" y1="305" x2="740" y2="305" stroke-dasharray="4,4"/>
+    <line x1="90" y1="260" x2="740" y2="260" stroke-dasharray="4,4"/>
+    <line x1="90" y1="215" x2="740" y2="215" stroke-dasharray="4,4"/>
+    <line x1="90" y1="170" x2="740" y2="170" stroke-dasharray="4,4"/>
+    <line x1="90" y1="125" x2="740" y2="125" stroke-dasharray="4,4"/>
+    <line x1="90" y1="80"  x2="740" y2="80"  stroke-dasharray="4,4"/>
+  </g>
+  <line x1="90" y1="75" x2="90" y2="350" stroke="#64748b" stroke-width="1.5"/>
+
+  <g font-size="12" fill="#475569" text-anchor="end">
+    <text x="80" y="354">0.0x</text>
+    <text x="80" y="309">1.0x</text>
+    <text x="80" y="264">2.0x</text>
+    <text x="80" y="219">3.0x</text>
+    <text x="80" y="174">4.0x</text>
+    <text x="80" y="129">5.0x</text>
+    <text x="80" y="84">6.0x</text>
+  </g>
+
+  <!-- Y-Axis Title -->
+  <text x="26" y="215" text-anchor="middle" font-size="13" font-weight="600" fill="#334155" transform="rotate(-90, 26, 215)">
+    Hệ số nhân HP (x)
+  </text>
+
+  <!-- X-Axis Labels & Title -->
+  <g font-size="12" fill="#334155" text-anchor="middle">
+    <text x="90"  y="372">T1</text>
+    <text x="160" y="372">T2</text>
+    <text x="230" y="372">T3</text>
+    <text x="300" y="372" font-weight="700" fill="#d97706">T4</text>
+    <text x="370" y="372">T5</text>
+    <text x="440" y="372">T6</text>
+    <text x="510" y="372">T7</text>
+    <text x="580" y="372">T8</text>
+    <text x="650" y="372">T9</text>
+    <text x="720" y="372">T10</text>
+  </g>
+  <text x="415" y="405" text-anchor="middle" font-size="13" font-weight="600" fill="#334155">
+    Tầng hầm ngục (Floor)
+  </text>
+
+  <!-- T4 Inflection Line -->
+  <line x1="300" y1="80" x2="300" y2="350" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="306" y="340" font-size="11" font-weight="600" fill="#b45309">Điểm gãy T4 (+deepTierBonus)</text>
+
+  <!-- Line: HP Quai thuong -->
+  <polyline fill="none" stroke="#2563eb" stroke-width="2.8"
+    points="90,305 160,289.25 230,273.5 300,253.25 370,233 440,212.75 510,192.5 580,172.25 650,152 720,131.75"/>
+
+  <!-- Line: HP Boss -->
+  <polyline fill="none" stroke="#dc2626" stroke-width="2.8"
+    points="90,305 160,287 230,269 300,244.25 370,219.5 440,194.75 510,170 580,145.25 650,120.5 720,95.75"/>
+
+  <!-- Data Points & Labels: HP Quai thuong -->
+  <g fill="#2563eb">
+    <rect x="86.5" y="301.5" width="7" height="7"/>
+    <rect x="156.5" y="285.75" width="7" height="7"/>
+    <rect x="226.5" y="270" width="7" height="7"/>
+    <rect x="296.5" y="249.75" width="7" height="7"/>
+    <rect x="366.5" y="229.5" width="7" height="7"/>
+    <rect x="436.5" y="209.25" width="7" height="7"/>
+    <rect x="506.5" y="189" width="7" height="7"/>
+    <rect x="576.5" y="168.75" width="7" height="7"/>
+    <rect x="646.5" y="148.5" width="7" height="7"/>
+    <rect x="716.5" y="128.25" width="7" height="7"/>
+  </g>
+  <g font-size="10.5" fill="#1d4ed8" text-anchor="middle">
+    <text x="160" y="305">1.35x</text>
+    <text x="230" y="290">1.70x</text>
+    <text x="300" y="270">2.15x</text>
+    <text x="440" y="230">3.05x</text>
+    <text x="580" y="190">3.95x</text>
+    <text x="720" y="150" font-weight="700">4.85x</text>
+  </g>
+
+  <!-- Data Points & Labels: HP Boss -->
+  <g fill="#dc2626">
+    <circle cx="90" cy="305" r="4"/>
+    <circle cx="160" cy="287" r="4"/>
+    <circle cx="230" cy="269" r="4"/>
+    <circle cx="300" cy="244.25" r="4"/>
+    <circle cx="370" cy="219.5" r="4"/>
+    <circle cx="440" cy="194.75" r="4"/>
+    <circle cx="510" cy="170" r="4"/>
+    <circle cx="580" cy="145.25" r="4"/>
+    <circle cx="650" cy="120.5" r="4"/>
+    <circle cx="720" cy="95.75" r="4"/>
+  </g>
+  <g font-size="10.5" fill="#b91c1c" text-anchor="middle">
+    <text x="90"  y="295">1.00x</text>
+    <text x="160" y="276">1.40x</text>
+    <text x="230" y="258">1.80x</text>
+    <text x="300" y="233">2.35x</text>
+    <text x="440" y="183">3.45x</text>
+    <text x="580" y="134">4.55x</text>
+    <text x="720" y="84" font-weight="700">5.65x</text>
+  </g>
+
+  <!-- Legend Box -->
+  <rect x="108" y="88" width="285" height="54" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" rx="6"/>
+  <line x1="120" y1="106" x2="148" y2="106" stroke="#dc2626" stroke-width="2.8"/>
+  <circle cx="134" cy="106" r="4" fill="#dc2626"/>
+  <text x="156" y="110" font-size="12" font-weight="600" fill="#1e293b">HP Bộ ba Trùm (+40%/tầng, +15% từ T4)</text>
+
+  <line x1="120" y1="128" x2="148" y2="128" stroke="#2563eb" stroke-width="2.8"/>
+  <rect x="130.5" y="124.5" width="7" height="7" fill="#2563eb"/>
+  <text x="156" y="132" font-size="12" font-weight="600" fill="#1e293b">HP Quái thường (+35%/tầng, +10% từ T4)</text>
+</svg>

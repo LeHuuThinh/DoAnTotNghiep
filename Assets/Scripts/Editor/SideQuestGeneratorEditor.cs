@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using TMPro;
 using InfiniteLabyrinth.Interaction;
 using InfiniteLabyrinth.Inventory;
 using InfiniteLabyrinth.Quest;
@@ -11,15 +12,15 @@ using InfiniteLabyrinth.UI;
 namespace InfiniteLabyrinth.Editor
 {
   /// <summary>
-  /// Công cụ Editor tạo bộ 15 Nhiệm Vụ Phụ đa dạng (chuỗi nối tiếp, mở khóa theo Ngày, thử thách Elite & Boss No-Hit)
-  /// và phân bổ cho 6 NPC tĩnh trong LandScene + đăng ký vào CoreSystems.
+  /// Công cụ Editor tạo & cân bằng bộ 16 Nhiệm Vụ Phụ cho đủ 3 Boss (IceGolem, RedIgnis, DarknessIgnis),
+  /// phân bổ cho 7 NPC (gồm cả NPC ở xa Static NPC/MageFar) trong LandScene và đăng ký vào CoreSystems.
   /// </summary>
   public static class SideQuestGeneratorEditor
   {
     private const string QuestFolder = "Assets/Resources/Quests";
     private const string ItemFolder = "Assets/ScriptableObjects/Items";
 
-    [MenuItem("Infinite Labyrinth/Quest/6. Generate 15 Side Quests & Assign to Village NPCs")]
+    [MenuItem("Infinite Labyrinth/Quest/6. Generate 16 Side Quests & Assign to Village NPCs")]
     public static void GenerateAndAssignSideQuests()
     {
       EnsureQuestFolder();
@@ -40,6 +41,8 @@ namespace InfiniteLabyrinth.Editor
       var matArrow = LoadItem("Item_Mat_Dark_Arrowhead.asset");
       var matDust = LoadItem("Item_Mat_Arcane_Dust.asset");
       var matMonsterGem = LoadItem("Item_Mat_Monster_Gem.asset");
+      var matIceCore = LoadItem("Item_Mat_Ice_Core.asset");
+      var matFireCrest = LoadItem("Item_Mat_Fire_Crest.asset");
 
       var swordNovice = LoadItem("Item_Sword_Novice.asset");
       var swordBone = LoadItem("Item_Sword_Bone.asset");
@@ -48,11 +51,14 @@ namespace InfiniteLabyrinth.Editor
       var swordDemonic = LoadItem("Item_Sword_Demonic.asset");
       var swordExcalibur = LoadItem("Item_Sword_Excalibur.asset");
       var swordDragonic = LoadItem("Item_Sword_Dragonic.asset");
+      var swordArtifact = LoadItem("Item_Sword_Artifact.asset");
+      var swordSunblade = LoadItem("Item_Sword_Sunblade.asset");
 
       var armorLeather = LoadItem("Item_Armor_Leather.asset");
       var armorIron = LoadItem("Item_Armor_Iron_Cuirass.asset");
       var armorFrost = LoadItem("Item_Armor_Frost_Guardian.asset");
       var armorCrimson = LoadItem("Item_Armor_Crimson_Scale.asset");
+      var armorVoidShroud = LoadItem("Item_Armor_Void_Shroud.asset");
 
       var accQuartz = LoadItem("Item_Acc_Quartz_Pendant.asset");
       var accWarrior = LoadItem("Item_Acc_Warrior_Crest.asset");
@@ -60,6 +66,7 @@ namespace InfiniteLabyrinth.Editor
       var accArcane = LoadItem("Item_Acc_Arcane_Ring.asset");
       var accFrostMonarch = LoadItem("Item_Acc_Frost_Monarch.asset");
       var accCrimsonHeart = LoadItem("Item_Acc_Crimson_Dragon_Heart.asset");
+      var accVoidEye = LoadItem("Item_Acc_Void_Eye_Pendant.asset");
 
       var generatedQuests = new List<QuestData>();
 
@@ -136,7 +143,7 @@ namespace InfiniteLabyrinth.Editor
         },
         turnedInLines: new[]
         {
-          "Return around Day 3—rumor says gilded Elite monsters have begun stirring on Floor 2."
+          "Return on Day 2—rumor says gilded Elite monsters have begun stirring on Floor 2."
         }
       );
 
@@ -153,10 +160,10 @@ namespace InfiniteLabyrinth.Editor
         targetAmount: 3,
         requireElite: true,
         requireNoHit: false,
-        minDay: 3,
+        minDay: 2,
         prereq: sq02,
-        gold: 450,
-        exp: 220,
+        gold: 500,
+        exp: 240,
         rewards: new[] { R(swordVanguard, 1), R(stoneUpgrade, 3) },
         offerLines: new[]
         {
@@ -269,9 +276,9 @@ namespace InfiniteLabyrinth.Editor
         requireNoHit: false,
         minDay: 2,
         prereq: sq05,
-        gold: 380,
-        exp: 180,
-        rewards: new[] { R(swordKatsunesi, 1) },
+        gold: 400,
+        exp: 190,
+        rewards: new[] { R(swordKatsunesi, 1), R(stoneUpgrade, 2) },
         offerLines: new[]
         {
           "Very few villagers have ever survived past the second guardian.",
@@ -351,8 +358,8 @@ namespace InfiniteLabyrinth.Editor
         rewards: new[] { R(armorFrost, 1) },
         offerLines: new[]
         {
-          "The Ice Golem awaits inside the Boss Sanctum, its frost spells capable of shattering ordinary steel.",
-          "Gather 4 Arcane Dust for me and I will gift you enchanted Frostborne Platemail."
+          "Three Sanctum Guardians now terrorize the Boss Sanctums—Ice Golem, Red Ignis, and Darkness Ignis.",
+          "Gather 4 Arcane Dust for me and I will gift you enchanted Frostborne Platemail to endure their frost and spells."
         },
         inProgressLines: new[]
         {
@@ -360,7 +367,7 @@ namespace InfiniteLabyrinth.Editor
         },
         completedLines: new[]
         {
-          "Magnificent purity! Take this Frostborne Platemail—and listen well on Day 3 for the ultimate trial."
+          "Magnificent purity! Take this Frostborne Platemail—and return on Day 3 if you dare face the Frost Titan's trial."
         },
         turnedInLines: new[]
         {
@@ -383,9 +390,9 @@ namespace InfiniteLabyrinth.Editor
         requireNoHit: true,
         minDay: 3,
         prereq: sq08,
-        gold: 800,
-        exp: 400,
-        rewards: new[] { R(swordExcalibur, 1), R(accFrostMonarch, 1) },
+        gold: 850,
+        exp: 420,
+        rewards: new[] { R(swordExcalibur, 1), R(accFrostMonarch, 1), R(matIceCore, 1) },
         offerLines: new[]
         {
           "Only once in a century does a blade like Excalibur Sovereign recognize a mortal.",
@@ -441,7 +448,7 @@ namespace InfiniteLabyrinth.Editor
         },
         turnedInLines: new[]
         {
-          "Visit me again around Day 3 when you've gathered rarer Monster Gems!"
+          "Visit me again on Day 2 when you've gathered rarer Monster Gems!"
         }
       );
 
@@ -458,7 +465,7 @@ namespace InfiniteLabyrinth.Editor
         targetAmount: 3,
         requireElite: false,
         requireNoHit: false,
-        minDay: 3,
+        minDay: 2,
         prereq: sq10,
         gold: 350,
         exp: 160,
@@ -537,9 +544,9 @@ namespace InfiniteLabyrinth.Editor
         requireNoHit: false,
         minDay: 2,
         prereq: sq12,
-        gold: 420,
-        exp: 210,
-        rewards: new[] { R(swordDemonic, 1), R(potBerserker, 2) },
+        gold: 450,
+        exp: 220,
+        rewards: new[] { R(swordDemonic, 1), R(potBerserker, 2), R(matFireCrest, 1) },
         offerLines: new[]
         {
           "That crimson swordsman, Red Ignis, is ruthless—he charges straight through cautious dodges and ignites his blade at half health!",
@@ -566,7 +573,7 @@ namespace InfiniteLabyrinth.Editor
         "SideQuest_14_SovereignDescent.asset",
         id: "side_14_sovereign_descent",
         questName: "Conqueror of the Deep",
-        desc: "[HARD] Clear Floor 4 of the Labyrinth by defeating its Boss on Floor 4 or deeper.",
+        desc: "[HARD] Clear Floor 4 of the Labyrinth by defeating whichever Sanctum Guardian (Ice Golem, Red Ignis, or Darkness Ignis) rules Floor 4.",
         giver: "Shadow Wren",
         objType: QuestObjectiveType.ClearFloor,
         enemyType: QuestEnemyType.AnyBoss,
@@ -577,13 +584,13 @@ namespace InfiniteLabyrinth.Editor
         requireNoHit: false,
         minDay: 2,
         prereq: null,
-        gold: 500,
-        exp: 250,
-        rewards: new[] { R(armorCrimson, 1), R(bossGem, 2) },
+        gold: 600,
+        exp: 300,
+        rewards: new[] { R(armorCrimson, 1), R(swordSunblade, 1), R(bossGem, 2) },
         offerLines: new[]
         {
-          "So you think you're ready for the deep floors? Floor 1 is merely the threshold.",
-          "Conquer Floor 4 by slaying its Boss, and I will reward you with Legendary Crimson Dragon Scale armor."
+          "So you think you're ready for the deep floors? Down on Floor 4, Ice Golem, Red Ignis, and Darkness Ignis strike with devastating fury.",
+          "Conquer Floor 4 by slaying its Boss, and I will reward you with Legendary Crimson Dragon Scale and Radiant Sunblade."
         },
         inProgressLines: new[]
         {
@@ -591,11 +598,11 @@ namespace InfiniteLabyrinth.Editor
         },
         completedLines: new[]
         {
-          "Impressive. Floor 4 lies broken beneath your boots. Take this Crimson Dragon Scale—you'll need it for my final test."
+          "Impressive. Floor 4 lies broken beneath your boots. Take Crimson Dragon Scale and Radiant Sunblade—prepare for my final duel!"
         },
         turnedInLines: new[]
         {
-          "Come back on Day 4 if you want to prove absolute perfection against Red Ignis."
+          "Return on Day 3 if you want to prove absolute perfection against Red Ignis."
         }
       );
 
@@ -612,7 +619,7 @@ namespace InfiniteLabyrinth.Editor
         targetAmount: 1,
         requireElite: false,
         requireNoHit: true,
-        minDay: 4,
+        minDay: 3,
         prereq: sq14,
         gold: 1000,
         exp: 500,
@@ -632,7 +639,48 @@ namespace InfiniteLabyrinth.Editor
         },
         turnedInLines: new[]
         {
-          "There is nothing left for me to teach you, Sovereign of the Labyrinth."
+          "Have you heard whispers of an exiled Void Hermit far outside Haven? Seek Malakor beyond the outskirts if you crave one final abyssal trial."
+        }
+      );
+
+      // =====================================================================
+      // 7. VOID HERMIT MALAKOR (Static NPC/MageFar) — THỬ THÁCH DARKNESS IGNIS NO-HIT (VOID LEGENDARY SET)
+      // =====================================================================
+      var sq16 = CreateSideQuest(
+        "SideQuest_16_EclipseOfTheVoid.asset",
+        id: "side_16_eclipse_of_the_void",
+        questName: "Trial: Eclipse of the Void",
+        desc: "[EXTREME] Defeat Darkness Ignis in the Boss Arena WITHOUT taking any HP damage!",
+        giver: "Void Hermit Malakor",
+        objType: QuestObjectiveType.KillEnemy,
+        enemyType: QuestEnemyType.DarknessIgnis,
+        targetItem: null,
+        consumeItem: false,
+        targetAmount: 1,
+        requireElite: false,
+        requireNoHit: true,
+        minDay: 1,
+        prereq: null,
+        gold: 1500,
+        exp: 800,
+        rewards: new[] { R(swordArtifact, 1), R(armorVoidShroud, 1), R(accVoidEye, 1) },
+        offerLines: new[]
+        {
+          "Few souls ever wander this far beyond Haven's walls... You carry the scent of Labyrinth ash upon your blade.",
+          "Within the Boss Sanctum walks my darkest omen: Darkness Ignis, sovereign of voidflame slashes and teleporting phantoms.",
+          "Best Darkness Ignis in single combat WITHOUT losing a single point of HP, and I shall bestow the Void's forbidden treasures upon you!"
+        },
+        inProgressLines: new[]
+        {
+          "Beware Darkness Ignis's phase-two void waves and blinking strikes. Not a single scratch—return only when the eclipse is shattered!"
+        },
+        completedLines: new[]
+        {
+          "Impossible... You stood before Darkness Ignis untouched by the Abyss itself! Claim Ancient Artifact Blade, Voidwalker Mantle, and Void Eye Pendant!"
+        },
+        turnedInLines: new[]
+        {
+          "The Void itself remembers your blade, champion. Even Darkness Ignis bows to your precision."
         }
       );
 
@@ -643,18 +691,25 @@ namespace InfiniteLabyrinth.Editor
         sq07, sq08, sq09,
         sq10, sq11,
         sq12, sq13,
-        sq14, sq15
+        sq14, sq15,
+        sq16
       });
 
       AssetDatabase.SaveAssets();
 
-      // Phân bổ vào 6 NPC trong LandScene ("Static NPC")
-      AssignQuestsToSceneNpc("Static NPC/Knight (1)", "Captain Rowan", sq01, sq02, sq03);
-      AssignQuestsToSceneNpc("Static NPC/Ranger", "Ranger Lyra", sq04, sq05, sq06);
-      AssignQuestsToSceneNpc("Static NPC/Mage", "Archmage Aldrin", sq07, sq08, sq09);
-      AssignQuestsToSceneNpc("Static NPC/Mage (1)", "Scholar Vael", sq10, sq11);
-      AssignQuestsToSceneNpc("Static NPC/Rogue_Hooded", "Scout Gareth", sq12, sq13);
-      AssignQuestsToSceneNpc("Static NPC/Rogue (1)", "Shadow Wren", sq14, sq15);
+      // Phân bổ vào 7 NPC trong LandScene ("Static NPC")
+      AssignQuestsToSceneNpc("Static NPC/Knight (1)", "Captain Rowan", null, sq01, sq02, sq03);
+      AssignQuestsToSceneNpc("Static NPC/Ranger", "Ranger Lyra", null, sq04, sq05, sq06);
+      AssignQuestsToSceneNpc("Static NPC/Mage", "Archmage Aldrin", null, sq07, sq08, sq09);
+      AssignQuestsToSceneNpc("Static NPC/Mage (1)", "Scholar Vael", null, sq10, sq11);
+      AssignQuestsToSceneNpc("Static NPC/Rogue_Hooded", "Scout Gareth", null, sq12, sq13);
+      AssignQuestsToSceneNpc("Static NPC/Rogue (1)", "Shadow Wren", null, sq14, sq15);
+      AssignQuestsToSceneNpc(
+        "Static NPC/MageFar",
+        "Void Hermit Malakor",
+        new[] { "The void gazes back into Haven... Walk lightly when shadows gather." },
+        sq16
+      );
 
       // Đăng ký toàn bộ Quest vào CoreSystems.prefab -> QuestManager.allQuests để bản build tra cứu được 100%
       RegisterAllQuestsInCoreSystems(generatedQuests);
@@ -663,7 +718,7 @@ namespace InfiniteLabyrinth.Editor
       EditorSceneManager.SaveOpenScenes();
       AssetDatabase.SaveAssets();
 
-      Debug.Log($"<color=green>[SideQuestGenerator]</color> ✅ Đã tạo {generatedQuests.Count} nhiệm vụ phụ đa dạng và phân bổ cho 6 NPC tại Làng Haven!");
+      Debug.Log($"<color=green>[SideQuestGenerator]</color> ✅ Đã tạo & cập nhật {generatedQuests.Count} nhiệm vụ phụ (gồm đủ 3 Boss & quest khó cho MageFar) và phân bổ cho 7 NPC tại LandScene!");
     }
 
     private static void EnsureQuestFolder()
@@ -781,7 +836,7 @@ namespace InfiniteLabyrinth.Editor
       }
     }
 
-    private static void AssignQuestsToSceneNpc(string hierarchyPath, string displayName, params QuestData[] quests)
+    private static void AssignQuestsToSceneNpc(string hierarchyPath, string displayName, string[] idleLines, params QuestData[] quests)
     {
       GameObject npcObj = GameObject.Find(hierarchyPath);
       if (npcObj == null)
@@ -803,15 +858,63 @@ namespace InfiniteLabyrinth.Editor
         qProp.InsertArrayElementAtIndex(i);
         qProp.GetArrayElementAtIndex(i).objectReferenceValue = quests[i];
       }
+      if (idleLines != null && idleLines.Length > 0)
+      {
+        WriteStringList(so.FindProperty("idleDialogueLines"), idleLines);
+      }
       so.ApplyModifiedPropertiesWithoutUndo();
       EditorUtility.SetDirty(giver);
 
+      // Bảo đảm NPC mới (VD: MageFar) có đầy đủ NpcHeadUI + gradient + icon 136x136
       var headUI = npcObj.GetComponentInChildren<NpcHeadUI>(true);
+      if (headUI == null)
+      {
+        GameObject headPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/RPG/NpcHeadUI.prefab");
+        if (headPrefab != null)
+        {
+          GameObject headObj = (GameObject)PrefabUtility.InstantiatePrefab(headPrefab, npcObj.transform);
+          headObj.name = "NpcHeadUI";
+          headObj.transform.localPosition = new Vector3(0f, 2.25f, 0f);
+          headObj.transform.localRotation = Quaternion.identity;
+          headUI = headObj.GetComponent<NpcHeadUI>();
+        }
+      }
+
       if (headUI != null)
       {
+        Sprite questSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI RPG/Icon/Map/quest.png");
+        Sprite questDoneSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI RPG/Icon/Map/questcompleted.png");
+        TMP_ColorGradient defaultGradient = AssetDatabase.LoadAssetAtPath<TMP_ColorGradient>("Assets/Resources/Color Gradient Presets/TxtGra_Default.asset");
+
         SerializedObject soHead = new SerializedObject(headUI);
+        soHead.FindProperty("iconMode").enumValueIndex = (int)NpcHeadIconMode.QuestState;
         soHead.FindProperty("npcDisplayName").stringValue = displayName;
+        if (questSprite != null) soHead.FindProperty("questAvailableSprite").objectReferenceValue = questSprite;
+        if (questDoneSprite != null) soHead.FindProperty("questCompletedSprite").objectReferenceValue = questDoneSprite;
+        soHead.FindProperty("questGiver").objectReferenceValue = giver;
         soHead.ApplyModifiedPropertiesWithoutUndo();
+
+        Transform nameTr = headUI.transform.Find("NameText");
+        if (nameTr != null)
+        {
+          var tmp = nameTr.GetComponent<TextMeshProUGUI>();
+          if (tmp != null && defaultGradient != null)
+          {
+            tmp.color = Color.white;
+            tmp.enableVertexGradient = true;
+            tmp.colorGradientPreset = defaultGradient;
+            EditorUtility.SetDirty(tmp);
+          }
+        }
+
+        Transform iconTr = headUI.transform.Find("Icon");
+        if (iconTr != null && iconTr is RectTransform iconRect)
+        {
+          iconRect.sizeDelta = new Vector2(136f, 136f);
+          iconRect.anchoredPosition = new Vector2(0f, 76f);
+          EditorUtility.SetDirty(iconRect);
+        }
+
         headUI.RefreshDisplay();
         EditorUtility.SetDirty(headUI);
       }

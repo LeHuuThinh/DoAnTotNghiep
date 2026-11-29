@@ -514,7 +514,7 @@ public class DarknessIgnisAgent : Agent
     /// </summary>
     public override void OnActionReceived(ActionBuffers actions)
     {
-        if (controller == null || playerTransform == null || controller.IsDead || controller.IsCinematicStandby || controller.IsOpeningSequence) return;
+        if (controller == null || playerTransform == null || controller.IsDead || controller.IsWeakened || controller.IsCinematicStandby || controller.IsOpeningSequence) return;
 
         int moveAction = actions.DiscreteActions[0];
         int attackAction = actions.DiscreteActions[1];
@@ -869,7 +869,7 @@ public class DarknessIgnisAgent : Agent
             else if (activeStrafeDirection == 4) SafeMask(actionMask, 0, 3, false);
         }
 
-        if (controller.IsBusy() || controller.IsDead)
+        if (controller.IsBusy() || controller.IsDead || controller.IsWeakened)
         {
             for (int m = 1; m <= 4; m++) SafeMask(actionMask, 0, m, false);
             for (int i = 1; i <= 5; i++) SafeMask(actionMask, 1, i, false);

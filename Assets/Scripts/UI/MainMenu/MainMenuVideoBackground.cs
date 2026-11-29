@@ -26,6 +26,9 @@ namespace InfiniteLabyrinth.UI
     {
       public VideoClip clip;
       public MenuBackgroundTheme theme;
+      [Tooltip("Vị trí bắt đầu phát theo tỉ lệ (0 = đầu video, 0.5 = chính giữa video). Sau đó vẫn loop từ đầu như bình thường.")]
+      [Range(0f, 0.95f)]
+      public float startNormalizedTime;
     }
 
     [Header("=== VIDEO PLAYLIST (RANDOM ON MENU OPEN) ===")]
@@ -48,9 +51,12 @@ namespace InfiniteLabyrinth.UI
 
     private RenderTexture runtimeRenderTexture;
     private Coroutine fadeRoutine;
+    private Coroutine seekFallbackRoutine;
     private bool isPreparedAndShown;
+    private bool hasRevealedVisuals;
     private VideoClip selectedClip;
     private MenuBackgroundTheme selectedTheme = MenuBackgroundTheme.Land;
+    private float selectedStartNormalizedTime;
 
     private void Awake()
     {
@@ -78,6 +84,7 @@ namespace InfiniteLabyrinth.UI
       if (videoPlayer != null)
       {
         videoPlayer.prepareCompleted -= HandleVideoPrepared;
+        videoPlayer.seekCompleted -= HandleSeekCompleted;
       }
 
       if (runtimeRenderTexture != null)
@@ -122,6 +129,7 @@ namespace InfiniteLabyrinth.UI
     {
       selectedClip = null;
       selectedTheme = MenuBackgroundTheme.Land;
+      selectedStartNormalizedTime = 0f;
 
       if (videoPlaylist != null && videoPlaylist.Length > 0)
       {
@@ -139,6 +147,7 @@ namespace InfiniteLabyrinth.UI
           int pick = UnityEngine.Random.Range(0, valid.Count);
           selectedClip = valid[pick].clip;
           selectedTheme = valid[pick].theme;
+          selectedStartNormalizedTime = Mathf.Clamp(valid[pick].startNormalizedTime, 0f, 0.95f);
         }
       }
 
@@ -225,7 +234,47 @@ namespace InfiniteLabyrinth.UI
       if (source == null || isPreparedAndShown) return;
       isPreparedAndShown = true;
 
+      if (selectedStartNormalizedTime > 0.001f && source.canSetTime && source.length > 0.1)
+      {
+        source.seekCompleted -= HandleSeekCompleted;
+        source.seekCompleted += HandleSeekCompleted;
+        source.time = source.length * selectedStartNormalizedTime;
+        source.Play();
+
+        if (seekFallbackRoutine != null) StopCoroutine(seekFallbackRoutine);
+        seekFallbackRoutine = StartCoroutine(SeekFallbackRevealRoutine());
+        return;
+      }
+
       source.Play();
+      RevealVideoVisuals();
+    }
+
+    private void HandleSeekCompleted(VideoPlayer source)
+    {
+      if (source != null)
+      {
+        source.seekCompleted -= HandleSeekCompleted;
+      }
+      if (seekFallbackRoutine != null)
+      {
+        StopCoroutine(seekFallbackRoutine);
+        seekFallbackRoutine = null;
+      }
+      RevealVideoVisuals();
+    }
+
+    private IEnumerator SeekFallbackRevealRoutine()
+    {
+      yield return new WaitForSecondsRealtime(0.45f);
+      seekFallbackRoutine = null;
+      RevealVideoVisuals();
+    }
+
+    private void RevealVideoVisuals()
+    {
+      if (hasRevealedVisuals) return;
+      hasRevealedVisuals = true;
 
       if (targetRawImage != null)
       {

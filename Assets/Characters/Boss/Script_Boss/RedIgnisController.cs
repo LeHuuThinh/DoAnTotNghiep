@@ -30,6 +30,10 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     [Tooltip("Thời gian dự phòng cho động tác đứng dậy WeakenBackRI nếu không có Animator (giây). Khi có Animator, hệ thống tự động bám theo clip.")]
     [SerializeField] private float weakenBackDuration = 3.63f;
 
+    [Header("=== DEBUG TEST (CHỈ BẬT KHI TEST THỦ CÔNG) ===")]
+    [Tooltip("Bật phím test thủ công (1-4, mũi tên, H, T, K, J). Tắt mặc định để tránh người chơi bấm nhầm khi chiến đấu")]
+    [SerializeField] private bool enableDebugHotkeys = false;
+
     [Header("=== EVENTS SỰ KIỆN BOSS (UI BARS) ===")]
     public UnityEvent<float, float> onPoiseChanged; // (currentPoise, maxPoise)
     public UnityEvent<float, float> onStaminaChanged; // Alias tương thích ngược
@@ -124,6 +128,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     [HideInInspector] [SerializeField] private GameObject slashImpactVfxPrefab; // Giữ để tương thích dữ liệu cũ
     [Tooltip("Sát thương sóng kiếm dọc")]
     [SerializeField] private float attackSlashDamage = 65f;
+    [Tooltip("Lực đẩy lùi sóng kiếm dọc (< 1.2 chỉ trừ Poise Player: <= 0.8 trừ 35, > 0.8 trừ 70; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float attackSlashKnockback = 1.4f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float attackSlashCooldown = 6.0f;
     [Tooltip("Độ trễ vung kiếm trước khi phóng sóng kiếm (giây). Mặc định: 0.42s")]
@@ -149,6 +155,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private GameObject horizontalSlashImpactVfxPrefab;
     [Tooltip("Sát thương sóng kiếm ngang")]
     [SerializeField] private float horizontalSlashDamage = 50f;
+    [Tooltip("Lực đẩy lùi sóng kiếm ngang (< 1.2 chỉ trừ Poise Player: <= 0.8 trừ 35, > 0.8 trừ 70; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float horizontalSlashKnockback = 0.75f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float horizontalSlashCooldown = 7.0f;
     [Tooltip("Độ trễ vung kiếm trước khi phóng sóng kiếm (giây). Mặc định: 0.40s")]
@@ -170,6 +178,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private GameObject jumpImpactVfxPrefab;
     [Tooltip("Sát thương nổ lan khi dậm đất")]
     [SerializeField] private float jumpAttackDamage = 80f;
+    [Tooltip("Lực đẩy lùi nổ dậm đất (< 1.2 chỉ trừ Poise Player; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float jumpAttackKnockback = 2.8f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float jumpAttackCooldown = 10.0f;
     [Tooltip("Độ trễ nhún người trước khi bật nhảy (giây). Mặc định: 0.25s")]
@@ -199,6 +209,10 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private GameObject comboSlashVfxPrefab;
     [Tooltip("Sát thương mỗi nhát chém")]
     [SerializeField] private float comboHitDamage = 35f;
+    [Tooltip("Lực đẩy lùi cho các nhát chém thường trong combo (< 1.2 chỉ trừ Poise Player; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float comboHitKnockback = 0.55f;
+    [Tooltip("Lực đẩy lùi cho nhát chém kết thúc cuối chuỗi combo")]
+    [SerializeField] private float comboFinisherKnockback = 1.35f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float comboAttackCooldown = 12.0f;
     [Tooltip("Mốc thời gian (giây) của từng nhát chém 1, 2, 3, 4 trong clip animation")]
@@ -576,6 +590,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         horizontalSlashDamage *= dmgMult;
         jumpAttackDamage *= dmgMult;
         comboHitDamage *= dmgMult;
+        swordEnrageBonusDamage *= dmgMult;
 
         ApplyBossStats();
     }
@@ -642,6 +657,12 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
     private void HandleKeyboardInput()
     {
+        if (!enableDebugHotkeys)
+        {
+            hasManualArrowInput = false;
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 
@@ -1014,7 +1035,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         // 2. Phóng đường kiếm bay dọc (+10 sát thương nếu đã thức tỉnh kiếm lửa sau 50% máu)
         GameObject impactToUse = (attackSlashImpactVfxPrefab != null) ? attackSlashImpactVfxPrefab : slashImpactVfxPrefab;
         float finalDmg = attackSlashDamage + (isSwordBuffActive ? swordEnrageBonusDamage : 0f);
-        SpawnFlyingSlash(verticalSlashPrefab, attackSlashTiltAngle, finalDmg, attackSlashProjectileSpeed, impactToUse, attackSlashHeightOffset, attackSlashMaxDistance);
+        SpawnFlyingSlash(verticalSlashPrefab, attackSlashTiltAngle, finalDmg, attackSlashProjectileSpeed, impactToUse, attackSlashHeightOffset, attackSlashMaxDistance, attackSlashKnockback);
 
         // Giai đoạn vung kiếm bổ chạm đất
         float activeSwingDuration = 0.45f;
@@ -1062,7 +1083,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         // 2. Phóng đường kiếm bay ngang (+10 sát thương nếu đã thức tỉnh kiếm lửa sau 50% máu)
         GameObject impactToUse = (horizontalSlashImpactVfxPrefab != null) ? horizontalSlashImpactVfxPrefab : slashImpactVfxPrefab;
         float finalDmg = horizontalSlashDamage + (isSwordBuffActive ? swordEnrageBonusDamage : 0f);
-        SpawnFlyingSlash(horizontalSlashPrefab, horizontalSlashTiltAngle, finalDmg, horizontalSlashProjectileSpeed, impactToUse, horizontalSlashHeightOffset, horizontalSlashMaxDistance);
+        SpawnFlyingSlash(horizontalSlashPrefab, horizontalSlashTiltAngle, finalDmg, horizontalSlashProjectileSpeed, impactToUse, horizontalSlashHeightOffset, horizontalSlashMaxDistance, horizontalSlashKnockback);
 
         float activeSwingDuration = 0.45f;
         yield return new WaitForSeconds(activeSwingDuration);
@@ -1089,7 +1110,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         Destroy(arc, 1.5f);
     }
 
-    private void SpawnFlyingSlash(GameObject projectilePrefab, float tiltAngle, float slashDmg, float projSpeed, GameObject impactPrefab, float heightOffset = 0f, float maxDistance = 0f)
+    private void SpawnFlyingSlash(GameObject projectilePrefab, float tiltAngle, float slashDmg, float projSpeed, GameObject impactPrefab, float heightOffset = 0f, float maxDistance = 0f, float knockback = -1f)
     {
         if (projectilePrefab == null) return;
 
@@ -1116,6 +1137,7 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
         if (slash != null)
         {
             slash.Damage = slashDmg;
+            if (knockback >= 0f) slash.Knockback = knockback;
             if (impactPrefab != null) slash.HitVfxPrefab = impactPrefab;
             slash.PierceTargets = true; // Sóng kiếm bay xuyên qua mục tiêu gây sát thương, chỉ biến mất khi đụng tường
             slash.Launch(transform, fireDirection, projSpeed, tiltAngle, maxDistance);
@@ -1240,9 +1262,9 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
             Instantiate(jumpImpactVfxPrefab, slamPoint, Quaternion.identity);
         }
 
-        // Gây sát thương AoE diện rộng (+10 sát thương nếu đã thức tỉnh kiếm lửa sau 50% máu) và đẩy lùi (Knockback 4.0m)
+        // Gây sát thương AoE diện rộng (+10 sát thương nếu đã thức tỉnh kiếm lửa sau 50% máu)
         float finalJumpDmg = jumpAttackDamage + (isSwordBuffActive ? swordEnrageBonusDamage : 0f);
-        DealAreaDamage(slamPoint, jumpAttackRadius, finalJumpDmg, 4.0f);
+        DealAreaDamage(slamPoint, jumpAttackRadius, finalJumpDmg, jumpAttackKnockback);
 
         // Sau khi hoàn thành cú dậm chém đất: Tắt vệt kiếm (vệt tự động fade tan mượt)
         SetSwordTrailActive(false);
@@ -1337,7 +1359,8 @@ public class RedIgnisController : MonoBehaviour, IBossEncounter
 
             // Gây sát thương nhát chém quét trước mặt (+10 sát thương nếu đã thức tỉnh kiếm lửa sau 50% máu)
             float finalComboDmg = comboHitDamage + (isSwordBuffActive ? swordEnrageBonusDamage : 0f);
-            DealAreaDamage(transform.position + transform.forward * 1.5f + Vector3.up * 1.0f, comboHitRadius, finalComboDmg, 1.2f);
+            float hitKnockback = (hit == comboHitTimers.Length - 1) ? comboFinisherKnockback : comboHitKnockback;
+            DealAreaDamage(transform.position + transform.forward * 1.5f + Vector3.up * 1.0f, comboHitRadius, finalComboDmg, hitKnockback);
         }
 
         // Dứt toàn bộ 4 nhát chém combo: Tắt vệt kiếm

@@ -264,6 +264,10 @@ public partial class DungeonPropDecorator : MonoBehaviour
   [Tooltip("Số lượng cụm thùng gỗ tối đa mỗi phòng")]
   public int maxBarrelClustersPerRoom = 3;
 
+  [Range(2.0f, 8.0f)]
+  [Tooltip("Khoảng cách tối thiểu giữa tâm 2 cụm thùng gỗ (Poisson Disk Sampling radius, mét)")]
+  public float barrelClusterMinDistance = 4.0f;
+
   [Range(0f, 1f)]
   [Tooltip("Tỉ lệ cụm sinh 1 thùng đơn lẻ (Solo)")]
   public float barrelSoloChance = 0.30f;

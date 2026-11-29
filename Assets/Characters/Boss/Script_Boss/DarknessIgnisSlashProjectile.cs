@@ -41,6 +41,7 @@ public class DarknessIgnisSlashProjectile : MonoBehaviour
 
     public float Speed { get => speed; set => speed = value; }
     public float Damage { get => damage; set => damage = value; }
+    public float Knockback { get => knockback; set => knockback = Mathf.Max(0f, value); }
     public float MaxDistance { get => maxDistance; set => maxDistance = value; }
 
     private void Awake()

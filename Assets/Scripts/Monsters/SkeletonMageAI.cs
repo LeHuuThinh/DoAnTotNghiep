@@ -68,9 +68,9 @@ public class SkeletonMageAI : EnemyAIBase
     }
   }
 
-  public override void ApplyScaledStats(float hpMultiplier, float damageMultiplier, float defenseBonus, int expBonus, bool elite)
+  public override void ApplyScaledStats(float hpMultiplier, float damageMultiplier, float defenseBonus, int expBonus, bool elite, float attackSpeedMultiplier = 1f, float cooldownMultiplier = 1f)
   {
-    base.ApplyScaledStats(hpMultiplier, damageMultiplier, defenseBonus, expBonus, elite);
+    base.ApplyScaledStats(hpMultiplier, damageMultiplier, defenseBonus, expBonus, elite, attackSpeedMultiplier, cooldownMultiplier);
     spellDamage *= damageMultiplier;
     if (elite)
     {

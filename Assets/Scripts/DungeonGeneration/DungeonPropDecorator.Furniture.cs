@@ -429,7 +429,8 @@ public partial class DungeonPropDecorator
 
 
   /// <summary>
-  /// Rải rác các cụm thùng gỗ đập được (Breakable Barrels) trên mặt sàn Tầng 1.
+  /// Rải rác các cụm thùng gỗ đập được (Breakable Barrels) trên mặt sàn Tầng 1
+  /// bằng thuật toán Poisson Disk Sampling (Bridson) kết hợp kiểm tra vùng cấm forbiddenTiles.
   /// Thùng có thể xuất hiện đơn lẻ (Solo), theo cặp (Pair) hoặc cụm ba (Trio) tự do trên sàn.
   /// Tuyệt đối không gộp Mesh và gắn NavMeshModifier để quái không đi xuyên qua.
   /// </summary>
@@ -441,88 +442,95 @@ public partial class DungeonPropDecorator
     if (clusterCount <= 0) return;
 
     RectInt b = room.bounds;
-    float halfTile = tileSize / 2f;
+    float clusterMargin = Mathf.Max(0.5f, Mathf.Max(barrelPairSpacing, barrelTrioRadius));
+    float xMin = (b.x + 1) * tileSize + clusterMargin;
+    float xMax = (b.x + b.width - 1) * tileSize - clusterMargin;
+    float yMin = (b.y + 1) * tileSize + clusterMargin;
+    float yMax = (b.y + b.height - 1) * tileSize - clusterMargin;
 
-    // Thu thập tất cả các ô sàn hợp lệ trên Tầng 1
-    List<Vector2Int> candidateTiles = new List<Vector2Int>();
-    for (int x = b.x + 1; x < b.x + b.width - 1; x++)
-    {
-      for (int y = b.y + 1; y < b.y + b.height - 1; y++)
+    float minSpan = Mathf.Min(xMax - xMin, yMax - yMin);
+    if (minSpan <= 0.5f) return;
+
+    // Thu hẹp bán kính cục bộ nếu phòng quá nhỏ để PoissonDiskSampler vẫn bảo đảm sinh được điểm
+    float effectiveRadius = Mathf.Min(Mathf.Max(2.0f, barrelClusterMinDistance), minSpan * 0.85f);
+
+    List<Vector2> sampledPoints = PoissonDiskSampler.Sample(
+      xMin, yMin, xMax, yMax,
+      effectiveRadius,
+      k: 30,
+      isPositionAllowed: (pos) =>
       {
-        Vector2Int tile = new Vector2Int(x, y);
-        if (forbiddenTiles.Contains(tile)) continue;
-        if (room.hasMezzanine && room.IsInMezzanine(x, y)) continue;
-        candidateTiles.Add(tile);
+        Vector2Int tile = new Vector2Int(Mathf.FloorToInt(pos.x / tileSize), Mathf.FloorToInt(pos.y / tileSize));
+        if (tile.x < b.x + 1 || tile.x >= b.x + b.width - 1 || tile.y < b.y + 1 || tile.y >= b.y + b.height - 1)
+          return false;
+        if (forbiddenTiles.Contains(tile))
+          return false;
+        if (room.hasMezzanine && room.IsInMezzanine(tile.x, tile.y))
+          return false;
+        return true;
       }
-    }
+    );
 
-    if (candidateTiles.Count == 0) return;
-    ShuffleList(candidateTiles);
+    if (sampledPoints.Count == 0) return;
+    ShuffleList(sampledPoints);
 
     int placedClusters = 0;
-    foreach (var tile in candidateTiles)
+    foreach (var point in sampledPoints)
     {
       if (placedClusters >= clusterCount) break;
+
+      Vector2Int tile = new Vector2Int(Mathf.FloorToInt(point.x / tileSize), Mathf.FloorToInt(point.y / tileSize));
       if (forbiddenTiles.Contains(tile)) continue;
 
-      Vector3 center = new Vector3(tile.x * tileSize + halfTile, 0f, tile.y * tileSize + halfTile);
-      float roll = Random.value;
-
-      if (roll < barrelSoloChance)
-      {
-        // 1. Cụm Solo: 1 thùng đơn lẻ với độ lệch nhẹ (Sinh theo tỷ lệ trọng số loại thùng)
-        Vector3 jitter = new Vector3(Random.Range(-0.2f, 0.2f), 0f, Random.Range(-0.2f, 0.2f));
-        Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-        GameObject prefab = GetRandomBreakableBarrel();
-        GameObject barrel = Instantiate(prefab, center + jitter, rot, interactablesGroup);
-        EnsureNavMeshObstacleModifier(barrel);
-      }
-      else if (roll < barrelSoloChance + barrelPairChance)
-      {
-        // 2. Cụm Pair: 1 cặp 2 thùng đứng cạnh nhau (Khoảng cách cấu hình qua Inspector barrelPairSpacing)
-        float clusterAngle = Random.Range(0f, 360f);
-        Quaternion clusterRot = Quaternion.Euler(0f, clusterAngle, 0f);
-        float spacing = Mathf.Max(0.3f, barrelPairSpacing);
-
-        Vector3 pos1 = center + clusterRot * new Vector3(-spacing, 0f, 0f);
-        Vector3 pos2 = center + clusterRot * new Vector3(spacing, 0f, 0f);
-
-        GameObject p1 = GetRandomBreakableBarrel();
-        GameObject p2 = GetRandomBreakableBarrel();
-
-        GameObject b1 = Instantiate(p1, pos1, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), interactablesGroup);
-        GameObject b2 = Instantiate(p2, pos2, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), interactablesGroup);
-
-        EnsureNavMeshObstacleModifier(b1);
-        EnsureNavMeshObstacleModifier(b2);
-      }
-      else
-      {
-        // 3. Cụm Trio: 3 thùng xếp thành hình tam giác đều (Bán kính cấu hình qua Inspector barrelTrioRadius)
-        float clusterAngle = Random.Range(0f, 360f);
-        Quaternion clusterRot = Quaternion.Euler(0f, clusterAngle, 0f);
-        float r = Mathf.Max(0.4f, barrelTrioRadius);
-        float cos30 = 0.866f;
-        float sin30 = 0.5f;
-
-        Vector3[] offsets = new Vector3[]
-        {
-          new Vector3(0f, 0f, r),
-          new Vector3(-r * cos30, 0f, -r * sin30),
-          new Vector3(r * cos30, 0f, -r * sin30)
-        };
-
-        for (int i = 0; i < offsets.Length; i++)
-        {
-          Vector3 pos = center + clusterRot * offsets[i];
-          GameObject p = GetRandomBreakableBarrel();
-          GameObject barrelObj = Instantiate(p, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), interactablesGroup);
-          EnsureNavMeshObstacleModifier(barrelObj);
-        }
-      }
+      Vector3 center = new Vector3(point.x, 0f, point.y);
+      SpawnBarrelCluster(center, interactablesGroup);
 
       forbiddenTiles.Add(tile);
       placedClusters++;
+    }
+  }
+
+  /// <summary>
+  /// Sinh một cụm thùng gỗ (Solo, Pair hoặc Trio) quanh tâm được lấy mẫu và gắn NavMeshModifier chống đi xuyên.
+  /// </summary>
+  private void SpawnBarrelCluster(Vector3 center, Transform interactablesGroup)
+  {
+    float roll = Random.value;
+    Vector3[] offsets;
+
+    if (roll < barrelSoloChance)
+    {
+      offsets = new Vector3[] { Vector3.zero };
+    }
+    else if (roll < barrelSoloChance + barrelPairChance)
+    {
+      float spacing = Mathf.Max(0.3f, barrelPairSpacing);
+      offsets = new Vector3[]
+      {
+        new Vector3(-spacing, 0f, 0f),
+        new Vector3(spacing, 0f, 0f)
+      };
+    }
+    else
+    {
+      float r = Mathf.Max(0.4f, barrelTrioRadius);
+      const float cos30 = 0.866f;
+      const float sin30 = 0.5f;
+      offsets = new Vector3[]
+      {
+        new Vector3(0f, 0f, r),
+        new Vector3(-r * cos30, 0f, -r * sin30),
+        new Vector3(r * cos30, 0f, -r * sin30)
+      };
+    }
+
+    Quaternion clusterRot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+    for (int i = 0; i < offsets.Length; i++)
+    {
+      Vector3 pos = center + clusterRot * offsets[i];
+      Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+      GameObject barrelObj = Instantiate(GetRandomBreakableBarrel(), pos, rot, interactablesGroup);
+      EnsureNavMeshObstacleModifier(barrelObj);
     }
   }
 

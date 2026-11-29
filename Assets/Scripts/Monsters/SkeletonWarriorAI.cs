@@ -46,7 +46,8 @@ public class SkeletonWarriorAI : EnemyAIBase
 
   protected override void Awake()
   {
-    if (enemyDefense <= 10f) enemyDefense = 15f;
+    bool isMinion = gameObject.name.IndexOf("Minion", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    if (!isMinion && enemyDefense <= 10f) enemyDefense = 15f;
     base.Awake();
   }
 
@@ -60,9 +61,9 @@ public class SkeletonWarriorAI : EnemyAIBase
     }
   }
 
-  public override void ApplyScaledStats(float hpMultiplier, float damageMultiplier, float defenseBonus, int expBonus, bool elite)
+  public override void ApplyScaledStats(float hpMultiplier, float damageMultiplier, float defenseBonus, int expBonus, bool elite, float attackSpeedMultiplier = 1f, float cooldownMultiplier = 1f)
   {
-    base.ApplyScaledStats(hpMultiplier, damageMultiplier, defenseBonus, expBonus, elite);
+    base.ApplyScaledStats(hpMultiplier, damageMultiplier, defenseBonus, expBonus, elite, attackSpeedMultiplier, cooldownMultiplier);
     attackDamage *= damageMultiplier;
   }
 

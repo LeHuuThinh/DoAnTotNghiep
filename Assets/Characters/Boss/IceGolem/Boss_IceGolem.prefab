@@ -247,6 +247,7 @@ MonoBehaviour:
   moveAcceleration: 6
   moveDeceleration: 8.5
   locomotionDampTime: 0.15
+  enableDebugHotkeys: 0
   enableBodyAuraLight: 1
   bodyAuraColor: {r: 0.25, g: 0.75, b: 1, a: 1}
   bodyAuraRange: 16

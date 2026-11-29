@@ -33,12 +33,14 @@ MonoBehaviour:
   autoCompleteOnObjectivesMet: 0
   nextAutoQuest: {fileID: 0}
   isEndlessFloorQuest: 0
-  goldReward: 800
-  expReward: 400
+  goldReward: 850
+  expReward: 420
   itemRewards:
   - item: {fileID: 11400000, guid: 7dd88f621b0e8a24788530f81ac7bd16, type: 2}
     quantity: 1
   - item: {fileID: 11400000, guid: 4214e3c285b14ffd9aa0ad746ffb0694, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: d607f6844e69096449d100f1442f234d, type: 2}
     quantity: 1
   offerDialogueLines:
   - Only once in a century does a blade like Excalibur Sovereign recognize a mortal.

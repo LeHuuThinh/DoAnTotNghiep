@@ -75,10 +75,11 @@ namespace Unity.MLAgents.Inference
 
         void Dispose()
         {
-            if (data.dataOnBackend.backendType != BackendType.CPU)
+            if (data?.dataOnBackend != null && data.dataOnBackend.backendType != BackendType.CPU)
             {
-                data?.Dispose();
+                data.Dispose();
             }
+            data = null;
         }
     }
 

@@ -33,11 +33,13 @@ MonoBehaviour:
   autoCompleteOnObjectivesMet: 0
   nextAutoQuest: {fileID: 0}
   isEndlessFloorQuest: 0
-  goldReward: 380
-  expReward: 180
+  goldReward: 400
+  expReward: 190
   itemRewards:
   - item: {fileID: 11400000, guid: 95b2be8327f6bf64aa639c6b234d3ed4, type: 2}
     quantity: 1
+  - item: {fileID: 11400000, guid: 078ecae869069834aa0e5e7a79433edd, type: 2}
+    quantity: 2
   offerDialogueLines:
   - Very few villagers have ever survived past the second guardian.
   - Push onward through the Labyrinth portals and reach Floor 3. Prove the path is

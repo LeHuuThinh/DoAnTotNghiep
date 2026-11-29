@@ -1211,6 +1211,7 @@ namespace InfiniteLabyrinth.Editor
 
     private static string SuggestNpcDisplayName(string rawName)
     {
+      if (rawName.Contains("MageFar")) return "Void Hermit Malakor";
       if (rawName.Contains("Mage (1)")) return "Scholar Vael";
       if (rawName.Contains("Mage")) return "Archmage Aldrin";
       if (rawName.Contains("Ranger")) return "Ranger Lyra";

@@ -2,7 +2,7 @@
 
 > **Dự án:** Infinite Labyrinth (Game 3D Action RPG Roguelite - Đồ Án Tốt Nghiệp)  
 > **Phiên bản:** v2.0 - Core RPG Progression System  
-> **Tài liệu liên quan:** [SYSTEM_ARCHITECTURE.md](file:///c:/2.tapcodedienloan/!%20Đồ%20án%20tốt%20nghiệp/Infinite%20Labyrinth/Docs/SYSTEM_ARCHITECTURE.md), [ACTIVE_TASKS.md](file:///c:/2.tapcodedienloan/!%20Đồ%20án%20tốt%20nghiệp/Infinite%20Labyrinth/Docs/ACTIVE_TASKS.md)
+> **Tài liệu liên quan:** [SYSTEM_ARCHITECTURE.md](file:///c:/2.tapcodedienloan/DoAnTotNghiep/Infinite%20Labyrinth/Docs/SYSTEM_ARCHITECTURE.md), [ACTIVE_TASKS.md](file:///c:/2.tapcodedienloan/DoAnTotNghiep/Infinite%20Labyrinth/Docs/ACTIVE_TASKS.md)
 
 ---
 

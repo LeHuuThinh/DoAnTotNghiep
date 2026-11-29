@@ -109,6 +109,17 @@ MonoBehaviour:
   bossMaxHealth: 1200
   bossDefense: 25
   bossExpReward: 350
+  maxPoise: 500
+  currentPoise: 500
+  weakenFrontDuration: 4.27
+  weakenBackDuration: 3.63
+  enableDebugHotkeys: 0
+  onPoiseChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  onStaminaChanged:
+    m_PersistentCalls:
+      m_Calls: []
   onHealthChanged:
     m_PersistentCalls:
       m_Calls: []
@@ -140,6 +151,7 @@ MonoBehaviour:
   horizontalSlashPrefab: {fileID: 3020920808754819069, guid: c15ca65556c95c8479b49be1a46215d7, type: 3}
   horizontalSlashImpactVfxPrefab: {fileID: 0}
   horizontalSlashDamage: 21
+  horizontalSlashKnockback: 0.75
   horizontalSlashCooldown: 10
   horizontalSlashDelay: 1.4
   horizontalSlashProjectileSpeed: 20
@@ -149,6 +161,7 @@ MonoBehaviour:
   horizontalSlashTotalDuration: 1.6
   jumpImpactVfxPrefab: {fileID: 3432958286849152088, guid: 1b9373aad324493c8d86f10019999259, type: 3}
   jumpAttackDamage: 24
+  jumpAttackKnockback: 1.5
   jumpAttackCooldown: 20
   jumpAttackWindupDelay: 0.25
   jumpAttackLeapDuration: 0.85
@@ -160,6 +173,8 @@ MonoBehaviour:
   jumpImpactHeightOffset: 0
   jumpAttackRecoveryDuration: 0.85
   comboHitDamage: 11
+  comboHitKnockback: 0.55
+  comboFinisherKnockback: 1.35
   comboAttackCooldown: 10
   comboHitTimers:
   - 0.4
@@ -172,12 +187,14 @@ MonoBehaviour:
   teleportVfxPrefab: {fileID: 1013519736820673030, guid: 7ec363c8df426644ea85f8d6d570561c, type: 3}
   teleportImpactVfxPrefab: {fileID: 3432958286849152088, guid: 1b9373aad324493c8d86f10019999259, type: 3}
   teleportSlashDamage: 27
+  teleportSlashKnockback: 1.5
   teleportSlashCooldown: 20
   teleportOffsetDistance: 1.8
   teleportSlamOffset: 1.5
   teleportSlashRadius: 3
   teleportRecoveryDuration: 0.9
   attackSlashDamage: 12
+  attackSlashKnockback: 0.85
   attackSlashCooldown: 8
   attackSlashDelay: 0.55
   attackSlashLungeDistance: 1.2

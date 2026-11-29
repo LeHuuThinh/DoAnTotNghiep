@@ -38,13 +38,14 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: ee9a7b5216f7cfb4b916e0d9eef5c8b3, type: 2}
     quantity: 1
   offerDialogueLines:
-  - The Ice Golem awaits inside the Boss Sanctum, its frost spells capable of shattering
-    ordinary steel.
-  - Gather 4 Arcane Dust for me and I will gift you enchanted Frostborne Platemail.
+  - "Three Sanctum Guardians now terrorize the Boss Sanctums\u2014Ice Golem, Red
+    Ignis, and Darkness Ignis."
+  - Gather 4 Arcane Dust for me and I will gift you enchanted Frostborne Platemail
+    to endure their frost and spells.
   inProgressDialogueLines:
   - Arcane Dust drops from Skeleton Mages and treasure chests. Bring me 4 samples.
   completedDialogueLines:
-  - "Magnificent purity! Take this Frostborne Platemail\u2014and listen well on Day
-    3 for the ultimate trial."
+  - "Magnificent purity! Take this Frostborne Platemail\u2014and return on Day 3
+    if you dare face the Frost Titan's trial."
   turnedInDialogueLines:
   - Come speak to me on Day 3 if you dare face a legend's test.

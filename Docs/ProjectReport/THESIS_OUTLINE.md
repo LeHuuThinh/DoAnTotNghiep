@@ -140,7 +140,7 @@
   * Thiết kế gác lửng tầng 2 (cao độ sàn `8.0m`, trần `16.0m`) với 3 hình thái (`Rectangle`, `L-Shape`, `U-Shape`) và thuật toán đặt cầu thang né cửa (`GetMinDoorDistance`, `isFreestanding`).
 * 3.2.3. **Thiết kế hệ thống trang trí, bố trí Boss ngẫu nhiên & vật thể tương tác (`DungeonPropDecorator`):**
   * Mô hình **Facade Orchestrator** tách 7 sub-modules (`Spatial`, `Templates`, `Lighting`, `Mezzanine`, `Furniture`, `DungeonStaticPropCombiner`).
-  * Hệ thống 6 chủ đề phòng (`RoomTheme`: *Barracks, ArmoryStorage, LibraryStudy, RuinsAbandoned, GrandHall, DiningQuarters*), 8 cụm tường tàn tích & 5 cụm tiểu cảnh có Bounding Box + `forbiddenTiles` chống đè, gắn Socket sinh thùng/rương (`[Loot_Barrel_Socket]`, `[Loot_Chest_Socket]`), và gộp Mesh tĩnh theo Material.
+  * Hệ thống 6 chủ đề phòng (`RoomTheme`: *Barracks, ArmoryStorage, LibraryStudy, RuinsAbandoned, GrandHall, DiningQuarters*), 8 cụm tường tàn tích & 5 cụm tiểu cảnh có Bounding Box + `forbiddenTiles` chống đè, rải cụm thùng gỗ đập được bằng thuật toán **Poisson Disk Sampling** (`PoissonDiskSampler`, `barrelClusterMinDistance = 4.0m`), gắn Socket sinh thùng/rương (`[Loot_Barrel_Socket]`, `[Loot_Chest_Socket]`), và gộp Mesh tĩnh theo Material.
   * Cơ chế **xoay vòng ngẫu nhiên Bộ ba Boss (`SelectRandomBossPrefab`)**: chọn ngẫu nhiên 1 trong 3 Boss (`Ice Golem`, `Red Ignis`, `Darkness Ignis`) từ bể `bossCharacterPrefabs` có cờ `avoidConsecutiveDuplicateBoss` chống trùng lặp giữa các tầng liên tiếp, định vị theo loại Boss trên `BossPedestal` (`[Boss_Socket]` cho Ice Golem; `[Ignis_Start_Socket]` / `[Ignis_Landing_Socket]` cho hai biến thể Ignis).
 * 3.2.4. **Thiết kế sinh quái theo biệt đội & điều phối lượt đánh:**
   * `ProceduralEnemySpawner`: Đội hình 4 cấp (`Solo`, `Duo`, `Trio`, `Quad`) phối hợp 4 loại quái Skeleton (`Warrior`, `Minion`, `Rogue`, `Mage`); định vị cụm (`squadClusterRadius = 3.0m`, `minDistanceBetweenSquads = 8.5m`); giữ trống Start Room & Boss Room.
@@ -169,7 +169,7 @@
   * Thiết kế `EquipmentAffixGenerator` (Weighted Random Substats theo Tier S/A/B/C và 10 Phù phép thức tỉnh tại mốc cường hóa `+1, +3, +5`), ma trận rơi đồ phân tầng (`Floor-Based Tiered Loot`), Rương Boss ánh xạ nguyên liệu đặc thù theo Boss vừa bị hạ (`ConfigureBossSpecificLoot`: Ice Core/Rune, Fire Core/Crest, Void Eye/Essence), `BlacksmithUpgradeConfig` công thức động 3 chiều (`ItemType × Rarity × Level`) và Shop NPC.
 * 3.4.3. **Hệ thống cân bằng độ khó, Nhiệm vụ, Bản đồ, Âm thanh & Lưu trữ:**
   * `DungeonDifficultyScaler`: Quy luật tăng tiến HP/ATK/DEF/EXP của Quái, Boss (mở rộng đều cả 3 Boss gồm `DarknessIgnisController`) và tỷ lệ xuất hiện Quái Tinh Nhuệ (Elite) từ Tầng 2.
-  * `QuestManager` (3 Main Quests, 15 Side Quests hỗ trợ mục tiêu `IceGolem`, `RedIgnis`, `DarknessIgnis`), `Dual Map System` (`DungeonMapManager` Fog of War 3 trạng thái & `VillageMapManager`), `AudioManager` (3 kênh BGM + Silence Gap 5–10s + `PlayBossMusic(BossKind)` + SFX 2D/3D pools), `SaveManager` (JSON `savegame.json`).
+  * `QuestManager` (3 Main Quests, 16 Side Quests hỗ trợ mục tiêu `IceGolem`, `RedIgnis`, `DarknessIgnis`), `Dual Map System` (`DungeonMapManager` Fog of War 3 trạng thái & `VillageMapManager`), `AudioManager` (3 kênh BGM + Silence Gap 5–10s + `PlayBossMusic(BossKind)` + SFX 2D/3D pools), `SaveManager` (JSON `savegame.json`).
 * 3.4.4. **Thiết kế thích ứng đa nền tảng (PC & Android):** Tầng trừu tượng hóa input (`MobileControlsManager`, `FloatingJoystick`, `MobileCameraTouchZone`), `SafeAreaFitter` xử lý màn hình tai thỏ và khóa tỷ lệ 16:9 Pillarbox chống biến dạng UI trên màn hình 20:9.
 
 ---
@@ -290,20 +290,22 @@
 
 *(Hướng dẫn: Đánh số `[1]`, `[2]`, ... và xếp theo **thứ tự từ điển A–Z** của tên tác giả/tổ chức; tuân thủ quy ước ghi tạp chí, hội nghị, sách và tài liệu kỹ thuật trong quy định PDF)*
 
-* Gợi ý các nhóm tài liệu cần trích dẫn chính xác trong báo cáo:
+* Gợi ý các nhóm tài liệu cần trích dẫn chính xác trong báo cáo (xếp A–Z):
   1. **Bridson, R. (2007):** *Fast Poisson Disk Sampling in Arbitrary Dimensions*, ACM SIGGRAPH Sketches.
-  2. **Juliani, A. et al. (2018/2020):** *Unity: A General Platform for Intelligent Agents* (Unity ML-Agents Toolkit), arXiv:1809.02627.
-  3. **Perlin, K. (1985 / 2002):** *An Image Synthesizer* / *Improving Noise*, ACM SIGGRAPH.
-  4. **Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O. (2017):** *Proximal Policy Optimization Algorithms*, arXiv:1707.06347.
-  5. **Shaker, N., Togelius, J., & Nelson, M. J. (2016):** *Procedural Content Generation in Games*, Springer *(sách chuẩn về PCG: BSP, Dungeon Generation, Grammars, Noise)*.
-  6. **Sutton, R. S., & Barto, A. G. (2018):** *Reinforcement Learning: An Introduction* (2nd ed.), MIT Press.
-  7. **Unity Technologies:** Tài liệu kỹ thuật chính thức về *Unity 6 Manual*, *Universal Render Pipeline (URP)*, *Unity AI Navigation*, *Unity AI Inference (Sentis/ONNX)*, và *Unity ML-Agents Documentation*.
+  2. **Huang, S., & Ontañón, S. (2022):** *A Closer Look at Invalid Action Masking in Policy Gradient Algorithms*, FLAIRS.
+  3. **Juliani, A. et al. (2020):** *Unity: A General Platform for Intelligent Agents* (Unity ML-Agents Toolkit), arXiv:1809.02627.
+  4. **Ng, A. Y., Harada, D., & Russell, S. (1999):** *Policy Invariance Under Reward Transformations: Theory and Application to Reward Shaping*, ICML.
+  5. **Perlin, K. (1985 / 2002):** *An Image Synthesizer* / *Improving Noise*, ACM SIGGRAPH.
+  6. **Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O. (2017):** *Proximal Policy Optimization Algorithms*, arXiv:1707.06347.
+  7. **Shaker, N., Togelius, J., & Nelson, M. J. (2016):** *Procedural Content Generation in Games*, Springer *(sách chuẩn về PCG: BSP, Dungeon Generation, Grammars, Noise)*.
+  8. **Sutton, R. S., & Barto, A. G. (2018):** *Reinforcement Learning: An Introduction* (2nd ed.), MIT Press.
+  9. **Unity Technologies (2025a, 2025b):** Tài liệu kỹ thuật chính thức về *Unity 6 Manual*, *Universal Render Pipeline (URP)*, *Unity AI Navigation*, *Unity AI Inference (Sentis/ONNX)*, và *Unity ML-Agents Documentation*.
 
 ---
 
 ### PHỤ LỤC
 
-* **Phụ lục A:** Danh mục 62 vật phẩm (`ItemData`) và 12 công thức chế tạo (`CraftingRecipe`) trong *Infinite Labyrinth*.
+* **Phụ lục A:** Danh mục 62 vật phẩm (`ItemData`) và 18 công thức chế tạo (`CraftingRecipe`) trong *Infinite Labyrinth*.
 * **Phụ lục B:** Ma trận rơi đồ phân tầng (`Floor-Based Loot Tables`) và bảng thông số cân bằng độ khó theo tầng (`DungeonDifficultyScaler`).
 * **Phụ lục C:** Cấu trúc thư mục mã nguồn dự án, sơ đồ các Scene chính và hướng dẫn điều khiển (PC / Android) cùng các phím tắt công cụ kiểm thử (`AdminCheatManager`).
 

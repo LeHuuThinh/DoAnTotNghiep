@@ -26,7 +26,7 @@ MonoBehaviour:
   targetAmount: 3
   requireEliteKill: 0
   requireNoDamageTaken: 0
-  minRequiredDay: 3
+  minRequiredDay: 2
   maxAvailableDay: 0
   requiredCompletedQuest: {fileID: 11400000, guid: c5a8e7d3b0c1bfa458be95dd1890c80a, type: 2}
   isRepeatable: 0

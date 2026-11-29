@@ -52,6 +52,7 @@ public class RedIgnisSlashProjectile : MonoBehaviour
     private readonly HashSet<Transform> hitRoots = new HashSet<Transform>();
 
     public float Damage { get => damage; set => damage = value; }
+    public float Knockback { get => knockback; set => knockback = Mathf.Max(0f, value); }
     public float Speed { get => speed; set => speed = value; }
     public float MaxDistance { get => maxDistance; set => maxDistance = value; }
     public float SlashTiltAngle { get => slashTiltAngle; set => slashTiltAngle = value; }

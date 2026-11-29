@@ -66,6 +66,12 @@ public class AttackTokenDirector : MonoBehaviour
   private float nextAllowedMeleeAttackTime = 0f;
   private float nextAllowedRangedAttackTime = 0f;
 
+  private int baseMaxMeleeTokens;
+  private int baseMaxRangedTokens;
+  private float baseMinTimeBetweenMeleeAttacks;
+  private float baseMinTimeBetweenRangedAttacks;
+  private bool hasCachedBaseSettings = false;
+
   public IReadOnlyList<EnemyAIBase> RegisteredEnemies => registeredEnemies;
   public int ActiveMeleeTokens => meleeTokenHolders.Count;
   public int ActiveRangedTokens => rangedTokenHolders.Count;
@@ -80,11 +86,47 @@ public class AttackTokenDirector : MonoBehaviour
     if (instance == null)
     {
       instance = this;
+      CacheBaseTokenSettings();
     }
     else if (instance != this)
     {
       Destroy(gameObject);
     }
+  }
+
+  private void Start()
+  {
+    CacheBaseTokenSettings();
+    int currentFloor = GameManager.HasInstance ? GameManager.Instance.CurrentFloor : 1;
+    ApplyFloorTokenScaling(currentFloor);
+  }
+
+  private void CacheBaseTokenSettings()
+  {
+    if (hasCachedBaseSettings) return;
+    baseMaxMeleeTokens = Mathf.Max(1, maxMeleeTokens);
+    baseMaxRangedTokens = Mathf.Max(1, maxRangedTokens);
+    baseMinTimeBetweenMeleeAttacks = minTimeBetweenMeleeAttacks;
+    baseMinTimeBetweenRangedAttacks = minTimeBetweenRangedAttacks;
+    hasCachedBaseSettings = true;
+  }
+
+  /// <summary>
+  /// Điều chỉnh số lượng vé tấn công và nhịp nghỉ giữa các đòn của quái theo độ sâu tầng hầm ngục
+  /// </summary>
+  public void ApplyFloorTokenScaling(int floor)
+  {
+    CacheBaseTokenSettings();
+    floor = Mathf.Max(1, floor);
+
+    maxMeleeTokens = (floor >= 4) ? baseMaxMeleeTokens + 1 : baseMaxMeleeTokens;
+    maxRangedTokens = (floor >= 6) ? baseMaxRangedTokens + 1 : baseMaxRangedTokens;
+
+    float meleeDelayMult = (floor >= 6) ? 0.75f : ((floor >= 4) ? 0.85f : 1.0f);
+    float rangedDelayMult = (floor >= 6) ? 0.80f : 1.0f;
+
+    minTimeBetweenMeleeAttacks = baseMinTimeBetweenMeleeAttacks * meleeDelayMult;
+    minTimeBetweenRangedAttacks = baseMinTimeBetweenRangedAttacks * rangedDelayMult;
   }
 
   private void OnApplicationQuit()

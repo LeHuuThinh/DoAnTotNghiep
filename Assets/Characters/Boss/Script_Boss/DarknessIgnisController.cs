@@ -26,7 +26,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     [Tooltip("Chỉ số Giáp/Phòng thủ cơ bản của Darkness Ignis (Giảm sát thương % theo chuẩn ARPG: Damage * 100 / (100 + Def))")]
     [SerializeField] private float bossDefense = 25f;
     public float BossDefense => bossDefense;
-    [Tooltip("Lượng EXP thưởng cho Player khi hạ gục Darkness Ignis ở Tầng 1 (Scale +100 EXP mỗi tầng sâu hơn)")]
+    [Tooltip("Lượng EXP thưởng cho Player khi hạ gục Darkness Ignis ở Tầng 1 (Scale theo DungeonDifficultyScaler)")]
     [SerializeField] private int bossExpReward = 350;
     public int BossExpReward => bossExpReward;
 
@@ -34,8 +34,24 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     private float baseBossMaxHealth = -1f;
     private float baseBossDefense = -1f;
 
+    [Header("=== SỨC BỀN & CHOÁNG (POISE & WEAKEN) ===")]
+    [Tooltip("Thanh sức bền (Poise) tối đa của Darkness Ignis (Mặc định: 500). Khi cạn về 0 sẽ gây suy yếu (Weaken/Stagger)")]
+    [SerializeField] private float maxPoise = 500f;
+    [Tooltip("Điểm Poise chịu đòn hiện tại")]
+    [SerializeField] private float currentPoise = 500f;
+    [Tooltip("Thời gian dự phòng cho động tác quỳ WeakenFrontDI nếu không có Animator (giây)")]
+    [SerializeField] private float weakenFrontDuration = 4.27f;
+    [Tooltip("Thời gian dự phòng cho động tác đứng dậy WeakenBackDI nếu không có Animator (giây)")]
+    [SerializeField] private float weakenBackDuration = 3.63f;
+
+    [Header("=== DEBUG TEST (CHỈ BẬT KHI TEST THỦ CÔNG) ===")]
+    [Tooltip("Bật phím test thủ công (1-5, phím mũi tên, H, R, K, J). Tắt mặc định để tránh người chơi bấm nhầm khi chiến đấu")]
+    [SerializeField] private bool enableDebugHotkeys = false;
+
     [Header("=== EVENTS SỰ KIỆN BOSS (UI BARS) ===")]
-    public UnityEvent<float, float> onHealthChanged; // (currentHealth, maxHealth)
+    public UnityEvent<float, float> onPoiseChanged = new UnityEvent<float, float>(); // (currentPoise, maxPoise)
+    public UnityEvent<float, float> onStaminaChanged = new UnityEvent<float, float>(); // Alias tương thích ngược
+    public UnityEvent<float, float> onHealthChanged = new UnityEvent<float, float>(); // (currentHealth, maxHealth)
 
     [Header("=== DI CHUYỂN & LOCOMOTION ENGINE ===")]
     [Tooltip("Tốc độ đi bộ tới (m/s)")]
@@ -115,6 +131,8 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private GameObject horizontalSlashImpactVfxPrefab;
     [Tooltip("Sát thương sóng kiếm ngang")]
     [SerializeField] private float horizontalSlashDamage = 50f;
+    [Tooltip("Lực đẩy lùi sóng kiếm ngang (< 1.2 chỉ trừ Poise Player: <= 0.8 trừ 35, > 0.8 trừ 70; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float horizontalSlashKnockback = 0.75f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float horizontalSlashCooldown = 6.0f;
     [Tooltip("Độ trễ vung kiếm trước khi phóng sóng kiếm (giây). Mặc định: 0.40s")]
@@ -136,6 +154,8 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private GameObject jumpImpactVfxPrefab;
     [Tooltip("Sát thương nổ lan khi dậm đất")]
     [SerializeField] private float jumpAttackDamage = 80f;
+    [Tooltip("Lực đẩy lùi nổ dậm đất (< 1.2 chỉ trừ Poise Player; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float jumpAttackKnockback = 2.8f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float jumpAttackCooldown = 9.0f;
     [Tooltip("Độ trễ nhún người trước khi bật nhảy (giây). Mặc định: 0.25s")]
@@ -161,6 +181,10 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     [Header("=== KỸ NĂNG 3: COMBO ATTACK (CHÉM LIÊN HOÀN 3 NHÁT - PHÍM 3) ===")]
     [Tooltip("Sát thương mỗi nhát chém")]
     [SerializeField] private float comboHitDamage = 35f;
+    [Tooltip("Lực đẩy lùi các nhát chém thường trong combo (< 1.2 chỉ trừ Poise Player; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float comboHitKnockback = 0.55f;
+    [Tooltip("Lực đẩy lùi nhát chém kết thúc cuối chuỗi combo")]
+    [SerializeField] private float comboFinisherKnockback = 1.35f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float comboAttackCooldown = 10.0f;
     [Tooltip("Mốc thời gian (giây) của từng nhát chém 1, 2, 3 trong clip animation")]
@@ -180,6 +204,8 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     [SerializeField] private GameObject teleportImpactVfxPrefab;
     [Tooltip("Sát thương nhát chém cắm kiếm dậm đất")]
     [SerializeField] private float teleportSlashDamage = 85f;
+    [Tooltip("Lực đẩy lùi nổ dậm kiếm khi dịch chuyển (< 1.2 chỉ trừ Poise Player; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float teleportSlashKnockback = 2.5f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float teleportSlashCooldown = 12.0f;
     [Tooltip("Khoảng cách xuất hiện trước mặt Player (m)")]
@@ -195,6 +221,8 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     [Header("=== KỸ NĂNG 5: ATTACK SLASH (CHÉM NGANG CẬN CHIẾN TẠO VỆT KIẾM - PHÍM 5) ===")]
     [Tooltip("Sát thương nhát chém ngang cận chiến")]
     [SerializeField] private float attackSlashDamage = 65f;
+    [Tooltip("Lực đẩy lùi nhát chém ngang cận chiến (< 1.2 chỉ trừ Poise Player: <= 0.8 trừ 35, > 0.8 trừ 70; >= 1.2 ép Player bị GetHit ngay)")]
+    [SerializeField] private float attackSlashKnockback = 0.85f;
     [Tooltip("Thời gian hồi chiêu (giây)")]
     [SerializeField] private float attackSlashCooldown = 4.0f;
     [Tooltip("Độ trễ vung kiếm trước khi vung trúng điểm chém (giây). Mặc định: 0.55s")]
@@ -257,8 +285,10 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     private bool hasManualArrowInput = false;
 
     private bool isAttacking = false;
+    private bool isWeakened = false;
     private bool isDead = false;
     private Coroutine currentAttackRoutine = null;
+    private Coroutine weakenRoutine = null;
 
     private float[] skillCooldownTimers = new float[5];
     private float[] skillCooldownMax = new float[5];
@@ -275,9 +305,15 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     private static readonly int TeleportSlashHash = Animator.StringToHash("TeleportSlash");
     private static readonly int AttackSlashHash = Animator.StringToHash("AttackSlash");
     private static readonly int DeadHash = Animator.StringToHash("Dead");
+    private static readonly int WeakenHash = Animator.StringToHash("Weaken");
 
     // Public properties
     public float BossMaxHealth => bossMaxHealth;
+    public float CurrentPoise => currentPoise;
+    public float MaxPoise => maxPoise;
+    public float CurrentStamina => currentPoise;
+    public float MaxStamina => maxPoise;
+    public bool IsWeakened => isWeakened;
     public bool IsDead => isDead;
     public float HorizontalSlashMaxDistance => horizontalSlashMaxDistance;
     public float JumpLeapDistance => jumpLeapDistance;
@@ -305,11 +341,9 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     public bool IsOpeningSequence => isOpeningSequence;
     public BossKind Kind => BossKind.DarknessIgnis;
     public string BossDisplayName => "DARKNESS IGNIS";
-    public bool HasPoiseSystem => false;
+    public bool HasPoiseSystem => true;
     public bool HasPhase2Marker => false;
-    public float CurrentPoise => 0f;
-    public float MaxPoise => 0f;
-    public UnityEvent<float, float> OnPoiseChangedEvent => null;
+    public UnityEvent<float, float> OnPoiseChangedEvent => onPoiseChanged;
     public Health BossHealthComponent => health;
     public Transform BossTransform => transform;
 
@@ -632,6 +666,10 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     public void ApplyBossStats()
     {
         SyncHealthToComponent();
+        currentPoise = maxPoise;
+        isWeakened = false;
+        onPoiseChanged?.Invoke(currentPoise, maxPoise);
+        onStaminaChanged?.Invoke(currentPoise, maxPoise);
     }
 
     public void ApplyFloorScaling(int floor)
@@ -703,6 +741,12 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
 
     private void HandleKeyboardInput()
     {
+        if (!enableDebugHotkeys)
+        {
+            hasManualArrowInput = false;
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 
@@ -749,6 +793,13 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
 
         // 5. Phím thử nghiệm: Chết (Phím K)
         if (keyboard.kKey.wasPressedThisFrame) Die();
+
+        // 6. Phím thử nghiệm: Trừ hết Poise để kiểm tra chuỗi Weaken (Phím J)
+        if (keyboard.jKey.wasPressedThisFrame)
+        {
+            TakePoiseDamage(currentPoise > 0f ? currentPoise : maxPoise);
+            Debug.Log("<color=yellow>[Test] Đã trừ cạn Poise để kích hoạt Weaken (Quỳ -> Đứng dậy)!</color>");
+        }
     }
 
     /// <summary>
@@ -1049,7 +1100,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         }
 
         // Phóng sóng kiếm bay ngang
-        SpawnFlyingSlash(horizontalSlashPrefab, horizontalSlashTiltAngle, horizontalSlashDamage, horizontalSlashProjectileSpeed, horizontalSlashImpactVfxPrefab, horizontalSlashHeightOffset, horizontalSlashMaxDistance);
+        SpawnFlyingSlash(horizontalSlashPrefab, horizontalSlashTiltAngle, horizontalSlashDamage, horizontalSlashProjectileSpeed, horizontalSlashImpactVfxPrefab, horizontalSlashHeightOffset, horizontalSlashMaxDistance, horizontalSlashKnockback);
 
         float activeSwingDuration = 0.45f;
         yield return new WaitForSeconds(activeSwingDuration);
@@ -1062,7 +1113,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         FinishAttack();
     }
 
-    private void SpawnFlyingSlash(GameObject projectilePrefab, float tiltAngle, float slashDmg, float projSpeed, GameObject impactPrefab, float heightOffset = 0f, float maxDistance = 0f)
+    private void SpawnFlyingSlash(GameObject projectilePrefab, float tiltAngle, float slashDmg, float projSpeed, GameObject impactPrefab, float heightOffset = 0f, float maxDistance = 0f, float knockback = -1f)
     {
         if (projectilePrefab == null) return;
 
@@ -1090,6 +1141,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         // 1. DarknessIgnisSlashProjectile chuyên biệt cho Darkness Ignis (giữ nguyên visual gốc, bay xuyên qua mục tiêu)
         if (proj.TryGetComponent(out DarknessIgnisSlashProjectile darknessProj))
         {
+            if (knockback >= 0f) darknessProj.Knockback = knockback;
             darknessProj.Launch(transform, fireDirection, projSpeed, slashDmg, maxDistance);
             return;
         }
@@ -1098,6 +1150,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         if (projectilePrefab == horizontalSlashPrefab)
         {
             darknessProj = proj.AddComponent<DarknessIgnisSlashProjectile>();
+            if (knockback >= 0f) darknessProj.Knockback = knockback;
             darknessProj.Launch(transform, fireDirection, projSpeed, slashDmg, maxDistance);
             return;
         }
@@ -1112,6 +1165,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         if (slash != null)
         {
             slash.Damage = slashDmg;
+            if (knockback >= 0f) slash.Knockback = knockback;
             if (impactPrefab != null) slash.HitVfxPrefab = impactPrefab;
             slash.Launch(transform, fireDirection, projSpeed, 0f, maxDistance);
         }
@@ -1234,8 +1288,8 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
             Instantiate(jumpImpactVfxPrefab, slamPoint, Quaternion.identity);
         }
 
-        // Gây sát thương AoE diện rộng và đẩy lùi (Knockback 4.0m)
-        DealAreaDamage(slamPoint, jumpAttackRadius, jumpAttackDamage, 4.0f);
+        // Gây sát thương AoE diện rộng
+        DealAreaDamage(slamPoint, jumpAttackRadius, jumpAttackDamage, jumpAttackKnockback);
 
         // Sau khi hoàn thành cú dậm chém đất: Tắt vệt kiếm
         SetSwordTrailActive(false);
@@ -1328,7 +1382,8 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
             }
 
             // Gây sát thương nhát chém quét trước mặt
-            DealAreaDamage(transform.position + transform.forward * 1.5f + Vector3.up * 1.0f, comboHitRadius, comboHitDamage, 1.2f);
+            float hitKnockback = (hit == comboHitTimers.Length - 1) ? comboFinisherKnockback : comboHitKnockback;
+            DealAreaDamage(transform.position + transform.forward * 1.5f + Vector3.up * 1.0f, comboHitRadius, comboHitDamage, hitKnockback);
         }
 
         // Dứt toàn bộ nhát chém combo: Tắt vệt kiếm
@@ -1497,7 +1552,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
             }
 
             // Gây sát thương AoE dậm đất
-            DealAreaDamage(slamPoint, teleportSlashRadius, teleportSlashDamage, 4.0f);
+            DealAreaDamage(slamPoint, teleportSlashRadius, teleportSlashDamage, teleportSlashKnockback);
 
             // Tắt vệt kiếm & bật lại CharacterController
             SetSwordTrailActive(false);
@@ -1662,7 +1717,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
             {
                 Vector3 hitPoint = target.position + Vector3.up * 1.0f;
                 Vector3 hitDirection = (target.position - transform.position).normalized;
-                targetHealth.TakeDamage(attackSlashDamage, hitPoint, hitDirection, 5.0f, transform);
+                targetHealth.TakeDamage(attackSlashDamage, hitPoint, hitDirection, attackSlashKnockback, transform);
 
                 // Hiệu ứng va chạm chém trúng Player
                 GameObject impactVfx = (attackSlashImpactVfxPrefab != null) ? attackSlashImpactVfxPrefab : horizontalSlashImpactVfxPrefab;
@@ -1841,9 +1896,159 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         onHealthChanged?.Invoke(cur, max);
     }
 
+    // ==========================================
+    // POISE & WEAKEN (SỨC BỀN & CHOÁNG)
+    // ==========================================
+    public void TakePoiseDamage(float poiseDamage)
+    {
+        if (isDead || poiseDamage <= 0f) return;
+
+        currentPoise = Mathf.Max(0f, currentPoise - poiseDamage);
+        onPoiseChanged?.Invoke(currentPoise, maxPoise);
+        onStaminaChanged?.Invoke(currentPoise, maxPoise);
+
+        if (currentPoise <= 0.01f && !isWeakened)
+        {
+            if (weakenRoutine != null) StopCoroutine(weakenRoutine);
+            weakenRoutine = StartCoroutine(WeakenRoutine());
+        }
+    }
+
+    public void TakeStaminaDamage(float amount) => TakePoiseDamage(amount);
+    public void DeductPoise(float amount) => TakePoiseDamage(amount);
+    public void DeductStamina(float amount) => TakePoiseDamage(amount);
+
+    private IEnumerator WeakenRoutine()
+    {
+        isWeakened = true;
+        isAttacking = false;
+        SetModelVisible(true);
+        SetSwordTrailActive(false);
+        if (characterController != null) characterController.enabled = true;
+        if (currentAttackRoutine != null)
+        {
+            StopCoroutine(currentAttackRoutine);
+            currentAttackRoutine = null;
+        }
+
+        int frontHash = Animator.StringToHash("WeakenFrontDI");
+        int backHash = Animator.StringToHash("WeakenBackDI");
+
+        if (anim != null)
+        {
+            anim.ResetTrigger(WeakenHash);
+            anim.SetTrigger(WeakenHash);
+            anim.SetFloat(SpeedHash, 0f);
+            anim.SetInteger(MoveTypeHash, 0);
+        }
+
+        Debug.Log("<color=yellow><b>[Darkness Ignis] POISE VỀ 0! VỠ THẾ (STAGGER)! Đang quỳ xuống (WeakenFrontDI) rồi đứng dậy (WeakenBackDI)...</b></color>");
+
+        desiredMoveInput = Vector2.zero;
+        currentSmoothMoveInput = Vector2.zero;
+        currentSmoothSpeed = 0f;
+
+        if (anim != null)
+        {
+            float enterTimeout = 0.6f;
+            while (enterTimeout > 0f && !isDead)
+            {
+                AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(0);
+                if (info.shortNameHash == frontHash || info.IsName("WeakenFrontDI"))
+                {
+                    break;
+                }
+                enterTimeout -= Time.deltaTime;
+                Vector3 gPos = GetGroundPosition(transform.position);
+                transform.position = new Vector3(transform.position.x, gPos.y, transform.position.z);
+                yield return null;
+            }
+
+            anim.ResetTrigger(WeakenHash);
+
+            float frontTimeout = 6.0f;
+            while (frontTimeout > 0f && !isDead)
+            {
+                Vector3 gPos = GetGroundPosition(transform.position);
+                transform.position = new Vector3(transform.position.x, gPos.y, transform.position.z);
+
+                AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(0);
+                if (info.shortNameHash == backHash || info.IsName("WeakenBackDI"))
+                {
+                    break;
+                }
+
+                frontTimeout -= Time.deltaTime;
+                yield return null;
+            }
+
+            float backTimeout = 6.0f;
+            float minStandUpTime = 0.3f;
+            while (backTimeout > 0f && !isDead)
+            {
+                Vector3 gPos = GetGroundPosition(transform.position);
+                transform.position = new Vector3(transform.position.x, gPos.y, transform.position.z);
+
+                minStandUpTime -= Time.deltaTime;
+                AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(0);
+
+                if (info.shortNameHash == backHash || info.IsName("WeakenBackDI"))
+                {
+                    if (info.normalizedTime >= 0.70f && alwaysFacePlayer)
+                    {
+                        Transform target = GetPlayerTarget();
+                        if (target != null)
+                        {
+                            SmoothFaceTarget(target, facePlayerSpeed * 0.75f);
+                        }
+                    }
+
+                    if (info.normalizedTime >= 1.0f)
+                    {
+                        break;
+                    }
+                }
+                else if (minStandUpTime <= 0f)
+                {
+                    break;
+                }
+
+                backTimeout -= Time.deltaTime;
+                yield return null;
+            }
+        }
+        else
+        {
+            float totalDuration = weakenFrontDuration + weakenBackDuration;
+            float timer = 0f;
+            while (timer < totalDuration && !isDead)
+            {
+                timer += Time.deltaTime;
+                Vector3 gPos = GetGroundPosition(transform.position);
+                transform.position = new Vector3(transform.position.x, gPos.y, transform.position.z);
+                yield return null;
+            }
+        }
+
+        currentPoise = maxPoise;
+        isWeakened = false;
+        onPoiseChanged?.Invoke(currentPoise, maxPoise);
+        onStaminaChanged?.Invoke(currentPoise, maxPoise);
+        weakenRoutine = null;
+        Debug.Log($"<color=green>[Darkness Ignis] Đã hoàn tất Weaken và đứng dậy! Hồi đầy Poise ({maxPoise}/{maxPoise}), sẵn sàng tiếp tục chiến đấu.</color>");
+    }
+
     private void HandleOnTakeDamage(Vector3 hitPoint, Vector3 hitDirection, float knockback)
     {
         if (isDead) return;
+
+        // Đồng bộ cách tính sát thương Poise theo lực đòn đánh như Ice Golem & Red Ignis
+        float poiseDmg = 35f;
+        if (knockback >= 1.8f) poiseDmg = 100f;
+        else if (knockback >= 1.0f) poiseDmg = 70f;
+        else if (knockback > 0f) poiseDmg = 50f;
+
+        TakePoiseDamage(poiseDmg);
         TriggerHitFlash();
     }
 
@@ -1873,6 +2078,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         if (isDead) return;
         isDead = true;
         isAttacking = false;
+        isWeakened = false;
         isOpeningSequence = false;
         isCinematicStandby = false;
         if (openingSequenceCoroutine != null)
@@ -1892,6 +2098,11 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         if (weaponFlame != null) weaponFlame.Extinguish(false);
 
         if (currentAttackRoutine != null) StopCoroutine(currentAttackRoutine);
+        if (weakenRoutine != null)
+        {
+            StopCoroutine(weakenRoutine);
+            weakenRoutine = null;
+        }
 
         if (anim != null) anim.SetTrigger(DeadHash);
 
@@ -1915,6 +2126,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
     {
         isDead = false;
         isAttacking = false;
+        isWeakened = false;
         if (flashCoroutine != null)
         {
             StopCoroutine(flashCoroutine);
@@ -1928,6 +2140,11 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
             StopCoroutine(currentAttackRoutine);
             currentAttackRoutine = null;
         }
+        if (weakenRoutine != null)
+        {
+            StopCoroutine(weakenRoutine);
+            weakenRoutine = null;
+        }
 
         SetSwordTrailActive(false);
         if (weaponTrail != null) weaponTrail.ClearTrail();
@@ -1940,6 +2157,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
         if (anim != null)
         {
             anim.ResetTrigger(DeadHash);
+            anim.ResetTrigger(WeakenHash);
             anim.ResetTrigger(HorizontalSlashHash);
             anim.ResetTrigger(JumpAttackHash);
             anim.ResetTrigger(ComboAttackHash);
@@ -1988,7 +2206,7 @@ public class DarknessIgnisController : MonoBehaviour, IBossEncounter
 
     public bool IsBusy()
     {
-        return isAttacking || isDead || isCinematicStandby || isOpeningSequence;
+        return isAttacking || isDead || isWeakened || isCinematicStandby || isOpeningSequence;
     }
 
     public bool CanCastAttack(int index)

@@ -43,6 +43,10 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     private float lastMoveCommandTime = -1f;
     private bool hasManualArrowInput = false;
 
+    [Header("=== DEBUG TEST (CHỈ BẬT KHI TEST THỦ CÔNG) ===")]
+    [Tooltip("Bật phím test thủ công (1-7, mũi tên, K). Tắt mặc định để tránh người chơi bấm nhầm khi chiến đấu")]
+    [SerializeField] private bool enableDebugHotkeys = false;
+
     [Header("=== TẦNG 3 ÁNH SÁNG: HÀO QUANG BĂNG GIÁ (BOSS BODY LIGHT) ===")]
     [Tooltip("Bật đèn hào quang xanh băng tự thân bám theo thân Boss Ice Golem trong bóng tối")]
     [SerializeField] private bool enableBodyAuraLight = true;
@@ -1193,7 +1197,7 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
         if (target == null) return;
 
         var keyboard = Keyboard.current;
-        bool isMovingInput = keyboard != null && (
+        bool isMovingInput = enableDebugHotkeys && keyboard != null && (
             keyboard.upArrowKey.isPressed || keyboard.downArrowKey.isPressed ||
             keyboard.leftArrowKey.isPressed || keyboard.rightArrowKey.isPressed
         );
@@ -1242,6 +1246,12 @@ public class IceGolemController : MonoBehaviour, IBossEncounter
     /// </summary>
     private void HandleNewInputSystem()
     {
+        if (!enableDebugHotkeys)
+        {
+            hasManualArrowInput = false;
+            return;
+        }
+
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
 

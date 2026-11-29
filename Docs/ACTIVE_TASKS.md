@@ -3,7 +3,7 @@
 > [!TIP]
 > **Hướng dẫn gọi việc cho AI:** Khi mở phiên chat mới, chỉ cần nhắc tên hoặc mã nhiệm vụ cần làm:  
 > _Ví dụ:_ `"Đọc Docs/ACTIVE_TASKS.md và Docs/SYSTEM_ARCHITECTURE.md. Hãy cùng tôi làm Task COOP-01: Kiến trúc mạng & Sảnh chờ."`  
-> _Lưu ý:_ Toàn bộ ghi chú kỹ thuật sâu và nhật ký sửa lỗi của các task đã xong được lưu trữ tại [Docs/TASK_HISTORY_ARCHIVE.md](file:///c:/2.tapcodedienloan/Đồ%20án%20tốt%20nghiệp/Infinite%20Labyrinth/Docs/TASK_HISTORY_ARCHIVE.md).
+> _Lưu ý:_ Toàn bộ ghi chú kỹ thuật sâu và nhật ký sửa lỗi của các task đã xong được lưu trữ tại [Docs/TASK_HISTORY_ARCHIVE.md](file:///c:/2.tapcodedienloan/DoAnTotNghiep/Infinite%20Labyrinth/Docs/TASK_HISTORY_ARCHIVE.md).
 
 ---
 
@@ -36,7 +36,7 @@
 - [x] **FIX-02: Cập nhật đường dẫn Prefabs & Triệt tiêu Warning / NRE** - Tự động định vị thư mục Dungeon prefabs thông minh.
 - [x] **FIX-03: Vùng đệm an toàn Start Room Min Gap** - Ngăn phòng thường sinh quá sát phòng khởi đầu, dẫn lối hành lang an toàn.
 - [x] **FIX-04: Khóa cứng Serialized Prefabs vào Scene** - `IPreprocessBuildWithReport` tự động nhúng 80+ Prefabs vào `DungeonScene.unity` trước khi build `.exe`.
-- [x] **PCG-03: Thùng gỗ đập được & Rương báu** - Sinh thùng gỗ (`BreakableProp`), rương (`ChestInteractable`), gán socket và NavMeshModifier.
+- [x] **PCG-03: Thùng gỗ đập được & Rương báu** - Sinh cụm thùng gỗ (`BreakableProp`) bằng thuật toán Poisson Disk Sampling (`PoissonDiskSampler`, `barrelClusterMinDistance = 4.0m`), rương (`ChestInteractable`), gán socket và NavMeshModifier.
 - [x] **OPT-01: Tối ưu hiệu năng URP & Hệ thống Ánh sáng (110+ FPS)** - Culling kép PointLight & Particle, triệt tiêu Shadow Caster vô ích, đệm 6m.
 - [x] **OPT-02: Tối ưu hiệu năng LandScene Làng Haven (110+ FPS)** - Gộp 94 viên sỏi, Distance LOD & Hibernation cho 61 NPC, Static batching.
 - [x] **UI-01: Cập nhật PlayerHUD 3 thanh tài nguyên Souls-like** - Thanh máu kèm Ghost Bar vàng, thanh thể lực Stamina, cụm 4 sao Spirit.
@@ -72,13 +72,13 @@
 - [x] **RPG-05: Cấp độ, Kinh nghiệm & Phân bổ Điểm Tiềm Năng (`PlayerProgression.cs`)** - Level 1-50, thưởng 3 điểm/cấp cộng vào ATK/HP/Stamina, tẩy điểm bằng Vàng.
 - [x] **SYS-01: Hệ Thống Tương Tác Đa Năng Universal Interaction (`IInteractable`, `PlayerInteraction`)** - Chuẩn hóa Tap/Hold phím F, thanh HoldFill dâng dọc.
 - [x] **SYS-02: Danh Sách Tương Tác Dọc & Cuộn Chuột Tập Trung (`InteractionListUI.cs`)** - Hợp nhất toàn bộ NPC/Rương/Đồ rơi vào 1 danh sách, lăn chuột chọn mục.
-- [x] **RPG-06: Cơ sở dữ liệu vật phẩm mở rộng (49 Items)** - 11 Vũ khí, 9 Giáp, 6 Dược phẩm, 18 Nguyên liệu, 5 Chìa khóa & Vàng.
+- [x] **RPG-06: Cơ sở dữ liệu vật phẩm mở rộng (hiện tại 62 `ItemData`)** - 20 Vũ khí, 8 Giáp, 11 Trang sức, 15 Nguyên liệu, 6 Dược phẩm, Vàng & Chìa khóa Boss.
 - [x] **RPG-07: Hệ Thống Cửa Hàng Làng Haven (Shop NPC - Tiệm Trang Bị & Dược Liệu)** - 2 NPC Shop, mua/bán đa dạng, bộ lọc danh mục, xác nhận số lượng.
-- [x] **RPG-08: Thợ Rèn Haven & Cường Hóa / Chế Tạo Thần Binh (`BlacksmithUIController.cs`)** - Cường hóa $+1\dots+5$, 10 Phù phép thức tỉnh, 6 công thức chế tạo từ Lõi Boss.
+- [x] **RPG-08: Thợ Rèn Haven & Cường Hóa / Chế Tạo Thần Binh (`BlacksmithUIController.cs`)** - Cường hóa $+1\dots+5$, 10 Phù phép thức tỉnh, 18 công thức chế tạo (`CraftingRecipe`).
 - [x] **RPG-09: Ma Trận Rơi Đồ Toàn Diện & 2 Đá Quý (`MonsterGem`, `BossGem`)** - Bảng tỷ lệ rơi đồ chi tiết theo quái thường, quái tinh nhuệ, thùng và Boss.
 - [x] **RPG-10: Cân bằng Kinh tế Vàng & Giá bán Shop** - Tỷ lệ giá bán lại 35% giá gốc, cân bằng giá mua thuốc, nâng cấp và rèn đồ.
 - [x] **RPG-11: Cân bằng Rơi Nguyên liệu Lò Rèn theo Tầng** - Phân bổ đá cường hóa và nguyên liệu chế tạo từ tầng 1 đến tầng sâu.
-- [x] **RPG-12: Hệ Thống Cân Bằng Độ Khó Hầm Ngục (`DungeonDifficultyScaler.cs`)** - Scale quái $+28\%$ HP, $+12\%$ ATK mỗi tầng; Boss $+32\%$ HP; Quái Tinh Nhuệ (Elite).
+- [x] **RPG-12: Hệ Thống Cân Bằng Độ Khó Hầm Ngục (`DungeonDifficultyScaler.cs`)** - Scale quái $+35\%$ HP ($+10\%$ thêm từ T4+), $+18\%$ ATK, $+3$ DEF, $+25\%$ EXP/tầng, nhịp đánh & Token theo tầng; Boss $+40\%$ HP ($+15\%$ thêm từ T4+), $+18\%$ ATK, $+4$ DEF; Elite trần `40%` ở T9+ (không scale Poise, giữ nguyên tỷ lệ spawn).
 - [x] **RPG-14: Hệ Thống Trang Sức Phụ Trợ (2 Ô Accessory Slots)** - Trang sức tăng substat ngẫu nhiên, mở rộng 2 ô trang bị trên giao diện.
 - [x] **RPG-15: Cân bằng Thể lực & Tiêu hao Combat** - Cân bằng lượng stamina tiêu hao cho Roll, Sprint, Light Attack, Heavy Attack và Parry.
 - [x] **RPG-16: Cơ chế Cường hóa Linh hoạt & Giá bán Động** - Giá bán tăng theo cấp cường hóa $+1\dots+5$ và phẩm cấp trang bị.
@@ -93,11 +93,11 @@
 - [x] **BOSS-03: Trùm Lửa Red Ignis - Bộ Điều Khiển Chiến Đấu (`RedIgnisController.cs`)** - 1200 HP, 400 Poise, 4 chiêu thức (tầm 35m/32m xuyên mục tiêu, JumpAttack 17.5m/s), tách tốc độ lùi 1.8m/s.
 - [x] **BOSS-04: Hệ Thống Vệt Kiếm `IgnisSwordTrail.cs`, Combo 4 Nhát & Gồng Kiếm Phase 2** - Dynamic ribbon mesh Catmull-Rom, sửa root yaw combo, kiếm lửa bốc cháy $+10$ DMG.
 - [x] **BOSS-05: Tối Ưu Hóa Setup Editor Không Phá Hủy (Non-Destructive Tooling)** - Gỡ bỏ ghi đè thông số Inspector, sửa lỗi biên dịch CS0136.
-- [x] **BOSS-06: Trùm Bóng Tối Darkness Ignis (`Boss_DarknessIgnis.prefab`, `DarknessIgnisController.cs`)** - Model `IgnisTim` & `KiemTim`, 1200 HP, 4 chiêu (`HorizontalSlashDI`, `JumpAttackDI`, `ComboAttackDI`, `TeleportSlashDI`), 11 SpringBones.
-- [x] **ML-01: Tích hợp Gói Unity ML-Agents 4.1.0 & Môi Trường Huấn Luyện Python** - Cấu hình PPO (`IceGolem_PPO`, `RedIgnis_PPO`, `DarknessIgnis_PPO`), PyTorch 2.14, chuẩn Unity 6.
-- [x] **ML-02: Thiết kế & Huấn luyện Agent Ice Golem (`IceGolemAgent.cs`, `IceGolemBattleArena.cs`)** - 29 Vector Obs, 3 Branches, thưởng Roll-Catch & Heal-Punish, model `IceGolemSoulsAI.onnx` (Run 10/11).
+- [x] **BOSS-06: Trùm Bóng Tối Darkness Ignis (`Boss_DarknessIgnis.prefab`, `DarknessIgnisController.cs`)** - Model `IgnisTim` & `KiemTim`, 1200 HP, 500 Poise (Weaken khi vỡ thế), 5 chiêu (`HorizontalSlashDI`, `JumpAttackDI`, `ComboAttackDI`, `TeleportSlashDI`, `AttackSlashDI`), 11 SpringBones.
+- [x] **ML-01: Tích hợp Gói Unity ML-Agents 4.1.0 & Môi Trường Huấn Luyện Python** - Cấu hình PPO (`IceGolem_PPO`, `RedIgnis_PPO`, `DarknessIgnis_PPO`), PyTorch `2.2.2+cpu`, chuẩn Unity 6.
+- [x] **ML-02: Thiết kế & Huấn luyện Agent Ice Golem (`IceGolemAgent.cs`, `IceGolemBattleArena.cs`)** - 29 Vector Obs, 3 Branches `[5, 8, 2]`, thưởng Roll-Catch & Heal-Punish, model `IceGolem_Run11/IceGolemSoulsAI-39888.onnx` (kế thừa `Run 10`).
 - [x] **ML-03: Thiết kế Agent Red Ignis & Darkness Ignis (`RedIgnisAgent.cs`, `DarknessIgnisAgent.cs`)** - Spacing `3.5m - 6.5m`, `jumpAttackMinDistance = 7.0f`, Endless Arena Rounds, tránh lặp chiêu, chống kẹt va chạm.
-- [x] **ML-04: Huấn Luyện Đa Sàn Đấu & Đóng Gói Model ONNX Cho Bộ Ba Trùm** - Hoàn tất train và gắn model Inference Only: `RedIgnis_Run06/RedIgnisSoulsAI.onnx` (52.5k steps) & `DarknessIgnis_Run01/DarknessIgnisSoulsAI.onnx` (38.2k steps).
+- [x] **ML-04: Huấn Luyện Đa Sàn Đấu & Đóng Gói Model ONNX Cho Bộ Ba Trùm** - Hoàn tất train và gắn model trên Prefab: `IceGolemSoulsAI-39888.onnx` (`39,888` steps), `RedIgnisSoulsAI-52580.onnx` (`52,580` steps) & `DarknessIgnisSoulsAI-38272.onnx` (`38,272` steps).
 
 ---
 
@@ -118,7 +118,7 @@
 
 - [x] **ADM-01: Bộ Não Điều Hành Cheat & Teleport (`AdminCheatManager.cs`)** - Singleton tự phục hồi, teleport theo Scene (6 điểm làng Haven, 6 điểm hầm ngục), quản lý Ngày.
 - [x] **ADM-02: Bộ Cheats Chiến Đấu, Sinh Tồn & Bia Tập Đánh (10,000 HP Dummy)** - God Mode, Vô hạn Stamina/Spirit, No Cooldown 0s, Bia tập combo 10k HP.
-- [x] **ADM-03: Giao Diện Admin Console UI (`AdminCheatUI.cs`) & Chế Độ Sáng Tạo** - 5 Tab Dark RPG (phím `~`), Kho Sáng Tạo 51 items, Mini Debug Overlay FPS/tọa độ.
+- [x] **ADM-03: Giao Diện Admin Console UI (`AdminCheatUI.cs`) & Chế Độ Sáng Tạo** - 5 Tab Dark RPG (phím `~`), Kho Sáng Tạo 62 `ItemData`, Mini Debug Overlay FPS/tọa độ.
 - [x] **ADM-04: Đóng Gói Prefab Admin Cheat Console** - Tái sử dụng an toàn: `Assets/Prefabs/Admin/AdminCheatCanvas.prefab`.
 - [x] **DEV-01: Master Dashboard Điều Khiển Dự Án (`ProjectDashboardEditor.cs`)** - Bảng điều khiển `Ctrl + Alt + D`, điều hướng Scene nhanh, lưu trữ công cụ cũ vào Archive.
 

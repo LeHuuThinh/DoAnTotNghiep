@@ -41,15 +41,20 @@ public static class PoissonDiskSampler
 
     List<Vector2> activeList = new List<Vector2>();
 
-    // 1. Sinh điểm mầm đầu tiên
-    Vector2 firstPoint = new Vector2(UnityEngine.Random.Range(xMin + radius, xMax - radius), UnityEngine.Random.Range(yMin + radius, yMax - radius));
-    if (isPositionAllowed == null || isPositionAllowed(firstPoint))
+    // 1. Tìm điểm mầm đầu tiên hợp lệ (thử tối đa k lần để tránh hụt mầm ở phòng nhiều vùng cấm)
+    int seedAttempts = Mathf.Max(k, 30);
+    for (int attempt = 0; attempt < seedAttempts; attempt++)
     {
-      points.Add(firstPoint);
-      activeList.Add(firstPoint);
-      int gx = Mathf.Clamp(Mathf.FloorToInt((firstPoint.x - xMin) / cellSize), 0, gridWidth - 1);
-      int gy = Mathf.Clamp(Mathf.FloorToInt((firstPoint.y - yMin) / cellSize), 0, gridHeight - 1);
-      grid[gx, gy] = 0;
+      Vector2 seed = new Vector2(UnityEngine.Random.Range(xMin, xMax), UnityEngine.Random.Range(yMin, yMax));
+      if (isPositionAllowed == null || isPositionAllowed(seed))
+      {
+        points.Add(seed);
+        activeList.Add(seed);
+        int gx = Mathf.Clamp(Mathf.FloorToInt((seed.x - xMin) / cellSize), 0, gridWidth - 1);
+        int gy = Mathf.Clamp(Mathf.FloorToInt((seed.y - yMin) / cellSize), 0, gridHeight - 1);
+        grid[gx, gy] = 0;
+        break;
+      }
     }
 
     // 2. Vòng lặp lan tỏa điểm từ danh sách active

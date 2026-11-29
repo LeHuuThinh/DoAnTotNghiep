@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f084ea61f4bc50743a5e02c287819eff, type: 3}
+  m_Name: SideQuest_16_EclipseOfTheVoid
+  m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.Quest.QuestData
+  questId: side_16_eclipse_of_the_void
+  questName: 'Trial: Eclipse of the Void'
+  description: '[EXTREME] Defeat Darkness Ignis in the Boss Arena WITHOUT taking
+    any HP damage!'
+  questGiverName: Void Hermit Malakor
+  isMainQuest: 0
+  objectiveType: 0
+  targetEnemyType: 8
+  targetItem: {fileID: 0}
+  consumeItemOnTurnIn: 0
+  targetLocationId: 
+  targetAmount: 1
+  requireEliteKill: 0
+  requireNoDamageTaken: 1
+  minRequiredDay: 1
+  maxAvailableDay: 0
+  requiredCompletedQuest: {fileID: 0}
+  isRepeatable: 0
+  autoCompleteOnObjectivesMet: 0
+  nextAutoQuest: {fileID: 0}
+  isEndlessFloorQuest: 0
+  goldReward: 1500
+  expReward: 800
+  itemRewards:
+  - item: {fileID: 11400000, guid: 491a153bff6200e499a954849407be99, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: 7c165e8163acfc647a16676465af61d7, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: 8d5dd87f9088433392d6c9ca7918f585, type: 2}
+    quantity: 1
+  offerDialogueLines:
+  - Few souls ever wander this far beyond Haven's walls... You carry the scent of
+    Labyrinth ash upon your blade.
+  - 'Within the Boss Sanctum walks my darkest omen: Darkness Ignis, sovereign of
+    voidflame slashes and teleporting phantoms.'
+  - Best Darkness Ignis in single combat WITHOUT losing a single point of HP, and
+    I shall bestow the Void's forbidden treasures upon you!
+  inProgressDialogueLines:
+  - "Beware Darkness Ignis's phase-two void waves and blinking strikes. Not a single
+    scratch\u2014return only when the eclipse is shattered!"
+  completedDialogueLines:
+  - Impossible... You stood before Darkness Ignis untouched by the Abyss itself!
+    Claim Ancient Artifact Blade, Voidwalker Mantle, and Void Eye Pendant!
+  turnedInDialogueLines:
+  - The Void itself remembers your blade, champion. Even Darkness Ignis bows to your
+    precision.

@@ -3428,7 +3428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3572b7ecd0fb5b24b94355dae8dc0f9c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InfiniteLabyrinth.UI.MobileControlsManager
-  forceMobileInEditor: 0
+  forceMobileInEditor: 1
   mobileCanvasGroup: {fileID: 2339750130663955666}
   pcSkillIconUI: {fileID: 0}
   pcUsableSlotUI: {fileID: 0}
