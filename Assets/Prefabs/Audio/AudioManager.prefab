@@ -102,26 +102,35 @@ MonoBehaviour:
   volUIShop: 0.4
   volUIDisabled: 0.3
   volUIItemPickup: 0.2
-  volUIInteract: 0.35
-  volUIInteract2: 0.85
-  volUIInteract3: 0.85
-  volIceGolemWalk: 0.85
+  volUIInteract: 0.15
+  volUIInteract2: 0.15
+  volUIInteract3: 0.15
+  volUIQuestReceived: 0.1
+  volUIQuestCompleted: 0.1
+  volUIVictory: 0.15
+  volStoryPanel1: 0.8
+  volStoryPanel2: 1
+  volStoryPanel3: 0.75
+  volStoryPanel4: 0.8
+  volStoryPanel5: 0.95
+  volStoryPanel9: 0.95
+  volIceGolemWalk: 0.07
   iceGolemWalkFootstepInterval: 0.65
-  volIceGolemIdle: 0.7
+  volIceGolemIdle: 0.15
   iceGolemIdleInterval: 9
-  volIceGolemPoiseBreak: 1
-  volIceGolemPhase2: 1
-  volIceGolemDead: 1
-  volIceGolemSkill1: 1
-  volIceGolemSkill2: 1
-  volIceGolemSkill3: 1
-  volIceGolemSkill4Start: 0.95
-  volIceGolemSkill4End: 1
-  volIceGolemSkill5: 1
-  volIceGolemSkill6: 1
-  volIceGolemSkill7P1: 1
-  volIceGolemSkill7P2: 1
-  volIceGolemSkill7P3: 1
+  volIceGolemPoiseBreak: 0.3
+  volIceGolemPhase2: 0.3
+  volIceGolemDead: 0.3
+  volIceGolemSkill1: 0.15
+  volIceGolemSkill2: 0.15
+  volIceGolemSkill3: 0.2
+  volIceGolemSkill4Start: 0.1
+  volIceGolemSkill4End: 0.1
+  volIceGolemSkill5: 0.6
+  volIceGolemSkill6: 0.25
+  volIceGolemSkill7P1: 0.5
+  volIceGolemSkill7P2: 0.5
+  volIceGolemSkill7P3: 0.5
   volRedIgnisWalk: 0.85
   redIgnisWalkFootstepInterval: 0.55
   volRedIgnisPhase2: 1
@@ -170,8 +179,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 14294474028b3e34693cc36cce9ced1d, type: 3}
   - {fileID: 8300000, guid: fb378f2cfc78e234ab34b374131f8208, type: 3}
   - {fileID: 8300000, guid: d0f1c23969b025c47b7c45f064da0cbd, type: 3}
-  silenceGapMin: 5
-  silenceGapMax: 10
+  silenceGapMin: 7
+  silenceGapMax: 20
   combatGracePeriod: 2
   defaultFadeDuration: 1.5
   slashClips:
@@ -284,6 +293,8 @@ MonoBehaviour:
   uiInteractClip: {fileID: 8300000, guid: 30c507d7d69da3543a96b8502f97edd8, type: 3}
   uiInteract2Clip: {fileID: 0}
   uiInteract3Clip: {fileID: 0}
+  questReceivedClip: {fileID: 0}
+  questCompletedClip: {fileID: 0}
   victoryClip: {fileID: 8300000, guid: 983008509bc2c0f4da84ec07b3c582bf, type: 3}
   iceGolemWalkClip: {fileID: 8300000, guid: b1de5891c5166784b8af38fe316ce192, type: 3}
   iceGolemIdleClip: {fileID: 8300000, guid: c0ade0c1774213f478b7d72c8e18b89d, type: 3}

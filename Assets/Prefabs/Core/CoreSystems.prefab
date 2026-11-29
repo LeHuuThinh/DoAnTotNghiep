@@ -312,23 +312,23 @@ MonoBehaviour:
   volStoryPanel4: 0.8
   volStoryPanel5: 0.95
   volStoryPanel9: 0.95
-  volIceGolemWalk: 0.85
+  volIceGolemWalk: 0.07
   iceGolemWalkFootstepInterval: 0.65
-  volIceGolemIdle: 0.7
+  volIceGolemIdle: 0.15
   iceGolemIdleInterval: 9
-  volIceGolemPoiseBreak: 1
-  volIceGolemPhase2: 1
-  volIceGolemDead: 1
-  volIceGolemSkill1: 1
-  volIceGolemSkill2: 1
-  volIceGolemSkill3: 1
-  volIceGolemSkill4Start: 0.95
-  volIceGolemSkill4End: 1
-  volIceGolemSkill5: 1
-  volIceGolemSkill6: 1
-  volIceGolemSkill7P1: 1
-  volIceGolemSkill7P2: 1
-  volIceGolemSkill7P3: 1
+  volIceGolemPoiseBreak: 0.3
+  volIceGolemPhase2: 0.3
+  volIceGolemDead: 0.3
+  volIceGolemSkill1: 0.15
+  volIceGolemSkill2: 0.15
+  volIceGolemSkill3: 0.4
+  volIceGolemSkill4Start: 0.1
+  volIceGolemSkill4End: 0.1
+  volIceGolemSkill5: 0.6
+  volIceGolemSkill6: 0.25
+  volIceGolemSkill7P1: 0.5
+  volIceGolemSkill7P2: 0.5
+  volIceGolemSkill7P3: 0.5
   volRedIgnisWalk: 0.85
   redIgnisWalkFootstepInterval: 0.55
   volRedIgnisPhase2: 1
