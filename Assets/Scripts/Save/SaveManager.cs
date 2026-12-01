@@ -33,16 +33,87 @@ namespace InfiniteLabyrinth.Save
     }
 
     /// <summary>
-    /// Kiểm tra xem người chơi đã có file lưu tiến trình trước đó hay chưa.
+    /// Kiểm tra xem người chơi đã có file lưu tiến trình hợp lệ và có dữ liệu chơi thực tế hay chưa.
     /// </summary>
     public static bool HasSaveFile()
     {
+      return TryLoadValidSaveData(out _);
+    }
+
+    private static bool HasSavedItem(SavedItemEntry entry)
+    {
+      return entry != null && !string.IsNullOrEmpty(entry.itemId);
+    }
+
+    /// <summary>
+    /// Phân biệt file save thực sự đã chơi/tiến triển với file mẫu mặc định (Day 1, Floor 1, Lvl 1, PlayTime 0s).
+    /// </summary>
+    private static bool HasMeaningfulProgress(SaveData data)
+    {
+      if (data == null) return false;
+
+      if (data.playTimeSeconds >= 1f) return true;
+      if (data.currentDay > 1 || data.currentFloor > 1) return true;
+      if (data.currentLevel > 1 || data.currentExp > 0) return true;
+      if (data.unallocatedPoints > 0 ||
+          data.allocatedAttackPoints > 0 ||
+          data.allocatedHealthPoints > 0 ||
+          data.allocatedStaminaPoints > 0) return true;
+
+      if (data.currentGold != 50) return true;
+      if (data.hasCollectedStarterSword) return true;
+
+      if (HasSavedItem(data.equippedWeapon) ||
+          HasSavedItem(data.equippedArmor) ||
+          HasSavedItem(data.equippedAccessory1) ||
+          HasSavedItem(data.equippedAccessory2) ||
+          (HasSavedItem(data.equippedUsable) && data.equippedUsableCount > 0)) return true;
+
+      if (data.inventorySlots != null)
+      {
+        for (int i = 0; i < data.inventorySlots.Count; i++)
+        {
+          var slot = data.inventorySlots[i];
+          if (slot != null && !string.IsNullOrEmpty(slot.itemId) && slot.quantity > 0)
+          {
+            return true;
+          }
+        }
+      }
+
+      if (data.visitedLocations != null && data.visitedLocations.Count > 0) return true;
+
+      if (data.questStates != null)
+      {
+        for (int i = 0; i < data.questStates.Count; i++)
+        {
+          var q = data.questStates[i];
+          if (q == null || string.IsNullOrEmpty(q.questId)) continue;
+          if (q.currentAmount > 0 || q.status != (int)QuestStatus.InProgress) return true;
+          if (!string.Equals(q.questId, "main_01_wooden_sword", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+      }
+
+      return false;
+    }
+
+    private static bool TryLoadValidSaveData(out SaveData data)
+    {
+      data = null;
       try
       {
-        return File.Exists(SaveFilePath);
+        if (!File.Exists(SaveFilePath)) return false;
+
+        string json = File.ReadAllText(SaveFilePath);
+        if (string.IsNullOrWhiteSpace(json)) return false;
+
+        data = JsonUtility.FromJson<SaveData>(json);
+        return HasMeaningfulProgress(data);
       }
-      catch
+      catch (Exception ex)
       {
+        Debug.LogError($"[SaveManager] Lỗi khi đọc kiểm tra file Save: {ex.Message}");
+        data = null;
         return false;
       }
     }
@@ -52,32 +123,18 @@ namespace InfiniteLabyrinth.Save
     /// </summary>
     public static SavePreviewInfo GetSavePreview()
     {
-      if (!HasSaveFile())
+      if (TryLoadValidSaveData(out SaveData data))
       {
-        return SavePreviewInfo.Empty;
-      }
-
-      try
-      {
-        string json = File.ReadAllText(SaveFilePath);
-        SaveData data = JsonUtility.FromJson<SaveData>(json);
-        if (data != null)
+        return new SavePreviewInfo
         {
-          return new SavePreviewInfo
-          {
-            hasSave = true,
-            currentDay = Mathf.Max(1, data.currentDay),
-            currentFloor = Mathf.Max(1, data.currentFloor),
-            currentLevel = Mathf.Max(1, data.currentLevel),
-            currentGold = Mathf.Max(0, data.currentGold),
-            playTimeSeconds = Mathf.Max(0f, data.playTimeSeconds),
-            timestamp = data.saveTimestamp
-          };
-        }
-      }
-      catch (Exception ex)
-      {
-        Debug.LogError($"[SaveManager] Lỗi khi đọc file Save preview: {ex.Message}");
+          hasSave = true,
+          currentDay = Mathf.Max(1, data.currentDay),
+          currentFloor = Mathf.Max(1, data.currentFloor),
+          currentLevel = Mathf.Max(1, data.currentLevel),
+          currentGold = Mathf.Max(0, data.currentGold),
+          playTimeSeconds = Mathf.Max(0f, data.playTimeSeconds),
+          timestamp = data.saveTimestamp
+        };
       }
 
       return SavePreviewInfo.Empty;
@@ -173,6 +230,8 @@ namespace InfiniteLabyrinth.Save
         {
           data.hasCollectedStarterSword = QuestManager.Instance.HasCollectedStarterSword;
           data.trackedQuestId = QuestManager.Instance.TrackedQuestId;
+          data.isTrackingDisabledByUser = QuestManager.Instance.IsTrackingDisabledByUser;
+          data.visitedLocations = QuestManager.Instance.ExportVisitedLocations();
           data.questStates = QuestManager.Instance.ExportSaveData();
         }
 
@@ -260,7 +319,12 @@ namespace InfiniteLabyrinth.Save
         if (QuestManager.HasInstance)
         {
           QuestManager.Instance.SetHasCollectedStarterSword(data.hasCollectedStarterSword);
-          QuestManager.Instance.RestoreFromSave(data.questStates, data.trackedQuestId);
+          QuestManager.Instance.RestoreFromSave(
+            data.questStates,
+            data.trackedQuestId,
+            data.isTrackingDisabledByUser,
+            data.visitedLocations
+          );
         }
 
         Debug.Log($"<color=cyan>[SaveManager]</color> 📂 Đã nạp thành công tiến trình: Day {data.currentDay}, Floor {data.currentFloor}, Level {data.currentLevel}");
@@ -280,7 +344,7 @@ namespace InfiniteLabyrinth.Save
     {
       try
       {
-        if (HasSaveFile())
+        if (File.Exists(SaveFilePath))
         {
           File.Delete(SaveFilePath);
           Debug.Log("[SaveManager] 🗑️ Đã xóa file save cũ.");

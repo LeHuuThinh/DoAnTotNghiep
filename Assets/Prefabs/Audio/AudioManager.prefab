@@ -107,7 +107,7 @@ MonoBehaviour:
   volUIInteract3: 0.15
   volUIQuestReceived: 0.1
   volUIQuestCompleted: 0.1
-  volUIVictory: 0.15
+  volUIVictory: 0.1
   volStoryPanel1: 0.8
   volStoryPanel2: 1
   volStoryPanel3: 0.75
@@ -123,7 +123,7 @@ MonoBehaviour:
   volIceGolemDead: 0.3
   volIceGolemSkill1: 0.15
   volIceGolemSkill2: 0.15
-  volIceGolemSkill3: 0.2
+  volIceGolemSkill3: 0.4
   volIceGolemSkill4Start: 0.1
   volIceGolemSkill4End: 0.1
   volIceGolemSkill5: 0.6
@@ -131,39 +131,39 @@ MonoBehaviour:
   volIceGolemSkill7P1: 0.5
   volIceGolemSkill7P2: 0.5
   volIceGolemSkill7P3: 0.5
-  volRedIgnisWalk: 0.85
+  volRedIgnisWalk: 0.17
   redIgnisWalkFootstepInterval: 0.55
-  volRedIgnisPhase2: 1
-  volRedIgnisPoiseBreak: 1
-  volRedIgnisWeakenKneel: 1
-  volRedIgnisWeakenStandUp: 1
-  volRedIgnisSkill1: 1
-  volRedIgnisSkill2: 1
-  volRedIgnisFireSlash: 0.9
-  volRedIgnisSkill3Start: 1
-  volRedIgnisSkill3End: 1
-  volRedIgnisSkill4Hit1: 1
-  volRedIgnisSkill4Hit2: 1
-  volRedIgnisSkill4Hit3: 1
-  volRedIgnisSkill4Hit4: 1
-  volRedIgnisSkill5: 1
-  volRedIgnisDead: 1
-  volDarknessIgnisWalk: 0.85
+  volRedIgnisPhase2: 0.5
+  volRedIgnisPoiseBreak: 0.5
+  volRedIgnisWeakenKneel: 0.5
+  volRedIgnisWeakenStandUp: 0.5
+  volRedIgnisSkill1: 0.2
+  volRedIgnisSkill2: 0.2
+  volRedIgnisFireSlash: 0.2
+  volRedIgnisSkill3Start: 0.7
+  volRedIgnisSkill3End: 0.3
+  volRedIgnisSkill4Hit1: 0.3
+  volRedIgnisSkill4Hit2: 0.3
+  volRedIgnisSkill4Hit3: 0.3
+  volRedIgnisSkill4Hit4: 0.3
+  volRedIgnisSkill5: 0.25
+  volRedIgnisDead: 0.5
+  volDarknessIgnisWalk: 0.17
   darknessIgnisWalkFootstepInterval: 0.55
-  volDarknessIgnisPoiseBreak: 1
-  volDarknessIgnisWeakenKneel: 1
-  volDarknessIgnisWeakenStandUp: 1
-  volDarknessIgnisSkill1: 1
-  volDarknessIgnisFireSlash: 0.9
-  volDarknessIgnisSkill2Start: 1
-  volDarknessIgnisSkill2End: 1
-  volDarknessIgnisSkill3Hit1: 1
-  volDarknessIgnisSkill3Hit2: 1
-  volDarknessIgnisSkill3Hit3: 1
-  volDarknessIgnisSkill4Start: 1
-  volDarknessIgnisSkill4End: 1
-  volDarknessIgnisSkill5: 1
-  volDarknessIgnisDead: 1
+  volDarknessIgnisPoiseBreak: 0.5
+  volDarknessIgnisWeakenKneel: 0.5
+  volDarknessIgnisWeakenStandUp: 0.5
+  volDarknessIgnisSkill1: 0.2
+  volDarknessIgnisFireSlash: 0.2
+  volDarknessIgnisSkill2Start: 0.7
+  volDarknessIgnisSkill2End: 0.3
+  volDarknessIgnisSkill3Hit1: 0.3
+  volDarknessIgnisSkill3Hit2: 0.3
+  volDarknessIgnisSkill3Hit3: 0.3
+  volDarknessIgnisSkill4Start: 0.3
+  volDarknessIgnisSkill4End: 0.25
+  volDarknessIgnisSkill5: 0.3
+  volDarknessIgnisDead: 0.5
   landBgmTracks:
   - {fileID: 8300000, guid: 34019e332ada5f242a4fb44a1cf4507b, type: 3}
   - {fileID: 8300000, guid: 60cf0194b31a6df4bb7917dcc5fcc6c6, type: 3}

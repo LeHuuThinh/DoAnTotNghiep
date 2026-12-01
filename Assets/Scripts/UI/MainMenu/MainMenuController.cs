@@ -19,6 +19,7 @@ namespace InfiniteLabyrinth.UI
     [SerializeField] private GameObject continueUI;
     [SerializeField] private GameObject newgameUI;
     [SerializeField] private GameObject newgameModeSelectedUI;
+    [SerializeField] private GameObject creditsUI;
     [SerializeField] private SettingsUIController settingUI;
     [SerializeField] private NewGameStoryComicController storyComicController;
 
@@ -45,6 +46,9 @@ namespace InfiniteLabyrinth.UI
     [Header("=== MODE SELECT CONTROLS ===")]
     [SerializeField] private Button btnNewGameSingle;
     [SerializeField] private Button btnNewGameCoop;
+
+    [Header("=== CREDITS UI CONTROLS ===")]
+    [SerializeField] private Button btnCreditBack;
 
     [Header("=== TARGET SCENES ===")]
     [SerializeField] private string targetGameplayScene = "LandScene";
@@ -110,6 +114,7 @@ namespace InfiniteLabyrinth.UI
       if (continueUI == null) continueUI = transform.Find("ContinueUI")?.gameObject;
       if (newgameUI == null) newgameUI = transform.Find("NewgameUI")?.gameObject;
       if (newgameModeSelectedUI == null) newgameModeSelectedUI = transform.Find("NewgameModeSelectedUI")?.gameObject;
+      if (creditsUI == null) creditsUI = transform.Find("CreditsUI")?.gameObject;
 
       Transform settingT = transform.Find("SettingUI");
       if (settingT != null && settingUI == null)
@@ -179,6 +184,12 @@ namespace InfiniteLabyrinth.UI
         if (btnNewGameSingle == null) btnNewGameSingle = newgameModeSelectedUI.transform.Find("BtnNewGameSingle")?.GetComponent<Button>();
         if (btnNewGameCoop == null) btnNewGameCoop = newgameModeSelectedUI.transform.Find("BtnNewGameCoop")?.GetComponent<Button>();
       }
+
+      // 6. Credits UI
+      if (creditsUI != null)
+      {
+        if (btnCreditBack == null) btnCreditBack = creditsUI.transform.Find("BtnCreditBack")?.GetComponent<Button>();
+      }
     }
 
     private void RegisterEvents()
@@ -202,10 +213,14 @@ namespace InfiniteLabyrinth.UI
       BindButton(btnNewGameSingle, OnSingleplayerClick);
       BindButton(btnNewGameCoop, OnCoopClick);
 
+      // Credits UI Buttons
+      BindButton(btnCreditBack, ReturnToMainMenu);
+
       // Dark Overlay click to close popups
       AddOverlayCloseListener(continueUI, ReturnToMainMenu);
       AddOverlayCloseListener(newgameUI, ReturnToMainMenu);
       AddOverlayCloseListener(newgameModeSelectedUI, ReturnToMainMenu);
+      AddOverlayCloseListener(creditsUI, ReturnToMainMenu);
     }
 
     private void BindButton(Button btn, UnityEngine.Events.UnityAction action)
@@ -234,6 +249,12 @@ namespace InfiniteLabyrinth.UI
 
     private void OnContinueClick()
     {
+      if (!InfiniteLabyrinth.Save.SaveManager.HasSaveFile())
+      {
+        RefreshUIState();
+        return;
+      }
+
       RefreshSavePreview();
       ShowOnlyPanel(continueUI);
     }
@@ -293,10 +314,8 @@ namespace InfiniteLabyrinth.UI
       Health.ResetPersistentPlayerHealth();
       PlayerStats.ResetPersistentSpirit();
 
-      // 3. Khởi tạo file save mới cho chuyến đi
-      InfiniteLabyrinth.Save.SaveManager.SaveGame();
-
-      // 4. Chạy truyện tranh mở đầu trước khi vào Làng Haven
+      // 3. Chạy truyện tranh mở đầu trước khi vào Làng Haven
+      // (Chỉ lưu save khi người chơi thực sự bước vào gameplay / lưu tay / thoát gameplay)
       if (storyComicController != null)
       {
         ShowOnlyPanel(storyComicController.gameObject);
@@ -325,8 +344,7 @@ namespace InfiniteLabyrinth.UI
 
     private void OnCreditsClick()
     {
-      Debug.Log("[MainMenuController] Infinite Labyrinth - Đồ Án Tốt Nghiệp 3D Action RPG Roguelite.");
-      StartCoroutine(TemporaryButtonFeedback(btnCredits, "Infinite Labyrinth"));
+      ShowOnlyPanel(creditsUI);
     }
 
     private void OnQuitClick()
@@ -365,7 +383,9 @@ namespace InfiniteLabyrinth.UI
         return;
       }
 
-      if ((newgameUI != null && newgameUI.activeSelf) || (continueUI != null && continueUI.activeSelf))
+      if ((newgameUI != null && newgameUI.activeSelf) ||
+          (continueUI != null && continueUI.activeSelf) ||
+          (creditsUI != null && creditsUI.activeSelf))
       {
         ReturnToMainMenu();
       }
@@ -383,6 +403,7 @@ namespace InfiniteLabyrinth.UI
       if (continueUI != null) continueUI.SetActive(continueUI == target);
       if (newgameUI != null) newgameUI.SetActive(newgameUI == target);
       if (newgameModeSelectedUI != null) newgameModeSelectedUI.SetActive(newgameModeSelectedUI == target);
+      if (creditsUI != null) creditsUI.SetActive(creditsUI == target);
 
       if (storyComicController != null && storyComicController.gameObject != target)
       {

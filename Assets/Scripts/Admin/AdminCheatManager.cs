@@ -347,7 +347,15 @@ public class AdminCheatManager : MonoBehaviour
 
   public bool TeleportToVillageBell()
   {
-    GameObject bellObj = GameObject.Find("bell") ?? GameObject.Find("Bell");
+    GameObject bellObj = GameObject.Find("VIllageBell")
+      ?? GameObject.Find("VillageBell")
+      ?? GameObject.Find("bell")
+      ?? GameObject.Find("Bell");
+    if (bellObj == null)
+    {
+      var bellComp = FindFirstObjectByType<InfiniteLabyrinth.Interaction.VillageBellInteractable>();
+      if (bellComp != null) bellObj = bellComp.gameObject;
+    }
     if (bellObj != null)
     {
       return TeleportPlayer(bellObj.transform.position + Vector3.back * 2.5f, "Village Bell (Central Respawn)");

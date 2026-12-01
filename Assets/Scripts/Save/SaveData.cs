@@ -113,6 +113,8 @@ namespace InfiniteLabyrinth.Save
     [Header("=== NHIỆM VỤ (QUESTS) ===")]
     public bool hasCollectedStarterSword = false;
     public string trackedQuestId = "";
+    public bool isTrackingDisabledByUser = false;
+    public List<string> visitedLocations = new List<string>();
     public List<SavedQuestEntry> questStates = new List<SavedQuestEntry>();
   }
 

@@ -105,6 +105,7 @@ namespace InfiniteLabyrinth.Quest
 
     public bool HasCollectedStarterSword => hasCollectedStarterSword;
     public string TrackedQuestId => trackedQuestId;
+    public bool IsTrackingDisabledByUser => isTrackingDisabledByUser;
 
     // Events cho UI & NPC
     public event Action OnQuestListChanged;
@@ -1155,14 +1156,34 @@ namespace InfiniteLabyrinth.Quest
       return entries;
     }
 
-    public void RestoreFromSave(List<SavedQuestEntry> savedEntries, string savedTrackedQuestId = "")
+    public List<string> ExportVisitedLocations()
+    {
+      return new List<string>(visitedLocations);
+    }
+
+    public void RestoreFromSave(
+      List<SavedQuestEntry> savedEntries,
+      string savedTrackedQuestId = "",
+      bool trackingDisabledByUser = false,
+      List<string> savedVisitedLocations = null)
     {
       EnsureQuestRegistry();
       questStates.Clear();
       questOrder.Clear();
       visitedLocations.Clear();
+      if (savedVisitedLocations != null)
+      {
+        for (int i = 0; i < savedVisitedLocations.Count; i++)
+        {
+          if (!string.IsNullOrWhiteSpace(savedVisitedLocations[i]))
+          {
+            visitedLocations.Add(savedVisitedLocations[i]);
+          }
+        }
+      }
+
       trackedQuestId = savedTrackedQuestId ?? "";
-      isTrackingDisabledByUser = false;
+      isTrackingDisabledByUser = trackingDisabledByUser;
       tookDamageInCurrentBossFight = false;
       hasInitializedSessionQuests = true;
 
@@ -1194,13 +1215,19 @@ namespace InfiniteLabyrinth.Quest
         }
       }
 
+      // Tương thích với file save cũ (tạo trước khi có hệ thống Nhiệm vụ)
+      if (questStates.Count == 0 && initialMainQuest != null)
+      {
+        AcceptQuest(initialMainQuest, playAudio: false);
+      }
+
       RefreshInventoryAndEquipQuests(notifyIfChanged: false);
       if (GameManager.HasInstance)
       {
         CheckReachFloorQuests(GameManager.Instance.CurrentFloor);
       }
 
-      // Đảm bảo trackedQuestId hợp lệ (hoặc fallback về nhiệm vụ active đầu tiên)
+      // Đảm bảo trackedQuestId hợp lệ (hoặc fallback về nhiệm vụ active đầu tiên nếu chưa tắt tracker)
       var trackedState = GetTrackedQuestState();
       OnTrackedQuestChanged?.Invoke(trackedState != null ? trackedState.quest : null);
       OnQuestListChanged?.Invoke();
